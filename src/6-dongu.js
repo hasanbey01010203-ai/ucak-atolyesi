@@ -1,0 +1,13 @@
+// =====================================================================
+//  DÖNGÜ: tuşlar, kare hızı sınırı, kendini ayarlayan çözünürlük
+// =====================================================================
+const IN = { k: {}, mx: 0, my: 0 };
+const GM = { paused: false, hold: false, shake: 0, lt: 0, drawn: false, fa: 16, ft: 0, fn: 0 };
+GM.update = function (dt) { FM.update(dt); };
+GM.tick = function (t) {
+  requestAnimationFrame((q) => GM.tick(q)); if (!GX.ok || !FM.active || document.hidden) { GM.lt = t; return; }
+  const cap = save.set.cap; if (cap && t - GM.lt < 1000 / cap - 2) return; const ms = t - (GM.lt || t), dt = Math.min(0.05, ms / 1000); GM.lt = t; if (GM.paused || GM.hold) { if (!GM.drawn) { GX.render(); GM.drawn = true; } return; } GM.drawn = false; GM.update(dt); GX.render();
+  // yavaşlayan cihazda çözünürlük kendiliğinden iner, rahatlayınca geri çıkar
+  if (ms > 0 && ms < 250) { GM.fa += (ms - GM.fa) * 0.05; GM.ft += ms; if (save.set.dyn && GM.ft > 1800) { GM.ft = 0; const k = GX.dk || 1, lim = cap ? 1000 / cap * 1.25 : 23; let n = k; if (GM.fa > lim) n = Math.max(0.5, k * 0.86); else if (GM.fa < (cap ? 1000 / cap * 1.05 : 17.4) && k < 1) n = Math.min(1, k * 1.06); if (Math.abs(n - k) > 0.01) { GX.dk = n; GX.resize(); } } }
+  if (save.set.fps && ++GM.fn % 15 === 0) $('#fps').textContent = Math.round(1000 / GM.fa) + ' FPS';
+};
