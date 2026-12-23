@@ -36,11 +36,18 @@ GM.tick = function (t) {
       const k = GX.dk || 1,
         lim = cap ? (1000 / cap) * 1.25 : 23;
       let n = k;
-      if (GM.fa > lim) n = Math.max(0.42, k * (GM.fa > 45 ? 0.72 : 0.86));
-      else if (GM.fa < (cap ? (1000 / cap) * 1.05 : 17.4) && k < 1) n = Math.min(1, k * 1.06);
+      GM.tt = Math.max(0, (GM.tt || 0) - 1);
+      if (GM.fa > lim) {
+        n = Math.max(0.42, k * (GM.fa > 45 ? 0.72 : 0.86));
+        // az önce çıkılan basamak ağır geldiyse bir süre yeniden denenmez: görüntü gidip gelmez
+        GM.tt = 16;
+      } else if (!GM.tt && GM.fa < (cap ? (1000 / cap) * 1.05 : 17.4) && k < 1) n = Math.min(1, k * 1.06);
       if (Math.abs(n - k) > 0.01) {
         GX.dk = n;
         GX.resize();
+        // bir sonraki açılış bu cihaza uyan boydan başlar
+        save.set.dk = Math.round(n * 100) / 100;
+        Store.changed();
       }
     }
   }

@@ -2312,7 +2312,7 @@ FM.camera = function (dt) {
       .addScaledVector(a.F, L * 0.45 + 60)
       .addScaledVector(a.U, -S.gh - 3);
   } else GX.head.intensity = 0;
-  GX.lampA.intensity = GX.lampB.intensity = 0;
+  GX.lampA.intensity = 0;
 };
 FM.render = function () {
   const r = GX.renderer,
@@ -2320,9 +2320,13 @@ FM.render = function () {
     T = GX.T;
   GX.sky.position.copy(C.position);
   GX.skyM.uniforms.t.value = GX.time;
+  if (this.inn && !GX.legacy) return HZ.kokpit();
   r.autoClear = true;
   C.layers.set(0);
-  if (this.opn) C.layers.enable(1);
+  if (this.opn) {
+    C.layers.enable(1);
+    C.layers.enable(2);
+  }
   r.render(GX.scene, C);
   C.layers.set(0);
   if (!this.inn) return;

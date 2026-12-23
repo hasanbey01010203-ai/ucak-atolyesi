@@ -1407,8 +1407,7 @@ const UI = {
       /* yok */
     }
     GX.cv.remove();
-    GX.composer = null;
-    GX.dk = 1;
+    GX.dk = 0;
     FW.g = FW.tr = null;
     FW.lit = [];
     FW.key = '';

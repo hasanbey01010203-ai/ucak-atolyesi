@@ -655,6 +655,7 @@ function defaultSet() {
     lab: 'or',
     msens: 1,
     ksens: 1,
+    dk: 1,
     shake: true,
     vEng: 0.9,
     vSfx: 0.9,

@@ -51,7 +51,7 @@ GX.load = async function (prog) {
         /* yok */
       }
       if (this.cv) this.cv.remove();
-      this.renderer = this.scene = this.composer = null;
+      this.renderer = this.scene = null;
     }
   }
   return false;
@@ -298,7 +298,7 @@ GX.init = function () {
       t: { value: 0 },
     },
     vertexShader:
-      'varying vec3 d; void main(){ d=position; vec4 p=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*p; gl_Position.z=gl_Position.w*0.99995; }',
+      'varying vec3 d; void main(){ d=position; vec4 p=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*p; gl_Position.z=gl_Position.w*0.9999995; }',
     fragmentShader: `uniform vec3 top,mid,hor,sd,sc; uniform float night,cl,t; varying vec3 d;
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); }
       float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -314,15 +314,17 @@ GX.init = function () {
   this.sky = new T.Mesh(new T.SphereGeometry(1, 32, 20), this.skyM);
   this.sky.scale.setScalar(2400);
   this.sky.frustumCulled = false;
-  this.sky.renderOrder = -9;
+  this.sky.renderOrder = 99; // en son: yerin ve uçağın kapattığı gök boyanmaz
   sc.add(this.sky);
   this.world = new T.Group();
   sc.add(this.world);
   this.lampA = new T.PointLight('#ffb060', 0, 30, 1.5);
-  this.lampB = new T.PointLight('#ffb060', 0, 30, 1.5);
-  sc.add(this.lampA, this.lampB);
+  sc.add(this.lampA);
+  // sönük lamba da her noktada hesaplanır: yangın ışığı yalnız yüksek ayarda, iniş farı yalnız gece
+  this.lampA.visible = this.hi;
   this.head = new T.SpotLight('#fff0d0', 0, 60, 0.5, 0.6, 1.1);
   sc.add(this.head, this.head.target);
+  this.head.visible = false;
   this.initFx();
   this.resize();
 };
@@ -352,7 +354,6 @@ GX.makeRenderer = function () {
   r.outputColorSpace = T.SRGBColorSpace;
   r.shadowMap.enabled = this.q !== 'low';
   r.shadowMap.type = T.PCFShadowMap;
-  this.composer = null;
 };
 Object.defineProperty(GX, 'hi', {
   get() {
@@ -375,7 +376,8 @@ GX.resize = function () {
   // çizim boyu ekrandan bağımsız: 2K = 2560x1440 nokta. Ekran küçükse fazlası kenarları yumuşatır.
   const HD = GX.CZ[save.set.cz] || GX.CZ['2k'];
   let pr = save.set.cz === 'ekran' ? Math.min(devicePixelRatio || 1, 2) : Math.sqrt(HD / (this.VW * this.VH));
-  pr *= (save.set.dyn ? this.dk || 1 : 1);
+  if (!this.dk) this.dk = clamp(save.set.dk || 1, 0.42, 1);
+  pr *= save.set.dyn ? this.dk : 1;
   if (save.set.cz !== 'ekran') pr = Math.min(pr, Math.max(3, devicePixelRatio || 1));
   const mx = save.set.cz === '4k' ? 8.4e6 : q === 'ultra' ? 6e6 : 3.75e6;
   if (this.VW * this.VH * pr * pr > mx) pr = Math.sqrt(mx / (this.VW * this.VH));
@@ -384,17 +386,6 @@ GX.resize = function () {
   this.cam.aspect = this.VW / this.VH;
   this.cam.updateProjectionMatrix();
   this.sun.shadow.mapSize.setScalar(q === 'ultra' ? 4096 : hi ? 2048 : 1024);
-  if (hi && !this.legacy) {
-    if (!this.composer) {
-      const c = (this.composer = new T.EffectComposer(this.renderer));
-      c.addPass(new T.RenderPass(this.scene, this.cam));
-      this.bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), 0.28, 0.5, 0.92);
-      c.addPass(this.bloom);
-      c.addPass(new T.OutputPass());
-    }
-    this.composer.setPixelRatio(pr);
-    this.composer.setSize(this.VW, this.VH);
-  } else this.composer = null;
   this.ptScale = (this.VH * pr) / 2 / Math.tan((this.cam.fov * RAD) / 2);
 };
 GX.render = function () {

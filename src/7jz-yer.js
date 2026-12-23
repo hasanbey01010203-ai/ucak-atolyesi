@@ -389,19 +389,19 @@ YR.wheels = function () {
       g.m.add(y);
       const w = { p, y, r: k.r, c: k.c, z0: y.position.z, on: gi === 0 };
       // lastik kayma işareti: yanaktaki kırmızı ve beyaz çizgiler dönüşü gösterir
+      const Z = [];
       for (const [z, e] of k.z)
         for (const s of [-1, 1])
           for (const [an, cl] of [
-            [0, this.wK || (this.wK = new T.MeshStandardMaterial({ color: '#c3201c', roughness: 0.8 }))],
-            [2.2, this.wW || (this.wW = new T.MeshStandardMaterial({ color: '#d9d7cf', roughness: 0.85 }))],
-            [4.3, this.wW],
-          ]) {
-            const b = new T.Mesh(this.wg || (this.wg = new T.BoxGeometry(1, 1, 1)), cl);
-            b.scale.set(k.r * 0.2, k.r * 0.055, e * 0.02);
-            b.position.set(Math.cos(an) * k.r * 0.74, Math.sin(an) * k.r * 0.74, z - w.z0 + s * e * 0.5);
-            b.rotation.z = an;
-            p.add(b);
-          }
+            [0, '#c3201c'],
+            [2.2, '#d9d7cf'],
+            [4.3, '#d9d7cf'],
+          ])
+            Z.push([
+              new T.BoxGeometry(k.r * 0.2, k.r * 0.055, e * 0.02).rotateZ(an).translate(Math.cos(an) * k.r * 0.74, Math.sin(an) * k.r * 0.74, z - w.z0 + s * e * 0.5),
+              cl,
+            ]);
+      if (Z.length) p.add(new T.Mesh(TR.merge(Z), this.wK || (this.wK = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }))));
       return w;
     });
     for (const q of B.m) {

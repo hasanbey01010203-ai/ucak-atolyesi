@@ -63,8 +63,9 @@ TR.light = function (th) {
       m.geometry.dispose();
       m.material.dispose();
     }
-  GX.lampA.intensity = GX.lampB.intensity = 0;
+  GX.lampA.intensity = 0;
   GX.night = !!t.night;
+  GX.head.visible = GX.night;
   for (const n of ['window_lit', 'lamp_glow']) if (GX.D.mats[n]) GX.mat(n).emissiveIntensity = t.night ? 1.6 : 0.15;
 };
 TR.speck = function (g, w, h, n, r, a) {
