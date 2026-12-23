@@ -1,3 +1,20 @@
+// yükleme ekranı: çubuğun ilerlemesi pist ışıklarını yakar, uçağı koşturur (çubuğu kim değiştirirse değiştirsin)
+function pist() {
+  const L = $('#ld-l'),
+    B = $('#ld-b'),
+    N = 25;
+  if (L.children.length) return;
+  for (let i = 0; i < N; i++) L.append(el('i'));
+  const f = () => {
+    const m = /scaleX\(([\d.]+)\)/.exec(B.style.transform),
+      v = m ? clamp(+m[1], 0, 1) : 0;
+    [...L.children].forEach((x, i) => x.classList.toggle('y', v > 0 && i <= v * (N - 1)));
+    $('#ld-u').style.transform = 'translateX(' + (4 + v * 88) + '%)';
+    $('#ld-p').classList.toggle('kalk', v > 0.85);
+  };
+  new MutationObserver(f).observe(B, { attributes: true, attributeFilter: ['style'] });
+  f();
+}
 async function boot3D() {
   const L = $('#load'),
     t = $('#ld-t'),
@@ -6,6 +23,7 @@ async function boot3D() {
   L.style.display = 'flex';
   r.hidden = true;
   t.textContent = 'Uçaklar apronda diziliyor…';
+  pist();
   const ok = await GX.load((n) => {
     b.style.transform = 'scaleX(' + Math.min(0.92, n / 3.2e6) + ')';
   });
@@ -31,6 +49,7 @@ async function boot3D() {
         document.fonts.load('900 italic 40px "Sofia Sans Extra Condensed"'),
         document.fonts.load('900 40px "Sofia Sans Extra Condensed"'),
         document.fonts.load('700 40px "Sofia Sans"'),
+        document.fonts.load('400 40px "Marcellus"', 'ŞğıİAa'),
       ]),
       new Promise((r) => setTimeout(r, 1500)),
     ]);

@@ -647,7 +647,7 @@ function defaultSet() {
   const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   return {
     gfx: touch ? 'medium' : 'high',
-    res: 1,
+    cz: '2k',
     dyn: true,
     fps: false,
     cap: 0,
@@ -833,6 +833,10 @@ const KEYS = [
     'Görüş ve oyun',
     [
       ['cam', 'Kamera değiştir', 'KeyC'],
+      ['v6', 'Sinema kamerası', 'Digit6'],
+      ['jato', 'Kalkış roketi (JATO)', 'Digit7'],
+      ['roket', 'Eğitim roketi at', 'KeyY'],
+      ['firlat', 'Uzay roketi: fırlat / izle', 'Digit8'],
       ['v1', 'Kokpit', 'Digit1'],
       ['v2', 'Dış kamera', 'Digit2'],
       ['v3', 'Kanat', 'Digit3'],

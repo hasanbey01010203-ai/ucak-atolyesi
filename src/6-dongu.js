@@ -8,7 +8,7 @@ GM.update = function (dt) {
 };
 GM.tick = function (t) {
   requestAnimationFrame((q) => GM.tick(q));
-  if (!GX.ok || !FM.active || document.hidden) {
+  if (!GX.ok || !FM.active || document.hidden || UI.cur === 's-harita') {
     GM.lt = t;
     return;
   }
@@ -31,12 +31,12 @@ GM.tick = function (t) {
   if (ms > 0 && ms < 250) {
     GM.fa += (ms - GM.fa) * 0.05;
     GM.ft += ms;
-    if (save.set.dyn && GM.ft > 1800) {
+    if (save.set.dyn && GM.ft > (GM.fa > 45 ? 700 : 1800)) {
       GM.ft = 0;
       const k = GX.dk || 1,
         lim = cap ? (1000 / cap) * 1.25 : 23;
       let n = k;
-      if (GM.fa > lim) n = Math.max(0.5, k * 0.86);
+      if (GM.fa > lim) n = Math.max(0.42, k * (GM.fa > 45 ? 0.72 : 0.86));
       else if (GM.fa < (cap ? (1000 / cap) * 1.05 : 17.4) && k < 1) n = Math.min(1, k * 1.06);
       if (Math.abs(n - k) > 0.01) {
         GX.dk = n;

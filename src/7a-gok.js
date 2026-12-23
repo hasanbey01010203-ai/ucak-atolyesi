@@ -242,13 +242,13 @@ const FTHEME = {
     sun: [0.35, 0.72, 0.45],
     sunC: '#fff4e2',
     sunI: 4.1,
-    hemi: ['#bcd8ff', '#8b897a', 0.95],
+    hemi: ['#dfe8f2', '#9c9686', 1.3],
     fog: ['#bcd0de', 900, 27000],
     cl: 0.5,
     exp: 0.8,
     ground: ['#7f9a55', '#74756a'],
     smoke: [0.75, 0.76, 0.78],
-    env: 0.7,
+    env: 0.5,
     cloud: ['#ffffff', '#9fb2c6'],
     sea: '#1f5c7c',
   },
@@ -321,58 +321,75 @@ const nz = (x, z) => {
     d = (i + 1) & 255;
   return (nzT[a | c] * (1 - u) + nzT[a | d] * u) * (1 - v) + (nzT[b | c] * (1 - u) + nzT[b | d] * u) * v;
 };
+// kalkış ve varış; ayrıntıları FW.plan (7ay-yer.js) seçilen havaalanlarından doldurur
 const APT = [
-  { id: 'A', ic: 'LTMR', name: 'Martı Havalimanı', x: 0, z: 0, y: 6, L: 2600 },
-  { id: 'B', ic: 'LTYL', name: 'Yayla Havalimanı', x: 14000, z: -7000, y: 180, L: 2600 },
+  { id: 'A', ic: 'LTFM', name: 'İstanbul Havalimanı', city: 'İstanbul', x: 0, z: 0, y: 99, L: 3800 },
+  { id: 'B', ic: 'LTAC', name: 'Esenboğa Havalimanı', city: 'Ankara', x: 14000, z: 7000, y: 286, L: 3750 },
 ];
-FW.h = function (x, z) {
-  const c = 1900 + (nz(x / 2600, 3.3) - 0.5) * 2200,
-    d = c - z;
-  if (d < -900) return -40;
-  let y = d < 0 ? d * 0.045 : sstep(0, 420, d) * 5 + Math.min(1, d / 2600) * (nz(x / 900, z / 900) * 60 + nz(x / 330, z / 330) * 14);
-  const m = sstep(2200, 9500, -z + (nz(x / 5200, 9.1) - 0.5) * 5200);
-  if (m > 0) {
-    const r = 1 - Math.abs(nz(x / 2900 + 5, z / 2900) * 2 - 1),
-      q = 1 - Math.abs(nz(x / 1150, z / 1150 + 8) * 2 - 1);
-    y += m * (r * r * 980 + q * q * r * 420 + nz(x / 420, z / 420) * 90 * m + nz(x / 160, z / 160) * 26);
-  }
-  for (const A of APT) {
-    const ax = x - A.x,
-      az = z - A.z,
-      dx = Math.max(-500 - ax, ax - A.L - 500, 0),
-      dz = Math.max(-230 - az, az - 470, 0),
-      e = Math.hypot(dx, dz);
-    if (e < 1500) y = lerp(A.y - 0.12, y, sstep(0, 1500, e));
-    if ((ax < 0 && ax > -13000) || (ax > A.L && ax < A.L + 13000)) {
-      const t = ax < 0 ? -ax : ax - A.L,
-        hw = 500 + Math.max(0, t - 1200) * 0.42,
-        w = 1 - sstep(hw, hw + 1000 + t * 0.06, Math.abs(az));
-      if (w > 0) y = Math.min(y, A.y + 4 + t * 0.028 + Math.max(0, t - 9000) * 0.36 + (1 - w) * 900);
-    }
-  }
-  return y;
-};
-FW.ground = function (x, z) {
-  return Math.max(0, this.h(x, z));
-}; // deniz yüzeyi 0
 FW.build = async function (key) {
   const T = GX.T;
   if (!this.g) {
-    this.g = new T.Group();
-    GX.scene.add(this.g);
-    this.roads();
+    const ld = $('#ld-b'),
+      ara = async (u) => {
+        ld.style.transform = 'scaleX(' + u + ')';
+        await new Promise((r) => setTimeout(r, 12));
+      };
+    this.plan(...HR.pair());
+    const g = new T.Group();
+    this.g = g;
+    this.lit = [];
+    GX.scene.add(g);
+    await ara(0.15);
     this.terrain();
+    await ara(0.4);
     this.sea();
-    APT.forEach((a) => this.airport(a));
+    const G = {};
+    APT.forEach((a) => this.airport(a, G));
+    await ara(0.6);
     this.town();
+    this.simgeCiz();
+    await ara(0.8);
     this.clouds();
     this.life();
+    await ara(1);
   }
   this.set(key || 'gun');
   if (this.hk !== this.g) {
     this.hk = this.g;
     HK.run('dunya');
   }
+};
+// eski dünyayı bellekten sil; model kütüphanesinin ortak parçaları kalır, park sırası yeni dünyaya taşınır
+FW.sil = function () {
+  const g = this.g;
+  if (!g) return;
+  const ort = new Set(Object.values(GX.bm));
+  for (const k in GX.geos) for (const [, q] of GX.geos[k]) ort.add(q);
+  const pk = FM.pk;
+  if (pk) g.remove(pk);
+  const at = (x) => {
+      if (x && x.isTexture && !ort.has(x)) x.dispose();
+    },
+    mat = (m) => {
+      if (!m || ort.has(m)) return;
+      for (const k in m) at(m[k]);
+      for (const U of [m.uniforms, m.userData && m.userData.u]) for (const k in U || {}) at(U[k] && U[k].value);
+      m.dispose();
+    };
+  g.traverse((o) => {
+    if (o.geometry && !ort.has(o.geometry)) o.geometry.dispose();
+    if (o.isInstancedMesh && o.dispose) o.dispose();
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(mat);
+  });
+  GX.scene.remove(g);
+  DG.g = null;
+  DG.ok = 0;
+  for (const k of ['rt', 'tg']) if (DG[k]) DG[k].dispose();
+  DG.rt = DG.tg = null;
+  this.g = this.tr = this.lf = this.near = this.far = this.gkM = null;
+  this.lit = [];
+  FM.map = null;
+  FM.rings = FM.ringG = null;
 };
 FW.set = function (k) {
   this.key = k;
@@ -390,8 +407,13 @@ FW.set = function (k) {
   U.aB.value.set(t.mid).lerp(new T.Color(t.top), 0.25).multiplyScalar(0.85);
   U.aS.value.set(t.sunC).multiplyScalar(t.night ? 0.3 : 0.9);
   const q = this.seaM.uniforms;
-  q.deep.value.set(t.sea);
-  q.shal.value.set(t.sea).lerp(new T.Color('#4fb0a8'), t.night ? 0.05 : 0.5);
+  const dk = t.night ? 0.08 : k === 'aksam' ? 0.3 : 0.62,
+    D0 = (APT[0].s || APT[0].Y.su || APT[0].Y.gol ? APT[0] : APT[1]).dz,
+    D1 = (APT[1].s || APT[1].Y.su || APT[1].Y.gol ? APT[1] : APT[0]).dz;
+  q.deep.value.set(t.sea).lerp(new T.Color(D0[0]), dk);
+  q.shal.value.set(t.sea).lerp(new T.Color(D0[1]), dk);
+  q.dee2.value.set(t.sea).lerp(new T.Color(D1[0]), dk);
+  q.sha2.value.set(t.sea).lerp(new T.Color(D1[1]), dk);
   q.top.value.set(t.top);
   q.mid.value.set(t.mid);
   q.hor.value.set(t.hor);
@@ -401,42 +423,50 @@ FW.set = function (k) {
   u.b.value.set(t.cloud[1]);
   u.dim.value = t.night ? 1.5 : 1;
   for (const l of this.lit) l.visible = !!(t.night || l.userData.day);
+  DG.boya();
   this.winM.emissiveIntensity = t.night ? 1.1 : k === 'aksam' ? 0.35 : 0;
+  if (this.gkM) this.gkM.emissiveIntensity = t.night ? 0.95 : k === 'aksam' ? 0.3 : 0;
+  if (this.adM) this.adM.color.setScalar(t.night ? 1.25 : 0.82);
 };
 // ---------- arazi: uçağı izleyen ince ağ + sabit uzak ağ
+const CP = new Float64Array(15);
 FW.color = function (x, z, y, sl, C, F, i) {
   const n = nz(x / 260, z / 260),
-    n2 = nz(x / 70, z / 70);
-  let r = 0.13 + n * 0.05,
-    g = 0.21 + n * 0.05,
-    b = 0.065 + n2 * 0.02,
-    f = 1 - sstep(60, 190, y);
-  const fo = sstep(0.52, 0.62, nz(x / 1500 + 3, z / 1500)) * (1 - sstep(700, 900, y));
-  if (fo > 0) {
-    r = lerp(r, 0.055, fo);
-    g = lerp(g, 0.105, fo);
-    b = lerp(b, 0.04, fo);
+    n2 = nz(x / 70, z / 70),
+    t = this.mx(x, z),
+    a = APT[0],
+    b_ = APT[1],
+    P = t <= 0 ? a.c : t >= 1 ? b_.c : CP,
+    rel = y - lerp(a.y, b_.y, t);
+  if (P === CP) for (let k = 0; k < 15; k++) CP[k] = a.c[k] + (b_.c[k] - a.c[k]) * t;
+  const br = 0.88 + n * 0.24 + n2 * 0.08,
+    kar = P[14];
+  let r = P[0] * br,
+    g = P[1] * br,
+    b = P[2] * br,
+    f = P[12] * (1 - sstep(60, 190, rel));
+  const th = 0.82 - 0.6 * P[13],
+    fo = sstep(th, th + 0.1, nz(x / 1500 + 3, z / 1500)) * (1 - sstep(Math.min(700, kar - 150), Math.min(900, kar + 60), rel));
+  if (fo > 0 && kar > 0) {
+    r = lerp(r, P[3], fo);
+    g = lerp(g, P[4], fo);
+    b = lerp(b, P[5], fo);
     f = -fo;
   }
-  const rk = clamp(sstep(0.34, 0.62, sl) + sstep(620, 900, y + n * 160) * 0.7, 0, 1);
+  const kx = Math.min(kar, 1000),
+    rk = clamp(sstep(0.36, 0.66, sl) + (kar > 0 ? sstep(kx - 350, kx - 70, rel + n * 160) * 0.7 : 0), 0, 1);
   if (rk > 0) {
-    const q = 0.17 + n2 * 0.09;
-    r = lerp(r, q * 1.05, rk);
-    g = lerp(g, q, rk);
-    b = lerp(b, q * 0.92, rk);
+    const q = 0.8 + n2 * 0.5;
+    r = lerp(r, P[6] * q, rk);
+    g = lerp(g, P[7] * q, rk);
+    b = lerp(b, P[8] * q, rk);
     f *= 1 - rk;
   }
-  const sn = sstep(880, 1060, y + n2 * 130 - sl * 220);
-  if (sn > 0) {
-    r = lerp(r, 0.8, sn);
-    g = lerp(g, 0.83, sn);
-    b = lerp(b, 0.88, sn);
-  }
-  const be = 1 - sstep(1.5, 4.5, y);
+  const be = 1 - sstep(0.7, 2.6, y);
   if (be > 0) {
-    r = lerp(r, 0.52, be);
-    g = lerp(g, 0.44, be);
-    b = lerp(b, 0.3, be);
+    r = lerp(r, P[9], be);
+    g = lerp(g, P[10], be);
+    b = lerp(b, P[11], be);
     f *= 1 - be;
   }
   for (const A of APT) {
@@ -444,10 +474,17 @@ FW.color = function (x, z, y, sl, C, F, i) {
       az = z - A.z;
     if (ax > -700 && ax < A.L + 700 && az > -330 && az < 620) {
       f = 0;
-      r = lerp(r, 0.13, 0.7);
-      g = lerp(g, 0.21, 0.7);
-      b = lerp(b, 0.07, 0.7);
+      r = lerp(r, A.c[0] * 0.95, 0.7);
+      g = lerp(g, A.c[1] * 0.95, 0.7);
+      b = lerp(b, A.c[2] * 0.95, 0.7);
     }
+  }
+  const sn = kar < 2000 ? sstep(kar - 90, kar + 90, rel + n2 * 130 - sl * 220) : 0;
+  if (sn > 0) {
+    r = lerp(r, 0.8, sn);
+    g = lerp(g, 0.83, sn);
+    b = lerp(b, 0.88, sn);
+    f *= 1 - sn;
   }
   C[i * 3] = r;
   C[i * 3 + 1] = g;
@@ -523,14 +560,34 @@ FW.terrain = function () {
     true,
     true,
   );
-  const rm = lo ? null : this.roadMap();
-  if (lo) this.roadMap();
+  this.dtT = dt;
+  const rm = lo ? null : this.yolDoku(),
+    zt = lo ? null : DG.zemin(),
+    [A, B] = APT,
+    R = this.R,
+    // iki yörenin tarla tonu ve rota izdüşümü
+    BT_ = {
+      fA: { value: new T.Vector3(...A.tar) },
+      fB: { value: new T.Vector3(...B.tar) },
+      bt: { value: new T.Vector3(R.dx * R.i, R.dz * R.i, 1300 * R.dx * R.i) },
+    };
   const tw = TOWNS.map(([x, z, R]) => new T.Vector3(x, z, R)),
     RG = this.roadGL,
     mk = (far) => {
       const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
-        U = (m.userData.u = { ft: { value: ft }, dt: { value: dt }, cen: { value: new T.Vector3(1e9, 0, 0) }, rm: { value: rm }, tw: { value: tw } });
-      m.customProgramCacheKey = () => 'fw2' + far;
+        U = (m.userData.u = Object.assign(
+          {
+            ft: { value: ft },
+            dt: { value: dt },
+            zt: { value: zt },
+            cen: { value: new T.Vector3(1e9, 0, 0) },
+            rm: { value: rm },
+            tw: { value: tw },
+            rr: { value: new T.Vector4(...this.rr) },
+          },
+          BT_,
+        ));
+      m.customProgramCacheKey = () => 'fw3' + far + lo;
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, U, FW.U);
         s.vertexShader = s.vertexShader
@@ -542,7 +599,7 @@ FW.terrain = function () {
         s.fragmentShader = s.fragmentShader
           .replace(
             '#include <common>',
-            '#include <common>\nvarying float vfk; varying vec3 vwp; uniform sampler2D ft,dt;\n' +
+            '#include <common>\nvarying float vfk; varying vec3 vwp; uniform sampler2D ft,dt,zt; uniform vec3 fA,fB,bt;\n' +
               (lo ? '' : RG.head()) +
               FW.aer +
               ' float D_(vec2 p){ return texture2D(dt,p).g; }',
@@ -552,11 +609,12 @@ FW.terrain = function () {
             `#include <color_fragment>
       vec2 P=vwp.xz; float e_=distance(vwp,cameraPosition), n1=smoothstep(2600.0,500.0,e_), n0=smoothstep(420.0,60.0,e_); vec2 so=normalize(aD.xz+vec2(0.001))*vec2(1.0);
       float w1=D_(P/1700.0), w2=D_(P/420.0+0.3), w3=D_(P/118.0), w4=D_(P/23.0); float fo=clamp(-vfk,0.0,1.0), fi=clamp(vfk,0.0,1.0);
-      vec3 f_=texture2D(ft,(P+(w2-0.5)*22.0)/2300.0).rgb; f_=mix(vec3(dot(f_,vec3(0.33))),f_,0.8); diffuseColor.rgb=mix(diffuseColor.rgb,f_*0.62,fi*0.88);
+      vec3 f_=texture2D(ft,(P+(w2-0.5)*22.0)/2300.0).rgb; f_=mix(vec3(dot(f_,vec3(0.33))),f_,0.8); f_*=mix(fA,fB,smoothstep(0.2,0.8,dot(P,bt.xy)-bt.z)); diffuseColor.rgb=mix(diffuseColor.rgb,f_*0.62,fi*0.88);
       // orman örtüsü: taç taç kabarık, güneş tarafı açık
       float t0=D_(P/64.0)+D_(P/29.0+0.4), t1=D_((P+so*5.0)/64.0)+D_((P+so*3.0)/29.0+0.4); diffuseColor.rgb*=mix(1.0,clamp(0.55+(t0-t1)*3.4+t0*0.42,0.22,1.7),fo*(0.35+0.65*n1));
       float rl=(w3-D_((P+so*7.0)/118.0))*1.7*n1+(w4-D_((P+so*1.6)/23.0))*1.3*n0; diffuseColor.rgb*=(0.52+w1*0.42+w2*0.3+w3*0.24)*(1.0+rl)*(1.0+(D_(P/3.1)-0.5)*0.7*n0);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.02,0.78),smoothstep(0.42,0.62,w1)*0.6);
+      ${lo || far ? '' : 'if(e_<260.0){ float zz=texture2D(zt,P/2.6).g*0.66+texture2D(zt,P.yx/11.7+0.37).g*0.34, zy=smoothstep(260.0,30.0,e_); diffuseColor.rgb*=mix(1.0,0.12+zz*1.75,zy*0.9); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.28,1.02,0.74),smoothstep(0.50,0.30,zz)*zy*0.55)*(1.0-0.2*smoothstep(60.0,15.0,e_)); }'}
       ${lo ? '' : RG.body()}
       float cs=smoothstep(0.5,0.6,D_(P/9000.0+aT*0.0004)*0.7+D_(P/2700.0+aT*0.0009)*0.3); diffuseColor.rgb*=1.0-0.42*cs*aC;`,
           )
@@ -597,8 +655,8 @@ FW.terrain = function () {
     return { M, n, N, st, cx: 0, cz: 0, dyn };
   };
   this.far = grid(lo ? 150 : 210, lo ? 360 : 260, mk(true));
-  this.far.cx = 5200;
-  this.far.cz = -4200;
+  this.far.cx = Math.round(APT[1].x * 0.37);
+  this.far.cz = Math.round(APT[1].z * 0.6);
   this.fill(this.far, 0, this.far.N);
   this.swap(this.far);
   this.near = grid(lo ? 90 : 150, lo ? 74 : 48, mk(false), true);
@@ -674,7 +732,22 @@ FW.follow = function (x, z, now) {
     this.trees(g.cx, g.cz);
   }
 };
+// ağaç türü: yörenin payına göre, kümeler halinde; yükseklerde çam
+FW.agac = function (K, x, z, y, u) {
+  const w = K.ag,
+    up = w[1] && y - K.y > 200 ? 8 : 0,
+    s = w[0] + w[1] + up + w[2] + w[3];
+  let q = ((nz(x / 600 + 50, z / 600) * 1.7 + u * 0.55 - 0.4 + 1) % 1) * s;
+  if ((q -= w[0]) < 0) return 0;
+  if ((q -= w[1] + up) < 0) return 1;
+  return (q -= w[2]) < 0 ? 2 : 3;
+};
 FW.trees = function (cx, cz) {
+  if (DG.var()) {
+    DG.ek(cx, cz);
+    DG.agOku();
+    return;
+  }
   const T = GX.T,
     S = 30,
     R = GX.q === 'ultra' ? 1500 : GX.hi ? 1150 : GX.q === 'medium' ? 1000 : 620,
@@ -726,8 +799,45 @@ FW.trees = function (cx, cz) {
         ]),
         0.5,
         1.3,
+      ),
+      palm = (() => {
+        // palmiye: hafif eğik gövde, sarkan yapraklar
+        const F = [];
+        for (let k = 0; k < 9; k++) {
+          const q = (k / 9) * TAU + 0.2,
+            c = Math.cos(q),
+            d = Math.sin(q),
+            L = [
+              [0, 9.2, 0.25],
+              [1.8, 9.9 + (k % 2) * 0.5, 0.75],
+              [3.4, 9.2 + (k % 2) * 0.6, 0.6],
+              [4.6, 7.5 + (k % 2) * 0.7, 0.1],
+            ],
+            v = (p, s) => [0.6 + c * p[0] - d * p[2] * s, p[1] - Math.abs(s) * 0.25, d * p[0] + c * p[2] * s];
+          for (let j = 0; j < 3; j++) {
+            const e = [v(L[j], -1), v(L[j], 1), v(L[j + 1], 1), v(L[j + 1], -1)];
+            F.push(e, e.slice().reverse());
+          }
+        }
+        return TR.merge([
+          [Y3.yuz(F), '#5d7a34'],
+          [Y3.cub([0, -0.5, 0], [0.25, 5, 0], 0.5), '#7a684e'],
+          [Y3.cub([0.25, 4.8, 0], [0.6, 9.4, 0], 0.4), '#84725a'],
+        ]);
+      })(),
+      servi = shade(
+        TR.merge([
+          [blob(1.5, 0, 6.6, 0, 3.7), '#2f4a28'],
+          [new T.CylinderGeometry(0.2, 0.3, 2, 5).translate(0, 0.6, 0), '#46362a'],
+        ]),
+        0.55,
+        1.3,
       );
-    this.tr = [a, pine].map((g) => {
+    this.tr = [a, pine, palm, servi].map((g, k) => {
+      if (!APT.some((A) => A.ag[k])) {
+        g.dispose();
+        return null;
+      }
       const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.4 }), max);
       m.setColorAt(0, new T.Color());
       m.frustumCulled = false;
@@ -735,8 +845,10 @@ FW.trees = function (cx, cz) {
       return m;
     });
   }
-  let n = [0, 0];
-  const nn = () => n[0] + n[1],
+  const n = [0, 0, 0, 0],
+    P0 = APT[0],
+    P1 = APT[1];
+  const nn = () => n[0] + n[1] + n[2] + n[3],
     Cc = new T.Color(),
     M = new T.Matrix4(),
     i0 = Math.floor((cx - R) / S),
@@ -744,9 +856,11 @@ FW.trees = function (cx, cz) {
     j0 = Math.floor((cz - R) / S),
     j1 = Math.floor((cz + R) / S),
     pf = (x, z) => {
-      const fo = nz(x / 1500 + 3, z / 1500),
-        gr = nz(x / 170 + 7, z / 170);
-      return fo > 0.55 ? 0.15 + 0.85 * sstep(0.4, 0.62, gr) : gr > 0.66 ? 0.5 : gr > 0.52 ? 0.16 : 0.07;
+      const t = this.mx(x, z),
+        fo = nz(x / 1500 + 3, z / 1500),
+        gr = nz(x / 170 + 7, z / 170),
+        th = 0.85 - 0.6 * lerp(P0.c[13], P1.c[13], t);
+      return lerp(P0.ay, P1.ay, t) * (fo > th ? 0.15 + 0.85 * sstep(0.4, 0.62, gr) : gr > 0.66 ? 0.5 : gr > 0.52 ? 0.16 : 0.07);
     };
   let sum = 0;
   for (let j = j0; j <= j1; j++)
@@ -761,7 +875,11 @@ FW.trees = function (cx, cz) {
       if ((x - cx) ** 2 + (z - cz) ** 2 > R * R) continue;
       if (nzT[(((j + 13) & 255) << 8) | ((i + 71) & 255)] > pf(x, z) * keep) continue;
       const y = this.h(x, z);
-      if (y < 5 || y > 820 || this.rF(x, z) < 32) continue;
+      if (y < 3.2 || this.rF(x, z) < 32) continue;
+      const mt = this.mx(x, z),
+        K = nzT[(((j + 57) & 255) << 8) | ((i + 5) & 255)] < mt ? P1 : P0;
+      if (y - lerp(P0.y, P1.y, mt) > Math.min(820, Math.abs(K.c[14]) + 130) || this.dolu(x, z, 14) || this.R.gol.some((g) => golIc(g, x, z) > -12))
+        continue;
       if (
         APT.some(
           (A) =>
@@ -771,7 +889,7 @@ FW.trees = function (cx, cz) {
       )
         continue;
       const s = 0.7 + b * 0.8,
-        k = y > 260 || nz(x / 600 + 50, z / 600) > 0.62 ? 1 : 0,
+        k = this.agac(K, x, z, y, b),
         c = Math.cos(a * 40) * s,
         d = Math.sin(a * 40) * s;
       M.set(c, 0, d, x, 0, s * (0.85 + a * 0.35), 0, y - 0.4, -d, 0, c, z, 0, 0, 0, 1);
@@ -779,6 +897,7 @@ FW.trees = function (cx, cz) {
       this.tr[k].setColorAt(n[k]++, Cc.setRGB(0.8 + a * 0.45, 0.85 + b * 0.3, 0.75 + a * 0.3));
     }
   this.tr.forEach((m, k) => {
+    if (!m) return;
     m.count = n[k];
     m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   });
@@ -815,22 +934,35 @@ FW.sea = function () {
       true,
     );
   const V = () => ({ value: new T.Color() });
-  const G = new T.PlaneGeometry(110000, 110000, 420, 1).rotateX(-Math.PI / 2),
-    p = G.attributes.position,
-    sh = new Float32Array(p.count);
-  for (let i = 0; i < p.count; i++) sh[i] = 1900 + (nz(p.getX(i) / 2600, 3.3) - 0.5) * 2200;
-  G.setAttribute('sh', new T.BufferAttribute(sh, 1));
+  const G = new T.PlaneGeometry(110000, 110000, 24, 24).rotateX(-Math.PI / 2),
+    R = this.R,
+    kd = this.kiyiDoku();
   this.seaM = new T.ShaderMaterial({
-    uniforms: Object.assign({ nm: { value: nm }, deep: V(), shal: V(), top: V(), mid: V(), hor: V(), sc: V() }, this.U),
-    vertexShader:
-      'attribute float sh; varying vec3 w; varying float s; void main(){ w=position; s=position.z-sh; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); }',
+    uniforms: Object.assign(
+      {
+        nm: { value: nm },
+        kd: { value: kd.t },
+        kr: { value: new T.Vector3(...kd.r) },
+        bt: { value: new T.Vector3(R.dx * R.i, R.dz * R.i, 1300 * R.dx * R.i) },
+        deep: V(),
+        shal: V(),
+        dee2: V(),
+        sha2: V(),
+        top: V(),
+        mid: V(),
+        hor: V(),
+        sc: V(),
+      },
+      this.U,
+    ),
+    vertexShader: 'varying vec3 w; void main(){ w=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); }',
     fragmentShader:
       this.aer +
-      `uniform sampler2D nm; uniform vec3 deep,shal,top,mid,hor,sc; varying vec3 w; varying float s; vec2 N_(vec2 p){ return texture2D(nm,p).rg*2.0-1.0; }
-      void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; vec2 p=w.xz; float t=aT;
+      `uniform sampler2D nm,kd; uniform vec3 kr,bt,deep,shal,dee2,sha2,top,mid,hor,sc; varying vec3 w; vec2 N_(vec2 p){ return texture2D(nm,p).rg*2.0-1.0; }
+      void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; vec2 p=w.xz; float t=aT; vec2 kq=texture2D(kd,(p-kr.xy)/kr.z).rg*255.0-128.0; float s=abs(kq.x)<110.0?kq.x:kq.y*16.0; float bk=smoothstep(0.2,0.8,dot(p,bt.xy)-bt.z);
       vec2 n=(N_(p/19.0+vec2(t*0.05,t*0.03))+N_(p/31.0-vec2(t*0.03,t*0.045)))*0.55*exp(-d/260.0)+(N_(p/97.0+vec2(t*0.018,-t*0.012))+N_(p/173.0+vec2(-t*0.008,t*0.011)))*0.5*exp(-d/1700.0)+(N_(p.yx/690.0+t*0.0022)+N_(p/1310.0-t*0.0016))*0.2*(0.25+0.75*texture2D(nm,p/7300.0).g)*exp(-d/7000.0);
       vec3 N=normalize(vec3(n.x*0.42,1.0,n.y*0.42)); float c=max(dot(N,v),0.0), fr=0.02+0.98*pow(1.0-c,5.0)*mix(0.95,0.62,smoothstep(300.0,6000.0,d)); vec3 R=reflect(-v,N); R.y=abs(R.y); vec3 sk=mix(hor,mid,smoothstep(0.0,0.24,R.y)); sk=mix(sk,top,smoothstep(0.15,0.75,R.y));
-      float gu=texture2D(nm,p/5200.0+t*0.0006).r; vec3 b=mix(shal,deep,smoothstep(-20.0,420.0,s+gu*120.0))*(0.75+gu*0.4); b=mix(b,vec3(0.62,0.58,0.44)*sc*0.7,smoothstep(26.0,-14.0,s)*0.7);
+      float gu=texture2D(nm,p/5200.0+t*0.0006).r; vec3 b=mix(mix(shal,sha2,bk),mix(deep,dee2,bk),smoothstep(-20.0,420.0,s+gu*120.0))*(0.75+gu*0.4); b=mix(b,vec3(0.62,0.58,0.44)*sc*0.7,smoothstep(26.0,-14.0,s)*0.7);
       vec3 o=mix(b,sk*0.92,fr); float g=max(dot(R,aD),0.0), sp=pow(g,mix(700.0,70.0,smoothstep(100.0,9000.0,d)))*mix(9.0,1.1,smoothstep(100.0,9000.0,d)); o+=sc*(sp+pow(g,14.0)*0.1);
       float br=texture2D(nm,p/53.0+vec2(0.0,-t*0.02)).g, wv=sin(s*0.16+t*0.9+br*5.0+texture2D(nm,p/260.0).r*6.0); o=mix(o,vec3(0.85)*(0.25+sc*0.7),smoothstep(0.55,0.95,wv+br*0.35)*smoothstep(75.0,5.0,s)*0.75+smoothstep(9.0,0.0,s+br*8.0)*0.6);
       float wc=smoothstep(0.80,0.9,texture2D(nm,p/71.0+t*0.004).r*0.6+texture2D(nm,p/530.0).g*0.55); o=mix(o,vec3(0.8)*sc,wc*0.5*exp(-d/2500.0));
@@ -839,10 +971,21 @@ FW.sea = function () {
   const m = new T.Mesh(G, this.seaM);
   m.frustumCulled = false;
   this.g.add(m);
+  for (const f of R.gol) {
+    const l = new T.Mesh(
+      new T.CircleGeometry(1, 72)
+        .rotateX(-Math.PI / 2)
+        .scale(f[2] * 1.07, 1, f[3] * 1.07)
+        .translate(f[0], f[4], f[1]),
+      this.seaM,
+    );
+    l.frustumCulled = false;
+    this.g.add(l);
+  }
 };
 // ---------- havaalanı
 FW.lit = [];
-FW.airport = function (A) {
+FW.airport = function (A, ort) {
   const T = GX.T,
     G = new T.Group();
   G.position.set(A.x, A.y, A.z);
@@ -850,32 +993,40 @@ FW.airport = function (A) {
   A.g = G;
   const r = mulberry32(4),
     L = A.L;
-  const as = GX.tex(
-      256,
-      256,
-      (g, w, h) => {
-        g.fillStyle = '#4c4e50';
-        g.fillRect(0, 0, w, h);
-        TR.speck(g, w, h, 9000, r, 0.22);
-        g.fillStyle = 'rgba(0,0,0,.18)';
-        g.fillRect(0, 0, w, 2);
-        g.fillRect(0, 0, 2, h);
-      },
-      true,
-    ),
-    cc = GX.tex(
-      256,
-      256,
-      (g, w, h) => {
-        g.fillStyle = '#8d8c87';
-        g.fillRect(0, 0, w, h);
-        TR.speck(g, w, h, 6000, r, 0.14);
-        g.strokeStyle = 'rgba(0,0,0,.35)';
-        g.lineWidth = 3;
-        g.strokeRect(0, 0, w, h);
-      },
-      true,
-    );
+  // iki havaalanı aynı asfalt ve beton dokusunu paylaşır
+  const yn = GX.q !== 'low',
+    as = (ort.as =
+      ort.as ||
+      (yn && DG.asfalt()) ||
+      GX.tex(
+        256,
+        256,
+        (g, w, h) => {
+          g.fillStyle = '#4c4e50';
+          g.fillRect(0, 0, w, h);
+          TR.speck(g, w, h, 9000, r, 0.22);
+          g.fillStyle = 'rgba(0,0,0,.18)';
+          g.fillRect(0, 0, w, 2);
+          g.fillRect(0, 0, 2, h);
+        },
+        true,
+      )),
+    cc = (ort.cc =
+      ort.cc ||
+      (yn && DG.beton()) ||
+      GX.tex(
+        256,
+        256,
+        (g, w, h) => {
+          g.fillStyle = '#8d8c87';
+          g.fillRect(0, 0, w, h);
+          TR.speck(g, w, h, 6000, r, 0.14);
+          g.strokeStyle = 'rgba(0,0,0,.35)';
+          g.lineWidth = 3;
+          g.strokeRect(0, 0, w, h);
+        },
+        true,
+      ));
   const pl = (x0, x1, z0, z1, y, tex, s, po) => {
     const g = new T.PlaneGeometry(x1 - x0, z1 - z0),
       u = g.attributes.uv;
@@ -888,13 +1039,14 @@ FW.airport = function (A) {
     m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
     m.receiveShadow = true;
     m.renderOrder = po;
+    if (yn) DG.kaplama(m.material, po === 3 ? 'pist' : po === 1 ? 'apr' : 'yol', L, this.dtT);
     G.add(m);
     return m;
   };
-  pl(20, 980, 150, 330, 0.0, cc, 9, 1);
-  pl(20, L - 20, 98, 122, 0.01, as, 14, 2);
-  for (const x of [60, 900, 1750, L - 60]) pl(x - 13, x + 13, 0, 152, 0.01, as, 14, 2);
-  pl(-60, L + 60, -30, 30, 0.02, as, 20, 3);
+  pl(20, 980, 150, 330, 0.0, cc, yn ? 12 : 9, 1);
+  pl(20, L - 20, 98, 122, 0.01, as, yn ? 9 : 14, 2);
+  for (const x of [60, 900, 1750, L - 60]) pl(x - 13, x + 13, 0, 152, 0.01, as, yn ? 9 : 14, 2);
+  pl(-60, L + 60, -30, 30, 0.02, as, yn ? 9 : 20, 3);
   // boyalar: tek örgü beyaz dörtgenler
   const W = [],
     Y = [],
@@ -1004,30 +1156,42 @@ FW.airport = function (A) {
     G.add(m);
     return m;
   });
-  // binalar
-  const put = (n, x, z, ry, s) => {
+  // binalar: terminalin boyu havaalanının büyüklüğüne göre; hepsi malzemesine göre tek örgüde birleşir
+  const H = new T.Group(),
+    put = (n, x, z, ry, s) => {
       const o = GX.model(n);
       o.position.set(x, 0, z);
       o.rotation.y = ry;
       o.scale.setScalar(s || 1);
-      o.traverse((m) => {
-        if (m.isMesh) {
-          m.castShadow = false;
-          m.matrixAutoUpdate = true;
-        }
-      });
-      G.add(o);
+      H.add(o);
       return o;
     },
-    N = Math.PI / 2;
-  const nT = A.id === 'A' ? 9 : 4;
+    N = Math.PI / 2,
+    nT = [3, 3, 5, 8, 11][A.sz || 2];
   for (let k = 0; k < nT; k++) put('ap_term', 260 + k * 24, 352, N);
-  if (A.id === 'A') for (let k = 0; k < 3; k++) put('ap_bridge', 300 + k * 62, 334, N);
-  put('ap_tower', 560, 372, N, 1.25);
-  for (let k = 0; k < 3; k++) put('ap_hangar', 700 + k * 52, 372, N);
+  if (A.sz > 1) for (let k = 0; k < Math.floor((nT * 24) / 62); k++) put('ap_bridge', 300 + k * 62, 334, N);
+  if (A.Y.kule !== 'cay') put('ap_tower', 560, 372, N, A.sz > 2 ? 1.25 : 1);
+  const nH = [1, 1, 2, 3, 3][A.sz || 2];
+  for (let k = 0; k < nH; k++) put('ap_hangar', 700 + k * 52, 372, N);
+  if (A.sz > 3) for (let k = 0; k < 5; k++) put('ap_term', 1010 + k * 24, 372, N);
   put('ap_truck', 222, 322, 2.2);
   put('ap_truck', 96, 318, 0.4);
-  put('ap_truck', 640, 300, 1.2);
+  if (A.sz > 1) put('ap_truck', 640, 300, 1.2);
+  const M1 = FM.merge(H);
+  M1.traverse((m) => {
+    if (m.isMesh) m.receiveShadow = true;
+  });
+  G.add(M1);
+  if (A.Y.kule === 'cay') {
+    const m = new T.Mesh(TR.merge(cayKule()), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }));
+    m.position.set(562, 0, 366);
+    G.add(m);
+  }
+  if (yn) {
+    DG.cephe(G, 260, nT);
+    if (A.sz > 3) DG.cephe(G, 1010, 5);
+  }
+  this.tabela(A, G, nT);
   // rüzgâr hortumu
   const wp = new T.Mesh(new T.CylinderGeometry(0.08, 0.1, 7, 6), new T.MeshStandardMaterial({ color: '#ddd' }));
   wp.position.set(260, 3.5, -52);
@@ -1039,13 +1203,49 @@ FW.airport = function (A) {
   ws.position.set(260, 6.9, -52);
   G.add(ws);
 };
+// terminalin çatısında şehrin adı: aprondan ve havadan okunur
+FW.tabela = function (A, G, nT) {
+  const T = GX.T,
+    ad = A.city.toLocaleUpperCase('tr'),
+    W = clamp(ad.length * 9 + 12, 56, Math.max(70, nT * 24 - 8)),
+    m = new T.Mesh(
+      new T.PlaneGeometry(W, 12.6),
+      new T.MeshBasicMaterial({
+        map: GX.tex(1024, 128, (g) => {
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.font = '900 118px "Sofia Sans Extra Condensed","Arial Narrow",Arial,sans-serif';
+          const w = Math.min(980, g.measureText(ad).width * ((1024 / 128) * (12.6 / W)));
+          g.save();
+          g.translate(512, 70);
+          g.scale(w / g.measureText(ad).width, 1);
+          g.lineJoin = 'round';
+          g.lineWidth = 12;
+          g.strokeStyle = 'rgba(14,18,24,.9)';
+          g.strokeText(ad, 0, 0);
+          g.fillStyle = '#fff8e6';
+          g.fillText(ad, 0, 0);
+          g.restore();
+        }),
+        transparent: true,
+        alphaTest: 0.3,
+        side: T.DoubleSide,
+        fog: false,
+      }),
+    ),
+    x = 260 + ((nT - 1) * 24) / 2;
+  this.adM = m.material;
+  m.position.set(x, 20.4, 339);
+  m.rotation.y = Math.PI;
+  G.add(m);
+  const P = [];
+  for (let k = 0; k < 5; k++) P.push([Y3.kut(0.35, 6, 0.35, x - W * 0.44 + (k * W * 0.88) / 4, 12, 339.6), '#8d9499']);
+  const d = new T.Mesh(TR.merge(P), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+  G.add(d);
+};
 FW.town = function () {
   const T = GX.T,
-    r = mulberry32(31),
-    H = [],
-    B = [],
-    C = ['#efe6d6', '#e8d3b4', '#f4efe6', '#dcc4a4', '#e6dcd0'],
-    towns = TOWNS;
+    r = mulberry32(31);
   this.winM = new T.MeshStandardMaterial({
     color: '#d8d2c6',
     roughness: 0.8,
@@ -1068,40 +1268,33 @@ FW.town = function () {
           }
     }),
   });
-  for (const [cx, cz, R, n] of towns)
-    for (let k = 0; k < n * (GX.q === 'low' ? 0.5 : 1.7); k++) {
-      const a = r() * TAU,
-        d = Math.pow(r(), 0.7) * R,
-        gx = Math.round((cx + Math.cos(a) * d - 13) / 26) * 26 + 13,
-        gz = Math.round((cz + Math.sin(a) * d) / 26) * 26 + 13,
-        y = this.h(gx, gz);
-      if (
-        y < 3 ||
-        y > 400 ||
-        APT.some((A) => gx > A.x - 1500 && gx < A.x + A.L + 1500 && Math.abs(gz - A.z - 100) < 420) ||
-        this.rF(gx, gz) < 30 ||
-        Math.hypot(gx - Math.round(cx / 78) * 78 - 26, gz - Math.round(cz / 52) * 52) < 34
-      )
-        continue;
-      const o = { x: gx + r() * 6, z: gz + r() * 6, y: y - 1.5, ry: r() < 0.5 ? 0 : Math.PI / 2, c: C[Math.floor(r() * 5)] };
-      if (r() < 0.24 * (1 - d / R) + 0.06) B.push(Object.assign(o, { sx: 1 + r() * 0.5, sy: 0.6 + r() * 1.7 * (1 - d / R) }));
-      else H.push(Object.assign(o, { s: 0.8 + r() * 0.5 }));
-    }
-  const pr = new T.CylinderGeometry(0.01, 8.4, 4, 4, 1)
-      .rotateY(Math.PI / 4)
-      .scale(1, 1, 0.8)
-      .translate(0, 8.4, 0),
-    g = TR.merge([
-      [new T.BoxGeometry(11, 7.5, 8.8).translate(0, 3, 0), '#ffffff'],
-      [pr, '#a8482e'],
-    ]);
   const w = GX.world;
   GX.world = this.g;
-  TR.inst(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), H, false);
+  const em = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+  APT.forEach((A, i) => {
+    if (!this.eH[i].length) return;
+    const P = [[new T.BoxGeometry(11, 9.5, 8.8).translate(0, 2, 0), '#ffffff']];
+    if (A.ca)
+      P.push([
+        new T.CylinderGeometry(0.01, 8.4, 4, 4, 1)
+          .rotateY(Math.PI / 4)
+          .scale(1, 1, 0.8)
+          .translate(0, 8.4, 0),
+        A.ca,
+      ]);
+    else
+      P.push(
+        [new T.BoxGeometry(11.5, 0.9, 9.3).translate(0, 6.9, 0), '#d9cdb4'],
+        [new T.BoxGeometry(4.4, 2.6, 4).translate(2.4, 8.4, 1.4), '#f2ece0'],
+      );
+    TR.inst(TR.merge(P), em, this.eH[i], false);
+  });
   const bg = new T.BoxGeometry(17, 26, 14).translate(0, 13, 0);
   for (let i = 8; i < 16; i++) bg.attributes.uv.setXY(i, 0.03, 0.01);
-  TR.inst(bg, this.winM, B, false);
+  TR.inst(bg, this.winM, this.eB, false);
   GX.world = w;
+  const H = this.eH[0].concat(this.eH[1]);
+  if (!H.length) return;
   const lt = new T.InstancedMesh(
       new T.SphereGeometry(1.5, 5, 4),
       new T.MeshBasicMaterial({ color: new T.Color('#ffbe6a').multiplyScalar(1.3), fog: false }),
@@ -1112,6 +1305,7 @@ FW.town = function () {
     M.makeTranslation(h.x + 8, h.y + 6, h.z + 8);
     lt.setMatrixAt(i, M);
   });
+  lt.frustumCulled = false;
   this.g.add(lt);
   this.lit.push(lt);
 };
@@ -1120,7 +1314,9 @@ FW.clouds = function () {
   const T = GX.T,
     r = mulberry32(14),
     nC = GX.hi ? 74 : GX.q === 'medium' ? 54 : 30,
-    L = (this.clL = []);
+    L = (this.clL = []),
+    tb = Math.max(0, Math.max(APT[0].y, APT[1].y) - 120); // yaylada bulut tabanı da yükselir
+  let ku = null;
   this.cl = [];
   this.D = 26000;
   const tx = (n) => {
@@ -1131,16 +1327,20 @@ FW.clouds = function () {
     return t;
   };
   for (let c = 0; c < nC; c++) {
-    const gx = r() * this.D,
-      gz = r() * this.D,
-      y = 1050 + r() * 260,
-      s = 0.45 + r() * r() * 1.5;
+    // kümeler: üçü bir arada, araları açık; taban ve boy her kümede başka
+    const kb = c % 3 && ku,
+      gx = kb ? ku[0] + (r() - 0.5) * 4200 : r() * this.D,
+      gz = kb ? ku[1] + (r() - 0.5) * 3000 : r() * this.D,
+      y = (kb ? ku[2] : 1000 + tb + r() * 420) + r() * 90,
+      s = kb ? 0.28 + r() * 0.6 : 0.6 + r() * r() * 1.9;
+    if (!kb) ku = [gx, gz, y];
     this.cl.push([gx, y + 160 * s, gz, 460 * s]);
-    const k = s > 0.9 ? 5 : s > 0.6 ? 3 : 2;
+    const k = Math.min(GX.hi ? 9 : 6, s > 1.4 ? 9 : s > 0.9 ? 6 : s > 0.6 ? 4 : 2),
+      en = r() * TAU;
     for (let j = 0; j < k; j++) {
       const q = j ? 0.45 + r() * 0.5 : 1,
-        a = r() * TAU,
-        d = j ? (0.35 + r() * 0.65) * 640 * s : 0,
+        a = r() < 0.7 ? en + (j % 2) * Math.PI + (r() - 0.5) * 0.7 : r() * TAU,
+        d = j ? (0.3 + r() * 0.95) * 700 * s : 0,
         w = 860 * s * q;
       L.push({ x: gx + Math.cos(a) * d, y: y + w * 0.6, z: gz + Math.sin(a) * d, w, v: Math.floor(r() * 8), f: r() < 0.5 ? 1 : -1, d: 0 });
     }
@@ -1171,7 +1371,7 @@ FW.clouds = function () {
       'attribute vec4 a; attribute vec2 b; uniform vec3 aD; uniform float D; varying vec2 u; varying vec3 l; varying vec3 w; varying float k; varying float f; void main(){ vec3 e=a.xyz-cameraPosition; float z=length(e); vec3 n=e/z, r=normalize(cross(n,vec3(0.0,1.0,0.0))+vec3(0.00001)), t=cross(r,n); w=a.xyz+(r*position.x+t*position.y)*a.w; f=b.y; vec2 q=vec2(position.x*b.y,position.y)*0.5+0.5; q=q*0.984+0.008; u=vec2((mod(b.x,4.0)+q.x)/4.0,1.0-(floor(b.x/4.0)+1.0-q.y)/2.0); l=vec3(dot(aD,r)*b.y,dot(aD,t),dot(aD,n)); k=smoothstep(a.w*0.25,a.w*1.1,z)*(1.0-smoothstep(D*0.38,D*0.5,length(e.xz))); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0); }',
     fragmentShader:
       this.aer +
-      `uniform sampler2D m1,m2; uniform vec3 a,b; uniform float dim; varying vec2 u; varying vec3 l; varying vec3 w; varying float k; void main(){ vec3 p=texture2D(m1,u).rgb,q=texture2D(m2,u).rgb; float al=smoothstep(0.06,0.94,p.b)*k; if(al<0.004) discard; vec3 g=max(l,0.0),h=max(-l,0.0); float s=p.r*g.x+q.r*h.x+p.g*g.y+q.g*h.y+q.b*g.z*0.9+h.z*(0.55+0.45*p.g); s/=(g.x+h.x+g.y+h.y+g.z+h.z)*0.72; vec3 v=normalize(w-cameraPosition); float am=0.5+0.5*p.g; vec3 c=b*am*0.92+a*aS*s*1.12; c+=aS*pow(max(dot(v,aD),0.0),10.0)*q.b*(1.0-p.b*0.6)*0.8; gl_FragColor=vec4(aer(c*dim,w,cameraPosition),al);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+      `uniform sampler2D m1,m2; uniform vec3 a,b; uniform float dim; varying vec2 u; varying vec3 l; varying vec3 w; varying float k; void main(){ vec3 p=texture2D(m1,u).rgb,q=texture2D(m2,u).rgb; float al=smoothstep(0.06,0.94,p.b)*k; if(al<0.004) discard; vec3 g=max(l,0.0),h=max(-l,0.0); float s=p.r*g.x+q.r*h.x+p.g*g.y+q.g*h.y+q.b*g.z*0.9+h.z*(0.55+0.45*p.g); s/=(g.x+h.x+g.y+h.y+g.z+h.z)*0.72; vec3 v=normalize(w-cameraPosition); float am=0.55+0.5*p.g; vec3 c=b*am*0.98+a*aS*pow(s,0.8)*1.14; c+=aS*pow(max(dot(v,aD),0.0),10.0)*q.b*(1.0-p.b*0.6)*0.8; gl_FragColor=vec4(aer(c*dim,w,cameraPosition),al);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
   this.clO = new T.Mesh(G, this.clM);
   this.clO.frustumCulled = false;

@@ -7,8 +7,14 @@ const FMODES = [
   { id: 'okul', name: 'Uçuş okulu', desc: 'Okulun Cessna 172 uçağıyla kalkış, tırmanış ve iniş adım adım.', plane: 'c172' },
   { id: 'serbest', name: 'Serbest uçuş', desc: 'Nereye istersen git. İnişine puan verilir.' },
   { id: 'halka', name: 'Halka rotası', desc: '14 halkadan sırayla ve hızla geç.' },
-  { id: 'inis', name: 'İniş denemesi', desc: 'Pistin 5 km önünde, havada başlarsın. Yumuşak koy.' },
-  { id: 'sefer', name: 'Yolcu seferi', desc: "Martı'dan Yayla'ya. Yolcu rahatlığına ve inişe puan verilir." },
+  { id: 'inis', name: 'İniş denemesi', desc: 'Varış pistinin 5 km önünde, havada başlarsın. Yumuşak koy.' },
+  {
+    id: 'sefer',
+    name: 'Yolcu seferi',
+    get desc() {
+      return HR.dep().city + ' – ' + HR.arr().city + '. Yolcu rahatlığına ve inişe puan verilir.';
+    },
+  },
 ];
 FM.build = function (id, lite, fit) {
   const T = GX.T,
@@ -19,7 +25,7 @@ FM.build = function (id, lite, fit) {
     g = new T.Group(),
     tint = this.paints(id, P, fi),
     fab = rig.E.id === P.e;
-  if (S.cut) tint.i_door = new T.MeshStandardMaterial({ color: '#17191c', roughness: 0.95 });
+  tint.i_door = new T.MeshStandardMaterial({ color: S.cut ? '#17191c' : '#3b372f', roughness: 0.95 });
   const O = { id, S, P, rig, fi, fab, g, tint, sf: [], gr: [], pr: [], disc: [], jets: [] };
   const add = (n, p, t) => {
     const m = GX.model(n, tint);
@@ -27,6 +33,19 @@ FM.build = function (id, lite, fit) {
     (t || g).add(m);
     return m;
   };
+  if (lite && GX.D2.m['lt_' + id]) {
+    // aprondaki sıra: sadeleştirilmiş tek parça model
+    add('lt_' + id);
+    if (!fab) MO.mount(O, rig, lite);
+    else if (GX.D2.m['ln_' + id]) add('ln_' + id);
+    if (S.canopy)
+      g.traverse((m) => {
+        if (m.isMesh && m.material === tint.cglass)
+          m.material = new T.MeshStandardMaterial({ color: id === 'f16' ? '#4a4326' : '#2c3438', roughness: 0.05, metalness: 0.7, envMapIntensity: 1.6 });
+      });
+    this.marks(g, id, P, O);
+    return O;
+  }
   add('pl_' + id);
   const hinge = (n, p) => {
     const h = new T.Group(),
@@ -37,9 +56,10 @@ FM.build = function (id, lite, fit) {
     g.add(h);
     return h;
   };
-  for (const [n, k, sg, p, ax] of S.surf) {
+  for (const [n, k, sg, p, ax, c] of S.surf) {
+    if (k === 'rv' && !fab) continue; // başka motor takılıysa fabrika kovanı yok
     const m = hinge(n, p);
-    O.sf.push({ m, k, sg, ax: BV(ax).normalize(), s: p[0], y: p[1] });
+    O.sf.push({ m, n, k, sg, ax: BV(ax).normalize(), s: p[0], y: p[1], z: p[2], c });
   }
   for (const [n, p, ax, r, sg] of S.gear) O.gr.push({ m: add(n, p), ax, sg, f: p[0] > S.len * 0.1 });
   O.jet = S.jet.slice();
@@ -402,6 +422,7 @@ FM.drop = function () {
   if (!O) return;
   GX.scene.remove(O.g);
   MO.free(O.g);
+  SN.free(O.g);
   for (const k in O.tint) O.tint[k].dispose();
   for (const m of O.dec || []) {
     m.map.dispose();
@@ -876,6 +897,8 @@ FM.hand = function (g, r, l, w) {
   g.restore();
 };
 FM.nav = function (g, w, h, H) {
+  const X0 = -10000,
+    Z0 = Math.round(APT[1].z / 2) - 17000;
   if (!this.map) {
     const n = 200,
       c = (this.map = document.createElement('canvas'));
@@ -884,11 +907,12 @@ FM.nav = function (g, w, h, H) {
       d = q.createImageData(n, n);
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
-        const x = -10000 + (i / n) * 34000,
-          z = -20000 + (j / n) * 34000,
-          y = FW.h(x, z),
+        const x = X0 + (i / n) * 34000,
+          z = Z0 + (j / n) * 34000,
+          h = FW.ground(x, z),
+          y = h > 0 ? Math.max(1, h - FW.taban(x, z)) : -1,
           o = (j * n + i) * 4,
-          v = y < 0 ? [12, 44, 78] : y < 120 ? [22, 62, 34] : y < 400 ? [70, 72, 30] : y < 800 ? [96, 62, 28] : [130, 120, 112];
+          v = y < 0 || FW.R.gol.some((q) => h === q[4]) ? [12, 44, 78] : y < 120 ? [22, 62, 34] : y < 400 ? [70, 72, 30] : y < 800 ? [96, 62, 28] : [130, 120, 112];
         d.data.set([...v, 255], o);
       }
     q.putImageData(d, 0, 0);
@@ -902,7 +926,7 @@ FM.nav = function (g, w, h, H) {
   g.translate(cx, cy);
   g.rotate(-H * RAD);
   const s = 34000 * k;
-  g.drawImage(this.map, (-10000 - a.p.x) * k, (-20000 - a.p.z) * k, s, s);
+  g.drawImage(this.map, (X0 - a.p.x) * k, (Z0 - a.p.z) * k, s, s);
   for (const A of APT) {
     g.fillStyle = '#fff';
     g.fillRect((A.x - a.p.x) * k, (A.z - a.p.z) * k - 2, A.L * k, 4);
@@ -944,7 +968,7 @@ FM.nav = function (g, w, h, H) {
   g.font = '700 17px "Sofia Sans",Arial,sans-serif';
   g.fillText(String(Math.round(H) % 360).padStart(3, '0') + '°', cx, 16);
   const D = this.dest || APT[0];
-  g.fillText(D.name.split(' ')[0] + '  ' + UN.D(Math.hypot(D.x + 380 - a.p.x, D.z - a.p.z)), cx, h - 17);
+  g.fillText(D.ic + '  ' + UN.D(Math.hypot(D.x + 380 - a.p.x, D.z - a.p.z)), cx, h - 17);
 };
 
 // ---------- hangar ekranı ve başlatma
@@ -995,6 +1019,12 @@ FM.show = function (id, fit) {
   HK.run('show', id);
 };
 FM.start = function (mode) {
+  // dünya seçilen rotaya uymuyorsa önce o kurulur, sonra uçuş başlar
+  HR.okul(mode === 'okul');
+  if (!HR.uygun()) {
+    HR.apply().then((ok) => ok && this.start(mode));
+    return;
+  }
   const T = GX.T,
     id = mode === 'okul' ? 'c172' : save.plane;
   this.mode = mode;
@@ -1008,7 +1038,7 @@ FM.start = function (mode) {
   if (GX.q !== 'low') this.park();
   else if (this.pk) this.pk.visible = false;
   const a = this.a,
-    A = APT[0];
+    A = APT[mode === 'inis' ? 1 : 0];
   this.on = true;
   this.t = 0;
   this.ft = 0;
@@ -1019,7 +1049,7 @@ FM.start = function (mode) {
   this.ap = null;
   FM.nU.value = FW.key === 'gece' ? 1 : FW.key === 'aksam' ? 0.35 : 0;
   this.rings = null;
-  this.dest = mode === 'sefer' ? APT[1] : APT[0];
+  this.dest = mode === 'sefer' || mode === 'inis' ? APT[1] : APT[0];
   this.done = false;
   this.ringG && FW.g.remove(this.ringG);
   this.ringG = null;
@@ -1048,9 +1078,10 @@ FM.start = function (mode) {
     a.flap = a.flapT = 0.5;
     a.air = 5;
     a.gearT = a.gear = 1;
+    FW.follow(a.p.x, a.p.z, true);
     this.fly();
     SY.airborne();
-    this.radio('Kule', this.cs() + ', rüzgâr ' + this.wtxt() + ', pist 09, iniş serbest.');
+    this.radio('Kule', this.cs() + ', ' + A.city + ' Kule, rüzgâr ' + this.wtxt() + ', pist 09, iniş serbest.');
     return;
   }
   this.board();
@@ -1073,7 +1104,30 @@ FM.mkRings = function () {
       [-3700, 170, -1200],
       [-4300, 160, -200],
     ];
-  this.rings = P.map(([x, h, z]) => ({ p: new T.Vector3(x, Math.max(FW.ground(x, z) + h * 0.8, 170), z), ok: 0 }));
+  // halkalar arazinin ve engellerin üstünde, tırmanılabilir eğimde kalır; dağ varsa parkur öbür yana kurulur
+  const y0 = APT[0].y,
+    kur = (s) => {
+      const H = P.map(([x, h, z], i) => {
+        const q = P[Math.min(P.length - 1, i + 1)];
+        let g = 0;
+        for (let k = 0; k < 1; k += 0.1) {
+          const X = lerp(x, q[0], k),
+            Z = lerp(z, q[2], k) * s;
+          g = Math.max(g, FW.ground(X, Z) + 70);
+          for (const o of FW.ob) if (Math.abs(X - o[0]) < o[2] + 40 && Math.abs(Z - o[1]) < o[2] + 40) g = Math.max(g, o[3] + 60);
+        }
+        return Math.max(FW.ground(x, z * s) + h * 0.8, y0 + 164, g);
+      });
+      for (let k = 0; k < 2; k++)
+        for (let i = P.length - 2; i >= 0; i--) H[i] = Math.max(H[i], H[i + 1] - Math.hypot(P[i][0] - P[i + 1][0], P[i][2] - P[i + 1][2]) * 0.085);
+      return { s, H };
+    };
+  let K = kur(-FW.R.zs);
+  if (K.H[0] - y0 > 260) {
+    const o = kur(FW.R.zs);
+    if (o.H[0] < K.H[0]) K = o;
+  }
+  this.rings = P.map(([x, , z], i) => ({ p: new T.Vector3(x, K.H[i], z * K.s), ok: 0 }));
   this.ri = 0;
   const g = (this.ringG = new T.Group()),
     G = new T.TorusGeometry(46, 3.2, 10, 40);
@@ -1098,6 +1152,7 @@ FM.board = function () {
     gy = -S.gh + 1.68,
     K = [];
   this.st = 'board';
+  this.inside = false; // ikinci uçuşta biniş yine dışarıda başlasın
   this.bt = 0;
   this.pw = 0;
   if (this.ob.stair) this.ob.stair.visible = true;
@@ -1276,7 +1331,7 @@ FM.taxi = function () {
   this.tv = 0;
   FHUD.mode('taksi');
   this.a.park = false;
-  this.radio('Yer', this.cs() + ', pist 09 bekleme noktasına taksi Alfa, QNH 1013.');
+  this.radio('Yer', this.cs() + ', ' + APT[0].city + ' Yer, pist 09 bekleme noktasına taksi Alfa, QNH 1013.');
 };
 FM.taxiStep = function (dt) {
   const a = this.a,
@@ -1314,7 +1369,7 @@ FM.lineup = function () {
   a.park = true;
   SY.airborne();
   this.fly();
-  this.radio('Kule', this.cs() + ', rüzgâr ' + this.wtxt() + ', pist 09, kalkış serbest.');
+  this.radio('Kule', this.cs() + ', ' + APT[0].city + ' Kule, rüzgâr ' + this.wtxt() + ', pist 09, kalkış serbest.');
 };
 // çağrı adı: tescilin son üç harfi; rüzgâr: yön / knot
 FM.cs = function () {
@@ -1335,6 +1390,7 @@ FM.fly = function () {
   if (O.door) O.door.rotation.y = 0;
   FHUD.mode('uc');
   this.gs = 0;
+  if (save.seen.sinema) this.view = 5;
 };
 FM.radio = function (w, t) {
   FHUD.radio(w, t);
@@ -1418,6 +1474,7 @@ FM.input = function (dt) {
   if (K('up')) a.thr = Math.min(1, a.thr + dt * 0.55);
   if (K('dn')) a.thr = Math.max(0, a.thr - dt * 0.7);
   a.revT = a.gnd && a.rig.E.k !== 'e' && !(a.rig.E.k === 'b') && (K('rev') || this.trv) ? 1 : 0;
+  this.inisModu(dt, I, K('up') || (gp && gp.buttons[7] && gp.buttons[7].value > 0.5 ? 1 : 0));
   if (a.revT) {
     this.rvOn = 1;
     a.thr = Math.max(a.thr, 0.7);
@@ -1436,6 +1493,66 @@ FM.input = function (dt) {
   }
   if (a.thr < 0.4) this.pkw = 0;
   return I;
+};
+// tekerler piste değince iniş başlar: gaz açık kalsa da kendiliğinden kesilir, frenler tutar, uçak durur.
+// Yeniden kalkmak isteyen gaza tekrar basar (tuşu bırakıp yeniden basmak ya da gaz kolunu yeniden itmek).
+FM.inisModu = function (dt, I, up) {
+  const a = this.a;
+  a.oturt = 0;
+  if (!a.gnd) {
+    if (a.air > 1.2 || !this.im || this.im.by) {
+      this.im = null;
+      return;
+    }
+    // kısa sekme: gaz kesik kalsın
+    a.thr = Math.max(0, Math.min(a.thr, this.im.th) - dt * 1.5);
+    this.im.th = a.thr;
+    a.oturt = this.im.t > 0.15 ? 1 : 0;
+    return;
+  }
+  if (!this.tdA || this.st !== 'uc' || this.ap || a.crash) return;
+  if (GV.M && !GV.M.bit && GV.M.m.id === 'dokun' && GV.M.n.d < 3) return; // dokun-kalk görevi
+  if (!this.im) {
+    this.im = { t: 0, up, th: a.thr, k: 0, by: 0 };
+    this.gazEl = 0;
+    this.gazLo = null;
+  }
+  const m = this.im;
+  if (m.by) return;
+  m.t += dt;
+  if (!up) m.up = 0;
+  // bilinçli yeni gaz: pas geç
+  if ((up && !m.up) || this.gazEl) {
+    m.g = (m.g || 0) + dt;
+    if (m.g > 0.35 && a.spd > a.P.vs * 0.45) {
+      m.by = 1;
+      a.thr = 1;
+      FHUD.hint('PAS GEÇ', 'Tam gaz, yeniden havalan', 3);
+      return;
+    }
+  } else m.g = 0;
+  if (m.t > 1 && a.spd < 3) {
+    m.by = 1; // durdu: ara duraklı görevlerde yeniden kalkılabilir
+    a.thr = 0;
+    return;
+  }
+  if (m.t < 0.15) return;
+  a.thr = Math.max(0, Math.min(a.thr, m.th) - dt * 2.4 * m.t);
+  m.th = a.thr;
+  a.oturt = 1;
+  if (a.revT) return;
+  I.brake = Math.max(I.brake, sstep(0.3, 1.6, m.t) * (a.spd < 14 ? 1 : 0.75));
+  if (!m.k) {
+    m.k = 1;
+    FHUD.hint('TEKERLER YERDE', 'Gaz kesildi, frenler tutuyor', 3);
+  }
+  // burun pistin ortasına bakar: araba gibi gezilmez
+  const A = this.onRwy(a.p);
+  if (A && !save.fset.pro) {
+    const h = a.F.x > 0 ? 0 : Math.PI,
+      s = a.F.x > 0 ? 1 : -1;
+    I.x = clamp(I.x * 0.35 + clamp(wrap(h - a.hdg) * 2.4 - (a.p.z - A.z) * s * 0.012 - a.v.z * s * 0.1, -0.8, 0.8), -1, 1);
+  } else I.x *= clamp(a.spd / 25, 0.2, 1);
 };
 FM.act = function (k) {
   const a = this.a;
@@ -1460,6 +1577,7 @@ FM.act = function (k) {
   if (this.st !== 'uc') return;
   if (k === 'max') {
     a.thr = 1;
+    if (this.im && a.gnd && a.spd > a.P.vs * 0.45) this.im.by = 1; // TOGA: pas geç
     return;
   }
   if (k === 'idle') {
@@ -1497,7 +1615,7 @@ FM.act = function (k) {
       this.radio('Uçak', 'Autopilot disconnect');
       AU.tone('square', 740, 0, 0.05, 0.5);
     } else if (a.agl > 60) {
-      this.ap = { to: this.dest, alt: this.dest.y + (this.dest.id === 'B' ? 1050 : 620), rz: 0, full: save.fset.al && this.mode !== 'okul' ? 1 : 0 };
+      this.ap = { to: this.dest, alt: FP.seyir(this.dest), rz: 0, full: save.fset.al && this.mode !== 'okul' ? 1 : 0 };
       AU.click();
       UI.toast('Otopilot: ' + this.dest.ic + ' ' + this.dest.name + (this.ap.full ? ', inişi de yapacak' : ', son 60 metrede sana bırakacak'));
     } else {
@@ -1507,7 +1625,7 @@ FM.act = function (k) {
   }
 };
 FM.vname = function () {
-  return ['Kokpit', 'Arkadan', 'Kanat', 'Kule', 'Yolcu koltuğu'][this.view];
+  return ['Kokpit', 'Arkadan', 'Kanat', 'Kule', 'Yolcu koltuğu', 'Sinema'][this.view];
 };
 FM.update = function (dt) {
   dt *= this.slow || 1; // ağır çekim (sinema sahneleri)
@@ -1614,23 +1732,19 @@ FM.events = function (dt) {
     if (k === 'td') {
       FS.chirp();
       GM.shake = clamp(v * 0.35, 0.2, 2);
-      for (const g of a.S.gear.slice(1)) {
-        const p = BV(g[1]).setY(-a.S.gh).applyQuaternion(a.q).add(a.p);
-        for (let i = 0; i < 9; i++)
-          GX.puff(
-            p.x + rnd(-0.4, 0.4),
-            p.y + 0.3,
-            p.z + rnd(-0.4, 0.4),
-            a.v.x * 0.5 + rnd(-1, 1),
-            a.v.z * 0.5 + rnd(-1, 1),
-            1.2,
-            0.6,
-            1.6,
-            [0.7, 0.7, 0.72],
-          );
-      }
+      SN.touch(v); // teker dumanı ve iz (7jz-yer.js)
       this.tdA = { vs: v, x: a.p.x, z: a.p.z, bank: a.bank };
       if (v < 1.1) UI.toast('Tereyağı gibi: ' + (UN.av ? Math.round(v * 197) + ' ft/dk' : v.toFixed(1).replace('.', ',') + ' m/sn'));
+    }
+    if (k === 'kuyruk') {
+      const p = SN.onPlane(this.kuP || (this.kuP = new GX.T.Vector3()), FP.KU[a.id][0], FP.KU[a.id][1], 0);
+      GX.spark(p.x, p.y, p.z, a.v.x, a.v.z, 3);
+      GM.shake = Math.max(GM.shake, 0.4);
+      if (!(this.kuT > GX.time)) {
+        this.kuT = GX.time + 4;
+        AU.scrape(0.25);
+        FHUD.hint('KUYRUK PİSTE DEĞDİ', 'Burnu biraz indir', 3);
+      }
     }
     if (k === 'bump') {
       AU.thud(0.3);
@@ -1666,26 +1780,7 @@ FM.events = function (dt) {
   SY.warn(dt);
 };
 FM.crashed = function (why) {
-  const a = this.a;
-  GM.shake = 3;
-  AU.boom();
-  AU.metal(1.3);
-  for (let i = 0; i < 60; i++)
-    GX.puff(
-      a.p.x + rnd(-5, 5),
-      a.p.y + rnd(0, 3),
-      a.p.z + rnd(-5, 5),
-      rnd(-6, 6),
-      rnd(-6, 6),
-      rnd(3, 6),
-      0.8,
-      rnd(2, 5),
-      i % 3 ? [0.12, 0.11, 0.1] : [0.9, 0.45, 0.15],
-    );
-  GX.spark(a.p.x, a.p.y + 1, a.p.z, a.v.x, a.v.z, 60);
-  this.view = 1;
-  this.st = 'son';
-  this.finish({ bad: why });
+  SN.crash(why); // sahneli düşme (7jy-kaza.js); bitiş ekranını sahne sonunda FM.finish açar
 };
 FM.onRwy = function (p) {
   return APT.find((A) => p.x > A.x - 40 && p.x < A.x + A.L + 40 && Math.abs(p.z - A.z) < 32);
@@ -1728,7 +1823,7 @@ FM.task = function (dt) {
           const n = this.rings.filter((x) => x.ok).length;
           this.pay += n === 14 ? 2500 : 0;
           this.pay += Math.max(0, Math.round((420 - this.ft) * 8));
-          this.radio('Kule', 'Rota tamam, ' + n + ' halka. Pist sıfır dokuza inebilirsin.');
+          this.radio('Kule', 'Rota tamam, ' + n + ' halka. ' + APT[0].city + ' pist sıfır dokuza inebilirsin.');
         }
       }
     }
@@ -1838,11 +1933,11 @@ FM.finish = function (r) {
   const mode = m;
   setTimeout(
     () => {
-      if (this.st !== 'son') return;
+      if (this.st !== 'son' || this.a !== a) return;
       AU[r.bad ? 'fail' : 'fanfare']();
       UI.fend({ bad: r.bad, st, pay, K, m: mode, L });
     },
-    r.bad && !r.soft ? 2600 : 1300,
+    r.fast ? 350 : r.bad && !r.soft ? 2600 : 1300,
   );
 };
 FM.apply = function (dt) {
@@ -1862,18 +1957,36 @@ FM.apply = function (dt) {
   for (const s of O.sf) {
     let r = 0;
     if (s.k === 'ai') r = da * -s.sg * 0.36;
-    if (s.k === 'fl') r = a.flap * 0.62 + (a.P.id === 'f16' ? da * -s.sg * 0.2 : 0);
-    if (s.k === 'el') r = -de * 0.42;
+    if (s.k === 'fl') r = -a.flap * 0.62 + (a.P.id === 'f16' ? da * -s.sg * 0.2 : 0);
+    if (s.k === 'el') r = de * 0.42;
     if (s.k === 'ru') r = dr * 0.45 + (this.st === 'taksi' ? a.sx * 0.4 : 0) + (ex && a.gnd ? I.x * 0.3 : 0);
-    if (a.P.id === 'f16' && s.k === 'ai') r += -de * 0.3;
-    s.r = lerp(s.r || 0, r, lerpS);
+    if (a.P.id === 'f16' && s.k === 'ai') r += de * 0.12;
+    if (s.c != null || s.k === 'sp') r = AY.kumanda(s, a, S, da, dt);
+    s.r = lerp(s.r || 0, r, s.k === 'gk' || s.k === 'sl' ? 1 : lerpS);
     s.m.quaternion.setFromAxisAngle(s.ax, s.r);
-    if (s.k === 'fl' && S.cb) s.m.position.x = s.s - a.flap * 0.28;
+    if (s.k === 'fl' && S.cb) {
+      s.m.position.x = s.s - a.flap * 0.28;
+      s.m.position.y = s.z - a.flap * 0.05;
+    }
   }
+  if (O.id === 'f16') AY.lule(a, dt);
   for (const [gi, g] of O.gr.entries()) {
     g.y0 = g.y0 == null ? g.m.position.y : g.y0;
-    g.cp = lerp(g.cp || 0, a.gc ? Math.max(0, a.gc[gi > 2 ? gi - 2 : gi] - 0.05) : 0, damp(25, dt));
-    g.m.position.y = g.y0 + g.cp;
+    // teker tam yere basar: amortisör yük binince kısalır, havada sarkar
+    {
+      const sr = (a.amo || 0.08) - 0.05 + 0.02 * S.gh,
+        P = this.tkP || (this.tkP = new GX.T.Vector3());
+      let n = -9;
+      for (const w of YR.aks(O, gi)) {
+        P.set(w[0], w[1], w[2]).applyQuaternion(a.q).add(a.p);
+        n = Math.max(n, (FW.ground(P.x, P.z) + w[3] - P.y) / Math.max(0.5, a.U.y));
+      }
+      n = clamp(n, -sr, S.gh * 0.3);
+      if (a.U.y < 0.3) n = -sr;
+      g.cp = g.cp == null || n > g.cp ? n : lerp(g.cp, n, damp(12, dt));
+      if (a.gear > 0.9) g.m.position.y = g.y0 + g.cp;
+      else g.m.position.y = g.y0 + g.cp * clamp(a.gear * 2 - 0.8, 0, 1);
+    }
     const u = 1 - a.gear,
       r = sstep(0, 1, u) * 1.52;
     g.m.visible = u < 0.985;
@@ -1896,7 +2009,10 @@ FM.apply = function (dt) {
   if (O.men) for (const m of O.men) m.visible = !this.inn && (this.st === 'uc' || this.st === 'taksi' || this.st === 'son');
   const sp = a.eng > 0.1;
   O.pr.forEach((m, i) => {
-    m.visible = !sp;
+    // dönerken palalar diske dönüşür, pervane göbeği yerinde kalır
+    const h = m.userData.h == null ? (m.userData.h = O.fab && m.children.some((c) => c.name === 'stripe')) : m.userData.h;
+    m.visible = h || !sp;
+    if (h) for (const c of m.children) if (c.name !== 'stripe' && c.name[0] !== 'a') c.visible = !sp;
     m.rotation.x = (m.userData.cr ? -1 : 1) * O.prp + i;
     if (O.disc[i]) O.disc[i].visible = sp;
   });
@@ -2065,14 +2181,22 @@ FM.camera = function (dt) {
     v1.copy(a.F);
     if (a.spd > 8) v1.lerp(v2.copy(a.v).normalize(), 0.5);
     b.lerp(v1, damp(4.2, dt)).normalize();
+    // yön, dik uçuşta savrulmasın: yatay bileşen küçüldükçe eski yönünde kalır
+    const hz = Math.hypot(b.x, b.z),
+      ht = Math.atan2(b.z, b.x);
+    if (this.ch == null || SN.v0 !== 'v1') this.ch = ht;
+    this.ch += wrap(ht - this.ch) * damp(8 * sstep(0.12, 0.6, hz), dt);
+    this.rk = lerp(this.rk || 0, Math.min(1, Math.abs(a.w.x) / 3) * (a.gnd ? 0 : 1), damp(3, dt)); // takla atarken görüş açılır
     const yw = this.lk.x,
-      h = Math.atan2(b.z, b.x) + yw,
+      h = this.ch + yw,
       e = clamp(0.16 - this.lk.y - Math.asin(clamp(b.y, -1, 1)) * 0.75, -1.2, 1.4);
     C.position.set(a.p.x - Math.cos(h) * Math.cos(e) * d, a.p.y + Math.sin(e) * d, a.p.z - Math.sin(h) * Math.cos(e) * d);
     C.position.y = Math.max(C.position.y, FW.ground(C.position.x, C.position.z) + 1.2);
     v2.copy(a.p).addScaledVector(a.F, L * 0.25);
-    up.lerp(a.U, 0.25).normalize();
-    fov = (58 + clamp(a.V / a.P.vmax, 0, 1) * 12 + a.ab * 6) * (this.zm || 1);
+    const us = this.us || (this.us = new T.Vector3(0, 1, 0));
+    us.lerp(a.U, damp(5, dt));
+    up.lerp(us, 0.25).normalize();
+    fov = (58 + clamp(a.V / a.P.vmax, 0, 1) * 12 + a.ab * 6 + this.rk * 7 + (a.jt ? 7 : 0)) * (this.zm || 1);
   } else if (this.view === 2) {
     v1.set(-L * 0.3, L * 0.1 + 0.6, S.span * 0.42)
       .applyQuaternion(a.q)
@@ -2097,6 +2221,7 @@ FM.camera = function (dt) {
       near = c.near || 0.5;
     }
   }
+  if (!off) fov = SN.blend(dt, C, v2, up, fov, inn); // görünüşler arası yumuşak geçiş
   if (sh && !inn) {
     C.position.x += rnd(-1, 1) * sh * 0.2;
     C.position.y += rnd(-1, 1) * sh * 0.2;

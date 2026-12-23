@@ -666,6 +666,8 @@ FM.engOff = function () {
 };
 
 // ---------- uçuş göstergeleri (ekran üstü)
+const TAKLA_IPUCU = 'Kolu ne kadar basarsan uçak o kadar döner, bırakınca o açıda kalır. Düzeltmek için ters yöne bas, basılı tutarsan takla atar.';
+const ROKETLI = ['f16', 'hurkus'];
 const FHUD = {
   l: {},
   sysOn: false,
@@ -704,6 +706,8 @@ const FHUD = {
     $('#f-ful').textContent = TL(k === 'e' ? 'INV °C' : 'FUEL kg');
     $('#fhud').classList.toggle('trl', LT());
     for (const e of document.querySelectorAll('#fhud [data-l]')) e.textContent = TL(e.dataset.l);
+    this.tel();
+    this.tip = 0;
     if (FM.st === 'kontak') this.panel();
   },
   mode(m) {
@@ -727,6 +731,22 @@ const FHUD = {
             : 'Park frenini bırak ' + this.key('park', '(P.BRK)') + ', TOGA ' + this.key('max', '(gaz)') + ' · Vr ' + UN.S(FM.a.P.vs * 1.15),
         10,
       );
+  },
+  // telefon düğmesi ve okunmamış mesaj sayısı
+  tel() {
+    const v = typeof TEL !== 'undefined',
+      n = v ? TEL.unread() : 0;
+    $('#f-tel').hidden = !v;
+    $('#f-tel-r').hidden = !n;
+    $('#f-tel-r').textContent = n > 9 ? '9+' : n;
+  },
+  // roket düğmesi: yerde roketli kalkış, havada (roket taşıyan uçakta) eğitim roketi
+  rocket() {
+    if (typeof RK === 'undefined' || $('#sn-b')) return ''; // sinema modülü kendi roket düğmelerini getirdiyse ikincisi olmaz
+    const a = FM.a;
+    if (a.crash || FM.st !== 'uc') return '';
+    if (a.gnd) return a.on && a.spd < a.P.vs * 1.2 && typeof RK.jato === 'function' ? 'jato' : '';
+    return typeof RK.fire === 'function' && ROKETLI.includes(a.id) ? 'ates' : '';
   },
   // tepe panel: sıradaki şalter parlar
   panel() {
@@ -757,6 +777,7 @@ const FHUD = {
   },
   sys() {
     const B = $('#f-sys');
+    this.cls('f-syb', 'acik', this.sysOn);
     B.hidden = !this.sysOn;
     if (!this.sysOn) return;
     B.innerHTML = '';
@@ -831,6 +852,25 @@ const FHUD = {
       if (this.l.rk !== r) {
         this.l.rk = r;
         $('#f-g2').style.opacity = r * 0.75;
+      }
+    }
+    // yapay ufuk her karede: yatışı oyuncu elle düzeltir, gecikirse yanıltır
+    if (FM.st === 'uc' || FM.st === 'son') {
+      const b = Math.round(a.bank / RAD),
+        p = Math.round(Math.asin(clamp(a.F.y, -1, 1)) / RAD);
+      if (this.l.ab !== b) {
+        this.l.ab = b;
+        const t = 'rotate(' + -b + ' 60 60)',
+          n = Math.abs(b);
+        $('#f-ar').setAttribute('transform', t);
+        $('#f-aq').setAttribute('transform', t);
+        this.set('f-bk', n < 3 ? 'DÜZ' : n > 100 ? 'TERS' : (b > 0 ? 'SAĞ ' : 'SOL ') + n + '°');
+        this.cls('f-att', 'duz', n < 3);
+        this.cls('f-att', 'ters', n > 100);
+      }
+      if (this.l.ap2 !== p) {
+        this.l.ap2 = p;
+        $('#f-ap2').setAttribute('transform', 'translate(0 ' + clamp(p * 1.5, -110, 110) + ')');
       }
     }
     this.ft = (this.ft || 0) - dt;
@@ -940,6 +980,21 @@ const FHUD = {
     this.cls('f-pk', 'red', a.park);
     this.set('f-pkv', TL(a.park ? 'SET' : 'OFF'));
     this.cls('f-rv', 'red', a.revT);
+    {
+      const k = this.rocket();
+      if (this.l.rok !== k) {
+        this.l.rok = k;
+        $('#f-rk').hidden = !k;
+        $('#f-rks').textContent = k === 'jato' ? 'hızlı kalkış' : 'ateşle';
+      }
+    }
+    // yatış bilgisi: ilk uçuşta bir kere, güvenli yükseklikte
+    if (!save.seen.takla && !this.tip && !a.gnd && a.agl > 150 && FM.st === 'uc' && FM.mode !== 'okul' && !FM.ap && !this.l.h && !(typeof GV !== 'undefined' && GV.cur)) {
+      this.tip = 1;
+      save.seen.takla = 1;
+      Store.changed();
+      this.hint('YATIŞ VE TAKLA', TAKLA_IPUCU, 11);
+    }
     const ap = !!FM.ap;
     if (this.l.ap !== ap) {
       this.l.ap = ap;

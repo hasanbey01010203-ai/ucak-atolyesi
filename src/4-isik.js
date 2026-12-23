@@ -58,6 +58,11 @@ TR.light = function (th) {
   GX.scene.environment = this.env.texture;
   GX.scene.environmentIntensity = t.env;
   pm.dispose();
+  for (const m of es.children)
+    if (m !== sk) {
+      m.geometry.dispose();
+      m.material.dispose();
+    }
   GX.lampA.intensity = GX.lampB.intensity = 0;
   GX.night = !!t.night;
   for (const n of ['window_lit', 'lamp_glow']) if (GX.D.mats[n]) GX.mat(n).emissiveIntensity = t.night ? 1.6 : 0.15;

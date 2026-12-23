@@ -41,7 +41,7 @@ const LV = {
     if(K==0){ float t=max(0.0,4.9-P.x), y0=-0.36+0.0066*t*t; c=mix(c,A,st(P.y-y0)*st(y0+0.17-0.006*t-P.y)); float y1=y0+0.20-0.004*t; c=mix(c,B,st(P.y-y1)*st(y1+0.036-P.y)); c=mix(c,A,st(y0-0.27-0.02*t-P.y)); }
     if(K==3){ float y0=-0.30+0.03*(3.0-P.x); c=mix(c,A,st(P.y-y0)*st(y0+0.12-P.y)); }
     if(K==2){ float d=P.y-1.05-0.55*(P.x+6.2); c=mix(c,A,st(d)); c=mix(c,B,st(d+0.14)*st(-0.06-d)); }`,
-    w: [[1.78, 7, 0.72, 0.28, 0.165, 0.205, 0.16]],
+    w: [[1.78, 6, 0.72, 0.28, 0.165, 0.205, 0.16]],
     dr: [],
     n: '#ffe2b0',
   },
@@ -55,7 +55,7 @@ const LV = {
     if(K==0){ float t=max(0.0,13.6-P.x), y0=-0.62+0.0026*t*t; c=mix(c,A,st(P.y-y0)*st(y0+0.24-0.006*t-P.y)); float y1=y0+0.30-0.0052*t; c=mix(c,B,st(P.y-y1)*st(y1+0.05-P.y)); float y2=y0-0.10-0.012*t; c=mix(c,B,st(P.y-y2)*st(y2+0.03-P.y)*st(10.0-t)); }
     if(K==3) { c=mix(c,A,st(-0.02-(P.y-0.66)-0.05*(P.x+5.0))); }
     if(K==2){ float d=P.y-1.9-0.75*(P.x+9.6); c=mix(c,A,st(d)); c=mix(c,B,st(d+0.36)*st(-0.20-d)); }`,
-    w: [[8.75, 7, 1.42, 0.42, 0.335, 0.25, 0.25]],
+    w: [[8.75, 8, 1.42, 0.42, 0.335, 0.25, 0.25]],
     dr: [[-7.2, 0.1, 0.42, 0.36, 0.1]],
     n: '#ffe6bd',
   },
@@ -151,6 +151,67 @@ FM.patG = (id) => {
     if(Q==10){ float k=L*0.05; vec2 q=(K==1?P.xz:P.xy)/k, g=floor(q), f=fract(q)-0.5; float r=hs(g+float(K)*7.0); f-=(vec2(hs(g+3.1),hs(g+5.7))-0.5)*0.35; float an=atan(f.y,f.x)+r*6.28, R=(0.13+0.13*r)*(0.72+0.28*cos(an*5.0)); c=mix(c,r>0.75?B:A,st((R-length(f))*k)*step(0.35,r)); return c; }
     return c; }`;
 };
+// panel çizgileri perçinlerle aynı yapıdan gelir: çerçeve, kuşak, lonjeron, sinir (spec.yp)
+FM.yapiG = function (id, K) {
+  const Y = GX.D2.spec[id].yp,
+    f = (v) => Number(v).toFixed(4),
+    zin = (L, x, v, i, j) => `${v}=${f(L[0][i])}; ` + L.slice(1).map((b, k) => (b[j] - L[k][j] ? `${v}=mix(${v},${f(b[i])},clamp((${x}-(${f(L[k][j])}))/(${f(b[j] - L[k][j])}),0.0,1.0)); ` : '')).join('');
+  if (K === 0) {
+    return `float zc; ${zin(Y.ax, 'P.x', 'zc', 1, 0)} { float R=length(vec2(P.y-zc,P.z)), a=atan(P.y-zc,abs(P.z));
+      g_=ln_(P.x,${f(Y.fr * Y.jn)},0.0022); float dl=9.0; ${Y.lon.map((d) => `dl=min(dl,abs(a-(${f((d * Math.PI) / 180)})));`).join('')} dl*=R; g_=max(g_,(1.0-smoothstep(0.0018,0.0018+fwidth(P.y)+fwidth(P.z),dl))*clamp(0.004/(fwidth(P.y)+fwidth(P.z)+1e-5),0.0,1.0)*0.85);
+      yk=vec2(P.x/${f(Y.fr)},a*R/${f(Math.max(0.12, Y.fr * 0.62))}); }`;
+  }
+  if (K === 3) {
+    if (!Y.nc.length) return `g_=max(ln_(P.x,${f(Y.fr * 2)},0.0022),ln_(P.y+0.07,0.42,0.0018)); yk=vec2(P.x/${f(Y.fr)},P.y/0.3);`;
+    const [x, y, z, L, , rs] = Y.nc[0];
+    return `float nd=9.0,nx=0.0,ny=0.0,nz=0.0; ${Y.nc.map(([X, YY, Z]) => `if(abs(P.z+(${f(YY)}))<nd){ nd=abs(P.z+(${f(YY)})); nx=${f(X)}; ny=${f(Z)}; nz=P.z+(${f(YY)}); }`).join(' ')}
+      { float u=(nx-P.x)/${f(L)}, w=0.0035/${f(L)}, fu=max(fwidth(u),1e-5); float d=min(min(abs(u-0.048),abs(u-0.155)),min(abs(u-${f(rs)}),abs(u-0.60))); g_=1.3*(1.0-smoothstep(w,w+fu*1.4,d))*clamp(w*2.2/fu,0.0,1.0); if(abs(oN.y)>0.6&&u>0.05) g_=max(g_,(1.0-smoothstep(0.003,0.003+fwidth(P.z)*1.4,abs(nz)))*clamp(0.006/(fwidth(P.z)+1e-5),0.0,1.0)); yk=vec2(u*9.0,P.y*2.0); is=smoothstep(0.55,1.0,u)*smoothstep(0.2,-0.9,oN.y); }`;
+  }
+  const G = (q, w, S, r, ex) =>
+    `float v=${w},xl,ch; ${zin(q.st, 'v', 'xl', 1, 0)} ${zin(q.st, 'v', 'ch', 2, 0)} float u=(xl-P.x)/ch, fu=(fwidth(P.x)+fwidth(v))*0.8+1e-5, dl=9.0; ${S.map((e) => `dl=min(dl,abs(u-${f(e)}));`).join('')} dl*=ch; g_=(1.0-smoothstep(0.0018,0.0018+fu*1.3,dl))*clamp(0.0045/fu,0.0,1.0); if(u<${f(q.hc)}) g_=max(g_,0.7*ln_(v,${f(r)},0.0016)); yk=vec2(v/${f(r)},u*ch/${f(Math.max(0.16, r * 0.5))}); hu=u; ${ex || ''}`;
+  if (K === 2) return `{ ${G(Y.kv, 'P.y', Y.hsp, Y.hrp * 2)} }`;
+  const w0 = Y.kh.st[0],
+    xs = w0[1] + 0.35;
+  return `if(P.x>${f(xs)}){ ${G(Y.kw, 'abs(P.z)', Y.sp, Y.rp * (Y.rp < 0.4 ? 3 : 2))} } else { ${G(Y.kh, 'abs(P.z)', Y.hsp, Y.hrp * 3)} }`;
+};
+// egzoz isi, hidrolik ve yağmur akıntısı: uçağa göre yerleri
+const KIR = {
+  c172: { 0: 'is=max(is,smoothstep(1.15,0.7,P.x)*smoothstep(-2.6,0.6,P.x)*smoothstep(0.24,0.02,abs(P.z-0.12))*step(oN.y,-0.2)*0.8);' },
+  hurkus: { 0: 'is=max(is,smoothstep(2.55,2.2,P.x)*smoothstep(-1.6,2.2,P.x)*smoothstep(0.17+(2.4-P.x)*0.03,0.02,abs(P.y+0.10+0.03*(2.4-P.x)))*step(0.2,abs(oN.z))*0.95);' },
+  b350: { 3: 'is=max(is,smoothstep(2.45,1.7,P.x)*smoothstep(-1.4,1.8,P.x)*smoothstep(0.24,0.03,abs(P.y+0.03))*step(0.25,abs(oN.z))*0.9);', 1: 'is=max(is,smoothstep(0.42,0.12,abs(abs(P.z)-2.6))*smoothstep(0.55,0.95,hu)*0.5);' },
+  g650: { 0: 'is=max(is,smoothstep(-8.6,-11.5,P.x)*smoothstep(0.7,0.05,abs(P.y-0.7))*0.35);' },
+  f16: { 0: 'is=max(is,smoothstep(3.55,3.4,P.x)*smoothstep(1.2,3.4,P.x)*smoothstep(0.16,0.02,abs(P.y-0.33))*step(P.z,-0.2)*0.8); is=max(is,smoothstep(-3.6,-5.6,P.x)*0.45);' },
+  b738: { 1: 'is=max(is,smoothstep(0.9,0.2,abs(abs(P.z)-4.83))*smoothstep(0.5,1.0,hu)*step(oN.y,0.0)*0.7);', 0: 'is=max(is,smoothstep(-0.2,-1.6,P.x)*smoothstep(-7.5,-1.5,P.x)*smoothstep(-0.5,-0.95,oN.y)*0.55);' },
+  b744: { 1: 'is=max(is,max(smoothstep(1.2,0.25,abs(abs(P.z)-11.7)),smoothstep(1.2,0.25,abs(abs(P.z)-21.2)))*smoothstep(0.5,1.0,hu)*step(oN.y,0.0)*0.7);', 0: 'is=max(is,smoothstep(-2.0,-4.5,P.x)*smoothstep(-15.0,-4.0,P.x)*smoothstep(-0.5,-0.95,oN.y)*0.5);' },
+};
+const FLX = { b350: 3.7, g650: 5.6, b738: 7.3, b744: 22.5 };
+// kanatla birlikte esneyen ya da ısıdan renk alan metal malzemeler
+FM.metal = function (t, id) {
+  const y0 = FLX[id],
+    S = GX.D2.spec[id],
+    kop = (n, v, fr) => {
+      if (!GX.D2.mats[n]) return;
+      const m = (t[n] = GX.mat(n).clone()),
+        key = 'mt' + id + n;
+      m.name = n;
+      m.customProgramCacheKey = () => key;
+      m.onBeforeCompile = (s) => {
+        s.uniforms.uF = t.uF;
+        s.uniforms.uZ = AY.nz;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uF,uZ; varying vec3 oP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n oP=position; ' + v);
+        if (fr) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 oP;').replace('#include <color_fragment>', '#include <color_fragment>\n' + fr);
+      };
+    },
+    fx = y0 ? `{ float t=max(0.0,(abs(position.z)-${y0.toFixed(4)})/${(S.span / 2 - y0).toFixed(4)}); transformed.y+=uF*t*t; }` : '';
+  if (y0) {
+    const N = new Set((GX.D2.m['pl_' + id] || []).map((q) => q[0]));
+    for (const q of S.surf) for (const p of GX.D2.m[q[0]] || []) N.add(p[0]);
+    for (const n of N) if (!t[n] && n !== 'ti' && n !== 'cglass') kop(n, fx);
+  }
+  const isi = 'vec3 h_=0.5+0.5*cos(6.2832*(oP.x*1.6+0.25*sin(atan(oP.y,oP.z)*7.0)+vec3(0.0,0.30,0.62))); diffuseColor.rgb*=mix(vec3(1.0),0.65+0.75*h_,0.34);';
+  if (id === 'f16') kop('nozz', '{ float k=clamp((-6.06-position.x)/0.86,0.0,1.0); transformed.yz*=1.0+uZ*0.36*k; }', 'float k_=smoothstep(-6.0,-6.95,oP.x); diffuseColor.rgb*=mix(vec3(0.75,0.78,0.86),vec3(1.35,1.12,0.92),k_)*(0.82+0.18*sin(atan(oP.y,oP.z)*15.0));');
+  kop('ti', '', isi);
+};
 FM.skin = function (m, id, K) {
   const T = GX.T,
     V = LV[id],
@@ -211,14 +272,15 @@ FM.skin = function (m, id, K) {
           )
           .join('')
       : '';
-  const dor = (L) =>
-      (L || [])
-        .map(
-          ([x, y, hw, hh, r]) =>
-            `{ vec2 q=abs(P.xy-vec2(${f(x)},${f(y)}))-vec2(${f(hw)},${f(hh)})+${f(r)}; dd=min(dd,abs(length(max(q,0.0))+min(max(q.x,q.y),0.0)-${f(r)})); }`,
-        )
+  const kp = S.yp.kap,
+    kut = (z, [, x, y, hw, hh, r]) => `{ vec2 q=abs(vec2(P.x,${z})-vec2(${f(x)},${f(y)}))-vec2(${f(hw)},${f(hh)})+${f(r)}; dd=min(dd,abs(length(max(q,0.0))+min(max(q.x,q.y),0.0)-${f(r)})); }`,
+    gr = (k, z) =>
+      kp
+        .filter((q) => q[0] === k)
+        .map((q) => kut(z, q))
         .join(''),
-    key = 'sk' + id + K;
+    kap = `if(abs(oN.z)>0.35){ ${gr('B', 'P.y')} if(P.z<0.0){ ${gr('L', 'P.y')} } else { ${gr('R', 'P.y')} } } if(oN.y>0.4){ ${gr('T', '(-P.z)')} } else if(oN.y<-0.4){ ${gr('U', '(-P.z)')} }`,
+    key = 'sk' + id + K + (GX.hi ? 'h' : '');
   m.customProgramCacheKey = () => key;
   const uA = (m.userData.uA = { value: new T.Color(V.a) }),
     uB = (m.userData.uB = { value: new T.Color(V.b) });
@@ -235,19 +297,18 @@ FM.skin = function (m, id, K) {
       kW: { value: new T.Color(V.n || '#ffe9c8') },
     });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 oP,oN; uniform float uF;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 oP,oN,oX; uniform float uF;')
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\n oP=position; oN=normal; ${{ b350: 1, g650: 1, b738: 1, b744: 1 }[id] ? `{ float t=max(0.0,(abs(position.z)-${f({ b350: 3.7, g650: 5.6, b738: 7.3, b744: 22.5 }[id])})/${f(S.span / 2 - ({ b350: 3.7, g650: 5.6, b738: 7.3, b744: 22.5 }[id] || 0))}); transformed.y+=uF*t*t; }` : ''}`,
+        `#include <begin_vertex>\n oP=position; oN=normal; oX=normalize(normalMatrix*vec3(1.0,0.0,0.0)); ${{ b350: 1, g650: 1, b738: 1, b744: 1 }[id] ? `{ float t=max(0.0,(abs(position.z)-${f({ b350: 3.7, g650: 5.6, b738: 7.3, b744: 22.5 }[id])})/${f(S.span / 2 - ({ b350: 3.7, g650: 5.6, b738: 7.3, b744: 22.5 }[id] || 0))}); transformed.y+=uF*t*t; }` : ''}`,
       );
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
-      varying vec3 oP,oN; uniform sampler2D kD; uniform vec3 kA,kB,kW; uniform float kN; uniform int kQ; float kR=0.0,kG=0.0,kE=0.0;
+      varying vec3 oP,oN,oX; vec2 yk=vec2(0.0); uniform sampler2D kD; uniform vec3 kA,kB,kW; uniform float kN; uniform int kQ; float kR=0.0,kG=0.0,kE=0.0;
       float st(float d){ float f=max(fwidth(d),1e-5); return smoothstep(-f*0.7,f*0.7,d); }
-      float ln_(float v,float p,float w){ float f=fwidth(v); float d=abs(fract(v/p+0.5)-0.5)*p; return (1.0-smoothstep(w,w+f*1.4,d))*clamp(w*2.2/f,0.0,1.0); }
-      float rv_(float v,float a,float p){ float f=max(fwidth(v),fwidth(a)); vec2 d=vec2(abs(abs(fract(v/p+0.5)-0.5)*p-0.03),abs(fract(a/0.05)-0.5)*0.05); return (1.0-smoothstep(0.004,0.006+f,length(d)))*smoothstep(0.010,0.003,f); }
+      float ln_(float v,float p,float w){ float f=max(fwidth(v),1e-5); float d=abs(fract(v/p+0.5)-0.5)*p; return (1.0-smoothstep(w,w+f*1.4,d))*clamp(w*2.2/f,0.0,1.0); }
       vec3 lv(vec3 c,vec3 P,vec3 n,vec3 A,vec3 B){ const int K=${K}; ${V.g} return c; }\n#define TAU 6.2831853\n${FM.patG(id)}`,
       )
       .replace(
@@ -255,15 +316,22 @@ FM.skin = function (m, id, K) {
         `#include <color_fragment>
       ${cut}
       vec3 P=oP; diffuseColor.rgb=kQ==0?lv(diffuseColor.rgb,P,normalize(oN),kA,kB):pat(kQ,diffuseColor.rgb,P,normalize(oN),kA,kB,${K});
-      bool sd_=abs(oN.z)>abs(oN.y); float q_=sd_?P.y:P.z, p_=${f(V.p)}; ${K === 1 ? 'float g_=max(ln_(P.z,p_*0.8,0.002),ln_(P.x+0.42*abs(P.z),p_*0.9,0.002)); float rv=max(rv_(P.z,P.x,p_*0.8),rv_(P.x+0.42*abs(P.z),P.z,p_*0.9));' : 'float g_=max(ln_(P.x,p_,0.0022),ln_(q_+0.21*p_,p_*0.55,0.0016)); float rv=max(rv_(P.x,q_,p_),rv_(q_+0.21*p_,P.x,p_*0.55));'}
-      float dd=9.0; if(abs(oN.z)>0.35){ ${K === 0 ? dor(V.dr) : ''} ${K === 0 && V.dR ? `if(P.z>0.0){ ${dor(V.dR)} }` : ''} } g_=max(g_,1.6*(1.0-smoothstep(0.006,0.010+fwidth(P.x)*1.2,dd))*clamp(0.02/fwidth(P.x),0.0,1.0));
+      float q_=abs(oN.z)>abs(oN.y)?P.y:P.z, g_=0.0, is=0.0, hu=0.0; ${this.yapiG(id, K)} ${(KIR[id] || {})[K] || ''}
+      ${K === 0 ? `float dd=9.0; ${kap}` : 'float dd=9.0;'} g_=max(g_,${f(Math.min(1.5, 0.3 / V.k))}*(1.0-smoothstep(0.004,0.007+fwidth(P.x)*1.2,dd))*clamp(0.02/(fwidth(P.x)+1e-5),0.0,1.0));
       float a_=texture2D(kD,vec2(P.x*0.035,q_*0.45)).g, b_=texture2D(kD,vec2(P.x,q_)*0.17).g, un=smoothstep(0.1,-0.9,oN.y); float di=${f(V.d)}*(smoothstep(0.5,1.0,a_)*0.35+smoothstep(0.55,0.95,b_)*0.18+un*0.4);
-      diffuseColor.rgb*=1.0-${f(V.k)}*min(g_,2.5); diffuseColor.rgb*=1.0-0.12*rv; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.62,0.59,0.54),di); kR=di*0.3+(b_-0.5)*0.05;
+      diffuseColor.rgb*=1.0-${f(V.k)}*min(g_,2.5); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.62,0.59,0.54),di); kR=di*0.3+(b_-0.5)*0.05;
+      { float n_=texture2D(kD,vec2(P.x*0.11,q_*1.7)).g; is*=0.45+0.75*n_; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.030,0.028,0.026),clamp(is,0.0,1.0)*0.72); kR+=is*0.35; ${K === 0 ? 'float y_=smoothstep(0.62,0.95,texture2D(kD,vec2(P.x*1.3,P.y*0.06)).g)*step(0.5,abs(oN.z)); diffuseColor.rgb*=1.0-y_*0.05;' : ''} ${K === 1 || K === 2 ? (id === 'b350' ? 'if(hu<0.085&&hu>-0.05){ float b=st(0.075-hu); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.016),b); kR+=b*0.25; }' : 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.86+0.035,smoothstep(0.05,0.0,hu)*0.6);') : ''} }
       ${win ? `if(abs(oN.z)>0.3){ float wd=9.0,wi=0.0,wy=0.0; ${win} float w0=1.0-st(wd), fr=(1.0-st(wd-0.035))-w0; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.42,0.44,0.46),fr*0.75); float h=fract(sin(wi*12.99+sign(P.z)*3.1)*43758.5), bl=step(0.70,h)*step(1.0-2.0*fract(h*7.3),wy); vec3 gl=mix(vec3(0.012,0.016,0.021),vec3(0.40,0.41,0.41),bl*0.8); diffuseColor.rgb=mix(diffuseColor.rgb,gl,w0); kG=w0; kE=w0*(0.35+0.65*fract(h*3.7))*(1.0-bl*0.75); }` : ''}`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         '#include <roughnessmap_fragment>\n roughnessFactor=clamp(mix(roughnessFactor+kR,0.07,kG),0.04,1.0);',
+      )
+      .replace(
+        '#include <clearcoat_normal_fragment_begin>',
+        GX.hi
+          ? `{ vec2 w_=6.2832*yk; float fd=1.0-smoothstep(0.10,0.32,max(fwidth(yk.x),fwidth(yk.y))); vec3 t_=cross(normal,oX); t_/=max(length(t_),0.02); vec2 a_=${f({ f16: 0.004, c172: 0.013, hurkus: 0.009, b350: 0.009, g650: 0.005, b738: 0.0075, b744: 0.0085 }[id])}*fd*vec2(sin(w_.x)*(0.6+0.4*cos(w_.y)),sin(w_.y)*(0.6-0.4*cos(w_.x))); normal=normalize(normal+${K === 1 || K === 2 ? 't_*a_.x+oX*a_.y' : 'oX*a_.x+t_*a_.y'}); }\n#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\n clearcoatNormal=normal;\n#endif`
+          : '#include <clearcoat_normal_fragment_begin>',
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=kW*kE*kN;');
   };
@@ -294,6 +362,7 @@ FM.paints = function (id, P, fi) {
   const t = { paint: mk(0), pw: mk(1), pt: mk(2), pn: mk(3), pod: mk(-1), stripe: new T.MeshStandardMaterial({ roughness: 0.35 }) };
   t.uF = { value: 0, dispose() {} };
   for (const k of ['paint', 'pw', 'pt', 'pn']) t[k].userData.uF = t.uF;
+  this.metal(t, id);
   t.cglass = hi
     ? new T.MeshPhysicalMaterial({
         color: '#9fb4bd',
@@ -697,7 +766,7 @@ FM.slot = function (id, x) {
     q.add(M);
     sh.position.y = -S.gh + 0.06;
     q.add(sh);
-    q.position.set(x, S.gh - 0.05, PARKZ + S.gl[1]);
+    q.position.set(x, S.gh, PARKZ + S.gl[1]);
     q.rotation.y = Math.PI / 2;
     q.traverse((m) => {
       if (m.isMesh) m.receiveShadow = !m.userData.sh;

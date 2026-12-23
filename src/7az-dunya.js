@@ -1,137 +1,52 @@
 // =====================================================================
 //  CANLI DÜNYA: yollar ve arabalar, tekneler, balonlar, rüzgâr türbinleri, camiler, martılar, yolcu uçakları, yağmur
 // =====================================================================
-const TOWNS = [
-  [3900, 900, 620, 260],
-  [-2600, 500, 520, 200],
-  [900, -2100, 420, 130],
-  [6500, -1500, 620, 240],
-  [10800, -4300, 520, 170],
-  [17600, -5600, 460, 130],
-  [-5200, -2400, 600, 190],
-  [8200, 300, 700, 260],
-];
-FW.coast = (x) => 1900 + (nz(x / 2600, 3.3) - 0.5) * 2200;
-// yakın arazi ağının tam yüksekliği (üçgenlerle aynı), arabalar havada kalmasın
-FW.mesh = function (x, z) {
-  const s = GX.q === 'low' ? 74 : 48,
-    i = Math.floor(x / s),
-    j = Math.floor(z / s),
-    u = x / s - i,
-    v = z / s - j,
-    a = this.h((i + 1) * s, j * s),
-    b = this.h(i * s, (j + 1) * s);
-  if (u + v < 1) {
-    const o = this.h(i * s, j * s);
-    return o + (a - o) * u + (b - o) * v;
-  }
-  const c = this.h((i + 1) * s, (j + 1) * s);
-  return c + (b - c) * (1 - u) + (a - c) * (1 - v);
-};
-FW.roads = function () {
-  if (this.rd) return this.rd;
-  const A = [],
-    R = (this.rd = []);
-  for (let x = -11500; x <= 25500; x += 420) {
-    let z = this.coast(x) - 430;
-    if (x > -1400 && x < 4000) z = Math.max(z, 640);
-    A.push([x, z]);
-  }
-  const near = A.reduce((a, b) => (Math.abs(b[0] - 4400) < Math.abs(a[0] - 4400) ? b : a));
-  for (const P of [
-    A,
-    [
-      near,
-      [5100, -300],
-      [6300, -1300],
-      [7600, -2300],
-      [9300, -3500],
-      [10700, -4250],
-      [12000, -5200],
-      [13200, -6150],
-      [14200, -6470],
-      [15600, -6470],
-      [17500, -5700],
-    ],
-    [
-      [-2600, A.reduce((a, b) => (Math.abs(b[0] + 2600) < Math.abs(a[0] + 2600) ? b : a))[1]],
-      [-2700, 300],
-      [-3600, -900],
-      [-5100, -2350],
-    ],
-  ]) {
-    const V = [];
-    for (let i = 0; i < P.length - 1; i++) {
-      const a = P[Math.max(0, i - 1)],
-        b = P[i],
-        c = P[i + 1],
-        d = P[Math.min(P.length - 1, i + 2)];
-      for (let k = 0; k < 8; k++) {
-        const u = k / 8,
-          q = u * u,
-          w = q * u,
-          f = (j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * q + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * w);
-        V.push([f(0), f(1)]);
-      }
-    }
-    V.push(P[P.length - 1]);
-    let L = 0;
-    V.forEach((v, i) => {
-      if (i) L += Math.hypot(v[0] - V[i - 1][0], v[1] - V[i - 1][1]);
-      v.l = L;
-    });
-    V.L = L;
-    R.push(V);
-  }
-  return R;
-};
-// yol haritası: her piksel en yakın yola işaretli uzaklık (yol ağı 1 kırmızı, 2 yeşil)
-FW.roadMap = function () {
+// yol haritası dokusu: her piksel en yakın yola işaretli uzaklık (ana yol kırmızı, yan yollar yeşil)
+FW.yolDoku = function () {
   const T = GX.T,
     W = 1024,
     H = 512,
-    X0 = -12000,
-    Z0 = -15500,
-    S = 38000 / W,
-    D = new Uint8Array(W * H * 4).fill(255),
-    B = [new Float32Array(W * H).fill(1e9), new Float32Array(W * H).fill(1e9)];
-  this.roads().forEach((V, n) => {
-    const F = B[n ? 1 : 0];
-    for (let i = 1; i < V.length; i++) {
-      const [ax, az] = V[i - 1],
-        [bx, bz] = V[i],
-        dx = bx - ax,
-        dz = bz - az,
-        l = dx * dx + dz * dz,
-        m = 170;
-      for (let q = Math.max(0, Math.floor((Math.min(az, bz) - m - Z0) / S)); q <= Math.min(H - 1, (Math.max(az, bz) + m - Z0) / S); q++)
-        for (let p = Math.max(0, Math.floor((Math.min(ax, bx) - m - X0) / S)); p <= Math.min(W - 1, (Math.max(ax, bx) + m - X0) / S); p++) {
-          const x = X0 + (p + 0.5) * S - ax,
-            z = Z0 + (q + 0.5) * S - az,
-            t = clamp((x * dx + z * dz) / l, 0, 1),
-            d = Math.hypot(x - dx * t, z - dz * t),
-            o = q * W + p;
-          if (d < Math.abs(F[o])) F[o] = d * (x * dz - z * dx < 0 ? -1 : 1);
-        }
+    B = this.rB,
+    D = new Uint8Array(W * H * 4).fill(255);
+  for (let o = 0; o < W * H; o++)
+    for (let c = 0; c < 2; c++) {
+      D[o * 4 + c] = Math.round(clamp(B[c][o], -127, 127) + 128);
+      D[o * 4 + 2 + c] = Math.min(255, Math.abs(B[c][o])); // işaretsiz uzaklık: iki yolun ortasında oluşan sahte çizgiyi eler
     }
-  });
-  for (let o = 0; o < W * H; o++) for (let c = 0; c < 2; c++) D[o * 4 + c] = Math.round(clamp(B[c][o], -127, 127) + 128);
-  this.rB = B;
-  this.rF = (x, z) => {
-    const p = Math.floor((x - X0) / S),
-      q = Math.floor((z - Z0) / S);
-    return p < 0 || q < 0 || p >= W || q >= H ? 999 : Math.min(Math.abs(B[0][q * W + p]), Math.abs(B[1][q * W + p]));
-  };
   const t = new T.DataTexture(D, W, H, T.RGBAFormat);
   t.minFilter = t.magFilter = T.LinearFilter;
   t.needsUpdate = true;
   return t;
 };
+// kıyıya uzaklık dokusu: kırmızı ince (metre), yeşil kaba (16 metre)
+FW.kiyiDoku = function () {
+  const T = GX.T,
+    N = GX.q === 'low' ? 256 : 512,
+    S = 61440,
+    x0 = APT[1].x / 2 - S / 2,
+    z0 = APT[1].z / 2 - S / 2,
+    D = new Uint8Array(N * N * 4).fill(255);
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const x = x0 + ((i + 0.5) * S) / N,
+        z = z0 + ((j + 0.5) * S) / N,
+        o = (j * N + i) * 4;
+      let d = this.shore(x, z);
+      for (const g of this.R.gol) d = Math.min(d, -golIc(g, x, z));
+      d = -d;
+      D[o] = Math.round(clamp(d, -127, 127) + 128);
+      D[o + 1] = Math.round(clamp(d / 16, -127, 127) + 128);
+    }
+  const t = new T.DataTexture(D, N, N, T.RGBAFormat);
+  t.minFilter = t.magFilter = T.LinearFilter;
+  t.needsUpdate = true;
+  return { t, r: [x0, z0, S] };
+};
 // arazi boyasına eklenen yol ve sokaklar
 FW.roadGL = {
-  head: () => 'uniform sampler2D rm; uniform vec3 tw[' + TOWNS.length + '];\n',
+  head: () => 'uniform sampler2D rm; uniform vec4 rr; uniform vec3 tw[' + TOWNS.length + '];\n',
   body: () => `
-      { vec2 q_=texture2D(rm,(P-vec2(-12000.0,-15500.0))/vec2(38000.0,19000.0)).rg*255.0-128.0; float a1=abs(q_.x), a2=abs(q_.y), px=max(fwidth(P.x)+fwidth(P.y),0.4), wd=7.0, fade=1.0-smoothstep(5000.0,9000.0,e_);
+      { vec4 q_=texture2D(rm,(P-rr.xy)/rr.zw)*255.0; float a1=abs(q_.x-128.0)+step(72.0,q_.z)*999.0, a2=abs(q_.y-128.0)+step(72.0,q_.w)*999.0, px=max(fwidth(P.x)+fwidth(P.y),0.4), wd=7.0, fade=1.0-smoothstep(5000.0,9000.0,e_);
       float st_=0.0; for(int i=0;i<${TOWNS.length};i++){ vec2 v_=P-tw[i].xy; st_=max(st_,1.0-smoothstep(tw[i].z*0.8,tw[i].z*0.86,length(v_))); } if(st_>0.0&&vwp.y>3.0){ vec2 g_=abs(mod(P+13.0,vec2(78.0,52.0))-vec2(39.0,26.0)); g_=vec2(39.0,26.0)-g_; float s_=min(g_.x,g_.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.17,0.19,0.10),st_*0.35*fade); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.10,0.098,0.095),st_*(1.0-smoothstep(3.2,3.2+px,s_))*fade*0.9); }
       if(vwp.y>1.0){ float m1=1.0-smoothstep(wd,wd+px,a1), m2=1.0-smoothstep(4.6,4.6+px,a2), sh=max(1.0-smoothstep(wd+3.0,wd+6.0+px,a1),1.0-smoothstep(7.0,9.0+px,a2)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.23,0.2,0.13),sh*0.55*fade); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.075,0.075,0.08),max(m1,m2)*fade); float ln=max((1.0-smoothstep(0.2,0.2+px,abs(a1-6.2)))*m1,max((1.0-smoothstep(0.18,0.18+px,a1))*m1,(1.0-smoothstep(0.15,0.15+px,a2))*m2)*step(0.45,fract((P.x+P.y)/16.0))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.6),ln*fade*smoothstep(1400.0,300.0,e_)*0.8); } }`,
 };
@@ -144,7 +59,6 @@ FW.life = function () {
     std = (o) => new T.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.75 }, o)),
     box = (a, b, c, x, y, z) => new T.BoxGeometry(a, b, c).translate(x, y, z),
     cyl = (a, b, h, n, x, y, z) => new T.CylinderGeometry(a, b, h, n).translate(x, y, z);
-  this.ob = [];
   this.lf = {};
   const inst = (g, m, n) => {
       const o = new T.InstancedMesh(g, m, n);
@@ -167,7 +81,7 @@ FW.life = function () {
     this.lit.push(F.hl);
     F.C = [];
     for (let i = 0; i < n; i++) {
-      const V = this.rd[i % 5 === 0 ? 1 : i % 11 === 0 ? 2 : 0],
+      const V = this.rd[i % 4 === 0 ? 1 + (Math.floor(i / 4) % (this.rd.length - 1)) : 0],
         bus = r() < 0.12;
       F.C.push({ V, s: r() * V.L, d: r() < 0.5 ? 1 : -1, v: 17 + r() * 14, z: bus ? 2.4 : 1, y: bus ? 1.9 : 1 });
       F.car.setColorAt(i, col.set(bus ? '#e8e4da' : C[Math.floor(r() * 8)]));
@@ -227,11 +141,16 @@ FW.life = function () {
       },
       true,
     );
-    for (const [g, n, v, len, wd, dm] of [
-      [ship, 4, 6, 420, 60, 2600],
-      [fer, 5, 9, 260, 46, 900],
-      [sail, lo ? 8 : 18, 3, 40, 12, 350],
+    // büyük gemi açıktan, yelkenli kıyıdan gider; boğaz ve nehirde feribot
+    const ac = this.tk.filter((t) => !t.su),
+      ic = this.tk.filter((t) => t.su),
+      sec = (L, a, b) => L.filter((t) => t.o >= a && t.o <= b);
+    for (const [g, n, v, len, wd, Y] of [
+      [ship, 5, 6, 420, 60, sec(ac, 1300, 9999)],
+      [fer, 6, 8, 260, 46, sec(ic, 300, 999).concat(sec(ic, 300, 999), sec(ac, 700, 700))],
+      [sail, lo ? 9 : 22, 3, 40, 12, sec(ac, 0, 400).concat(sec(ic, 0, 200))],
     ]) {
+      if (!Y.length) continue;
       const m = inst(g, std({ side: T.DoubleSide }), n),
         w = inst(
           new T.PlaneGeometry(wd, len)
@@ -242,22 +161,15 @@ FW.life = function () {
           n,
         );
       w.renderOrder = 1;
-      for (let i = 0; i < n; i++)
-        F.B.push({
-          m,
-          w,
-          i,
-          x: -9000 + r() * 30000,
-          o: dm + r() * dm * 1.6,
-          v: v * (0.7 + r() * 0.6) * (r() < 0.5 ? 1 : -1),
-          p: r() * 9,
-          s: len > 100 ? 0.15 : 0.5,
-        });
+      for (let i = 0; i < n; i++) {
+        const y = Y[i % Y.length];
+        F.B.push({ m, w, i, y, x: r() * y.T, k: 1, v: v * (0.7 + r() * 0.6), d: r() < 0.5 ? 1 : -1, h: null, p: r() * 9, s: len > 100 ? 0.15 : 0.5 });
+      }
     }
   }
   // sıcak hava balonları
-  {
-    const L = lo ? 5 : 10,
+  if (this.bl.length) {
+    const L = this.bl.length,
       seg = 16,
       prof = [
         [0.3, -9.4],
@@ -294,20 +206,14 @@ FW.life = function () {
     F.bas = inst(k, std(), L);
     F.L = [];
     const Q = ['#e23a2a', '#f0a020', '#2a7ad0', '#8a3ac0', '#2aa06a', '#e8602a', '#d02a7a', '#20a0b0', '#f0c830', '#4a5ae0'];
-    for (let i = 0; i < L; i++) {
-      const a = i * 2.4,
-        d = 120 + i * 85,
-        x = 4300 + Math.cos(a) * d,
-        z = -3700 + Math.sin(a) * d * 0.8,
-        y = this.ground(x, z) + 90 + r() * 150;
-      F.L.push([x, y, z, r() * 9]);
-      F.bal.setColorAt(i, col.set(Q[i]));
-      this.ob.push([x, z, 170, y + 30]);
-    }
+    this.bl.forEach((b, i) => {
+      F.L.push(b);
+      F.bal.setColorAt(i, col.set(Q[i % 10]));
+    });
   }
-  // denizde rüzgâr türbinleri
-  {
-    const n = 7;
+  // rüzgâr türbinleri: kıyı varsa açık denizde, yoksa tepelerde
+  if (this.tb.length) {
+    const n = this.tb.length;
     F.pole = inst(
       TR.merge([
         [cyl(1.4, 2.6, 92, 10, 0, 46, 0), '#eef0f0'],
@@ -322,42 +228,19 @@ FW.life = function () {
       bl.push([new T.BoxGeometry(0.5, 44, 2.6).translate(0, 23, 0).applyMatrix4(new T.Matrix4().makeRotationX((k * TAU) / 3)), '#f6f7f7']);
     bl.push([new T.SphereGeometry(1.8, 8, 6), '#e4e6e6']);
     F.rot = inst(TR.merge(bl), std(), n);
-    F.W = [];
-    for (let i = 0; i < n; i++) {
-      const x = 5200 + i * 420,
-        z = this.coast(x) + 1500 + (i % 2) * 380;
-      F.W.push([x, z, r() * 6]);
-      F.pole.setMatrixAt(i, M4.makeTranslation(x, 0, z));
-      this.ob.push([x, z, 150, 142]);
-    }
+    F.W = this.tb;
+    this.tb.forEach((t, i) => F.pole.setMatrixAt(i, M4.makeTranslation(t[0], t[3], t[1])));
   }
-  // köy camileri: kubbe ve minare
-  {
-    const g = TR.merge([
-        [box(20, 10, 20, 0, 5, 0), '#e6e0d2'],
-        [new T.SphereGeometry(8.6, 18, 10, 0, TAU, 0, Math.PI / 2).translate(0, 10, 0), '#8d9aa2'],
-        [cyl(0.15, 0.15, 3, 5, 0, 20, 0), '#d8b040'],
-        [cyl(1.1, 1.4, 30, 10, 13, 15, 11), '#efe9dc'],
-        [cyl(2, 1.4, 1.6, 10, 13, 23, 11), '#d8d0be'],
-        [new T.ConeGeometry(1.4, 7, 10).translate(13, 33.5, 11), '#66757e'],
-        [box(8, 6, 5, 0, 3, 12), '#d8d0be'],
-      ]),
-      L = [];
-    for (const [x, z] of TOWNS) {
-      const X = Math.round(x / 78) * 78 + 26,
-        Z = Math.round(z / 52) * 52,
-        y = this.h(X, Z);
-      if (y > 3) L.push([X, y, Z]);
-    }
-    const m = inst(g, std({ roughness: 0.85 }), L.length);
+  // köylerin ortasındaki yapı: cami, kilise, tapınak ya da stupa
+  for (const t of new Set(this.ky.map((k) => k[3]))) {
+    const L = this.ky.filter((k) => k[3] === t),
+      m = inst(TR.merge((KY[t] || KY.cami)()), std({ roughness: 0.85, side: T.DoubleSide }), L.length);
     L.forEach((p, i) => m.setMatrixAt(i, M4.makeTranslation(p[0], p[1] - 0.6, p[2])));
   }
   // deniz feneri
-  {
-    const x = 2900,
-      z = this.coast(x) - 25,
-      y = this.ground(x, z),
-      P = [];
+  if (this.fn) {
+    const [x, y, z] = this.fn,
+      P = [[cyl(5, 5.6, 9, 14, 0, -4, 0), '#b9b2a2']];
     for (let k = 0; k < 6; k++) P.push([cyl(2.7 - k * 0.2, 2.9 - k * 0.2, 5, 14, 0, 2.5 + k * 5, 0), k % 2 ? '#c8241c' : '#f4f2ec']);
     P.push(
       [cyl(2.6, 2.6, 0.7, 14, 0, 30.3, 0), '#20262a'],
@@ -392,7 +275,7 @@ FW.life = function () {
     this.lit.push(b);
   }
   // martılar
-  if (!lo) {
+  if (!lo && this.kA) {
     const g = new T.BufferGeometry().setAttribute(
       'position',
       new T.Float32BufferAttribute(
@@ -402,6 +285,7 @@ FW.life = function () {
     );
     F.gull = inst(g, new T.MeshBasicMaterial({ color: '#e9eef0', side: T.DoubleSide }), 30);
     F.G = [];
+    F.g0 = [this.kA.x + 1500, this.coast(this.kA.x + 1500) - this.kA.s * 60];
     for (let i = 0; i < 30; i++) F.G.push([r() * TAU, 30 + r() * 90, 26 + r() * 40, r() * 9, 0.8 + r() * 0.5]);
   }
   // yüksekten geçen yolcu uçakları ve izleri
@@ -542,9 +426,13 @@ FW.lifeStep = function (p, wind) {
       return;
     }
     c.on = 1;
-    const y = this.mesh(x, z) + 0.15,
-      y2 = this.mesh(x + dx * 5, z + dz * 5) + 0.15,
-      h = Math.atan2(dz, dx);
+    let y = V.kp.length ? this.kopru(V, c.s) : null,
+      y2 = y;
+    if (y == null) {
+      y = this.mesh(x, z) + 0.15;
+      y2 = this.mesh(x + dx * 5, z + dz * 5) + 0.15;
+    }
+    const h = Math.atan2(dz, dx);
     put(F.car, i, x, y, z, -h, Math.atan2(y2 - y, 5), c.z, c.y, 1.15);
     if (night) {
       put(F.hl, i * 2, x + dx * 2.6 * c.z, y + 0.9, z + dz * 2.6 * c.z, 0, 0, 1, 1, 1);
@@ -554,17 +442,27 @@ FW.lifeStep = function (p, wind) {
   F.car.instanceMatrix.needsUpdate = true;
   if (night) F.hl.instanceMatrix.needsUpdate = true;
   for (const b of F.B) {
-    b.x += b.v * dt;
-    if (b.x > 24000) b.x = -11000;
-    if (b.x < -11000) b.x = 24000;
-    const z = this.coast(b.x) + b.o,
-      sl = (this.coast(b.x + 40) - this.coast(b.x - 40)) / 80,
-      h = Math.atan2(sl, 1) + (b.v < 0 ? Math.PI : 0);
-    put(b.m, b.i, b.x, Math.sin(t * 0.9 + b.p) * b.s, z, -h, Math.sin(t * 0.7 + b.p) * 0.02 * b.s, 1, 1, 1, Math.sin(t * 0.8 + b.p) * 0.12 * b.s);
-    put(b.w, b.i, b.x, 0, z, -h, 0, 1, 1, 1);
+    const Y = b.y,
+      N = Y.L.length;
+    b.x += b.v * b.d * dt;
+    if (b.x > Y.T || b.x < 0) {
+      b.x = clamp(b.x, 0, Y.T);
+      b.d = -b.d;
+    }
+    while (b.k < N - 1 && Y.L[b.k].l < b.x) b.k++;
+    while (b.k > 1 && Y.L[b.k - 1].l > b.x) b.k--;
+    const q0 = Y.L[b.k - 1],
+      q1 = Y.L[b.k],
+      u = (b.x - q0.l) / (q1.l - q0.l || 1),
+      bx = q0[0] + (q1[0] - q0[0]) * u,
+      z = q0[1] + (q1[1] - q0[1]) * u,
+      hh = Math.atan2((q1[1] - q0[1]) * b.d, (q1[0] - q0[0]) * b.d),
+      h = (b.h = b.h == null ? hh : b.h + wrap(hh - b.h) * damp(0.5, dt));
+    put(b.m, b.i, bx, Math.sin(t * 0.9 + b.p) * b.s, z, -h, Math.sin(t * 0.7 + b.p) * 0.02 * b.s, 1, 1, 1, Math.sin(t * 0.8 + b.p) * 0.12 * b.s);
+    put(b.w, b.i, bx, 0, z, -h, 0, 1, 1, 1);
     b.m.instanceMatrix.needsUpdate = b.w.instanceMatrix.needsUpdate = true;
   }
-  F.L.forEach((b, i) => {
+  (F.L || []).forEach((b, i) => {
     const y = b[1] + Math.sin(t * 0.12 + b[3]) * 9;
     for (const m of [F.bal, F.bas]) {
       put(m, i, b[0], y, b[2], b[3] + t * 0.03, 0, 1.5, 1.5, 1.5);
@@ -574,13 +472,12 @@ FW.lifeStep = function (p, wind) {
   const wd = Math.atan2(-wind.z, -wind.x),
     rs = 0.6 + Math.min(1.4, wind.length() * 0.13);
   F.wr = (F.wr || 0) + dt * rs;
-  F.W.forEach((w, i) => {
-    put(F.rot, i, w[0] + Math.cos(wd) * 4.4, 93, w[1] + Math.sin(wd) * 4.4, -wd, 0, 1, 1, 1, F.wr + w[2]);
+  (F.W || []).forEach((w, i) => {
+    put(F.rot, i, w[0] + Math.cos(wd) * 4.4, w[3] + 93, w[1] + Math.sin(wd) * 4.4, -wd, 0, 1, 1, 1, F.wr + w[2]);
   });
-  F.rot.instanceMatrix.needsUpdate = true;
+  if (F.rot) F.rot.instanceMatrix.needsUpdate = true;
   if (F.gull) {
-    const x0 = 1500,
-      z0 = this.coast(x0) - 60;
+    const [x0, z0] = F.g0;
     F.G.forEach((g, i) => {
       const a = g[0] + t * 0.16 * g[4],
         R = g[1];
@@ -602,7 +499,7 @@ FW.lifeStep = function (p, wind) {
   }
   for (const j of F.J) {
     const s = ((((t * 210) / 60000 + j.p) % 1) - 0.5) * 60000;
-    j.q.position.set(5000 + Math.cos(j.h) * s, j.y, j.z + Math.sin(j.h) * s);
+    j.q.position.set(7000 + Math.cos(j.h) * s, j.y, j.z + Math.sin(j.h) * s);
     j.q.rotation.y = -j.h;
     j.t.visible = !night && !this.st;
   }

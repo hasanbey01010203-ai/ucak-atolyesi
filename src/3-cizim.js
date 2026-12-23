@@ -62,7 +62,7 @@ GX.pack = async function (prog) {
   this.D = this.D2 = D;
   this.u82 = u8;
 };
-GX.p2n = 8201833;
+GX.p2n = 13183642;
 GX.fetchPack = async function (url, prog) {
   const r = await fetch(url);
   if (!r.ok) throw new Error('Modeller indirilemedi (' + r.status + ')');
@@ -105,7 +105,18 @@ GX.geo = function (name) {
     const G = new T.BufferGeometry();
     G.setAttribute('position', new T.BufferAttribute(P, 3));
     G.setAttribute('normal', new T.BufferAttribute(N, 3));
-    G.setIndex(new T.BufferAttribute(new Uint16Array(buf, oi, ni), 1));
+    let ix;
+    if (this.D.v > 1) {
+      // sıkışık dizin: en yüksek köşeden geriye fark, değişken uzunlukta sayı
+      ix = new Uint16Array(ni);
+      for (let i = 0, k = oi, h = 0, d, b, sh; i < ni; i++) {
+        for (d = 0, sh = 0; (b = this.u82[k++]) > 127; sh += 7) d |= (b & 127) << sh;
+        d = h - (d | (b << sh));
+        ix[i] = d;
+        if (d === h) h++;
+      }
+    } else ix = new Uint16Array(buf, oi, ni);
+    G.setIndex(new T.BufferAttribute(ix, 1));
     out.push([mt, G]);
   }
   return (this.geos[name] = out);
@@ -348,6 +359,12 @@ Object.defineProperty(GX, 'hi', {
     return this.q === 'high' || this.q === 'ultra';
   },
 });
+GX.CZ = { hd: 1280 * 720, fhd: 1920 * 1080, '2k': 2560 * 1440, '4k': 3840 * 2160, ekran: 0 };
+// ekranda yazan gerçek çizim boyu
+GX.boy = function () {
+  const c = this.cv;
+  return c ? c.width + ' × ' + c.height : '';
+};
 GX.resize = function () {
   if (!this.renderer) return;
   this.VW = innerWidth;
@@ -355,8 +372,12 @@ GX.resize = function () {
   const q = this.q,
     T = this.T,
     hi = this.hi;
-  let pr = Math.min(devicePixelRatio || 1, hi ? 2 : q === 'medium' ? 1.5 : 1) * save.set.res * (save.set.dyn ? this.dk || 1 : 1);
-  const mx = q === 'ultra' ? 6e6 : hi ? 3.6e6 : q === 'medium' ? 1.9e6 : 0.9e6;
+  // çizim boyu ekrandan bağımsız: 2K = 2560x1440 nokta. Ekran küçükse fazlası kenarları yumuşatır.
+  const HD = GX.CZ[save.set.cz] || GX.CZ['2k'];
+  let pr = save.set.cz === 'ekran' ? Math.min(devicePixelRatio || 1, 2) : Math.sqrt(HD / (this.VW * this.VH));
+  pr *= (save.set.dyn ? this.dk || 1 : 1);
+  if (save.set.cz !== 'ekran') pr = Math.min(pr, Math.max(3, devicePixelRatio || 1));
+  const mx = save.set.cz === '4k' ? 8.4e6 : q === 'ultra' ? 6e6 : 3.75e6;
   if (this.VW * this.VH * pr * pr > mx) pr = Math.sqrt(mx / (this.VW * this.VH));
   this.renderer.setPixelRatio(pr);
   this.renderer.setSize(this.VW, this.VH, false);

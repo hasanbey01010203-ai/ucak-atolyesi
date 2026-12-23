@@ -100,6 +100,21 @@ for (const [k, v] of [
   ['b350', 0.66],
 ])
   FA[k].Md = v; // sürüklenme burada fırlar
+// kuyruğun yere en yakın noktası [x, y] ve kuyruk değmeden çıkılabilecek burun açısı (derece). Sayılar modelden ölçüldü.
+FP.KU = {
+  c172: [-5.42, -0.07, 11.8],
+  hurkus: [-5.55, -0.42, 11],
+  b350: [-5.2, -0.72, 10.8],
+  g650: [-9, -1.1, 9],
+  f16: [-4.75, -1.14, 10],
+  b738: [-10.38, -1.73, 8.4],
+  b744: [-18.39, -2.83, 7.2],
+};
+// o anki yükseklikte izin verilen burun açısı: yerdeyken kuyruk sınırı, tırmandıkça serbest
+FP.burun = function (a) {
+  const k = this.KU[a.id];
+  return k[2] * RAD + Math.max(0, a.p.y - a.S.gh + 0.05 - FW.ground(a.p.x, a.p.z)) / Math.abs(k[0]);
+};
 // ---------- takılı motor: uçağın ağırlığı, itkisi ve hızları gerçek sayılardan yeniden hesaplanır
 // pervane yarıçapı yere ve gövdeye çarpmayacak kadar olabilir
 const RMAX = { c172: 1.05, hurkus: 1.35, b350: 1.45, g650: 2.3, f16: 1.6, b738: 2.75, b744: 3 };
@@ -348,6 +363,13 @@ FP.step = function (a, dt, I, wind, easy, gust) {
         disc: Z0.kP ? Z0.m / Z0.disc / (0.6125 * P.vs * P.vs) : 0,
       };
     })());
+  if (!a.amo) {
+    // amortisör: büyük uçakta daha uzun yol; durgun halde uçak hep aynı yükseklikte
+    a.amo = 0.055 + 0.017 * S.gh;
+    a.som = 17 * Math.sqrt(0.05 / a.amo);
+  }
+  const dq0 = this.dq0 || (this.dq0 = new T.Quaternion()),
+    AZ = this.AZ || (this.AZ = new T.Vector3(0, 0, 1));
   a.sx += (I.x - a.sx) * damp(9, dt);
   a.sy += (I.y - a.sy) * damp(9, dt);
   a.flap += clamp(a.flapT - a.flap, -dt * 0.16, dt * 0.16);
@@ -384,7 +406,7 @@ FP.step = function (a, dt, I, wind, easy, gust) {
     aL = tw(-1),
     cR = FP.cl(aR, A) + dcl,
     cL = FP.cl(aL, A) + dcl,
-    cl = (cR * qw(1) + cL * qw(-1)) / 2;
+    cl = ((cR * qw(1) + cL * qw(-1)) / 2) * (a.oturt && a.agl < 3 ? 0.45 : 1); // inişte hava frenleri taşımayı keser, uçak tekerlerine oturur
   a.stall = Math.max(sstep(as - 0.045, as + 0.01, Math.max(aR, aL)), 0) * (a.gnd ? 0 : 1) * sstep(6, 12, V);
   const deep = sstep(as, as + 0.1, al);
   // yer etkisi: kanat yere yaklaşınca uçak yastık üstünde gibi süzülür
@@ -403,6 +425,7 @@ FP.step = function (a, dt, I, wind, easy, gust) {
     g * Q * (((cl * cl * A.CL) / (Math.PI * C.AR * 0.78)) * ge + (deep * 1.6 * Math.sin(al) ** 2) / A.CL + 0.55 * be * be);
   t2.copy(t1).multiplyScalar(-D / V);
   acc.copy(t2).addScaledVector(F, th);
+  if (a.jt) acc.addScaledVector(F, a.jt); // JATO kalkış roketi
   t2.copy(R)
     .cross(t1)
     .multiplyScalar(Lc / V);
@@ -473,7 +496,11 @@ FP.step = function (a, dt, I, wind, easy, gust) {
       if (Math.abs(a.sy) > 0.06 || a.gH == null || Math.abs(F.y) > 0.82) a.gH = clamp(a.gam, -0.5, 0.5);
     } else a.gH = null; // kolu bırakınca tırmanış açısı korunur
     const cb = Math.cos(a.bank),
-      gk = a.gH != null ? clamp(((a.gH - a.gam) * 2.2 * V) / g, -0.5, 0.5) : 0;
+      // iç döngü (dümen) dış döngüden hep hızlı olsun: yoksa ağır uçak elsizken burnunu sallar
+      hf = P.kg < 9000 || P.n > 5, // hafif uçak burnunu çabuk kaldırır
+      ki = Math.max(A.kr * 0.8, hf ? 5.6 : 3.4),
+      ko = Math.min(3.2, ki * (hf ? 0.56 : 0.5)),
+      gk = a.gH != null ? clamp(((a.gH - a.gam) * Math.min(2.2, ko * 0.42) * V) / g, -0.5, 0.5) : 0;
     let n;
     if (pl && !a.gnd) {
       // düz ve yatık uçuşta dönüşü taşıyan G; bıçak sırtından sonra ters uçuş için eksi G'ye geçer
@@ -482,11 +509,18 @@ FP.step = function (a, dt, I, wind, easy, gust) {
     } else n = tr ? cg / Math.max(0.42, cb) : easy ? 1 : cg * cb;
     n += a.sy * (P.n - 1) * (a.sy < 0 ? 0.75 : easy ? 0.62 : 0.95);
     if (a.lp) n = U.y * 0.6 + a.sy * (P.n - 1) * 0.66;
+    // kolay modda yere dalarken kol çekiliyorsa ve yükseklik yetmiyorsa uçağın sınırına kadar G verilir
+    if (I.as && easy && !a.gnd && a.sy > 0.45 && a.gam < -0.08 && Math.abs(a.bank) < 1.2) {
+      const kay = ((V * V) / (g * Math.max(1, n - 1))) * (1 - Math.cos(a.gam));
+      n = Math.max(n, lerp(n, 1 + (P.n - 1) * 0.94, sstep(0.45, 0.8, kay / Math.max(20, a.agl - 40))));
+    }
     n = clamp(n, easy ? -1.4 : -2.6, P.n);
     let aT = a0 + (n / Math.max(0.05, Q) - dcl) * (as - a0);
     aT = clamp(aT, -9 * RAD, as - (I.as && easy && Math.abs(a.bank) > 0.15 ? 3.6 : 1.8) * RAD);
-    if (a.gnd) aT = a.sy > 0.05 ? a.sy * 10 * RAD + a.gam : Math.min(0, al);
-    wz = (aT - al) * 3.2 + (a.gnd ? 0 : (Lc - g * cg * Math.cos(a.bank)) / Math.max(V, 8));
+    const bn = a.agl < 40 ? FP.burun(a) : 9;
+    if (a.gnd) aT = a.sy > 0.05 ? Math.min(1, a.sy * 1.25) * (bn - 0.012) + a.gam : Math.min(0, al);
+    else if (bn < 0.6) aT = Math.min(aT, bn - 0.012 - a.gam); // havalanırken kuyruk piste sürtmesin
+    wz = (aT - al) * ko + (a.gnd ? 0 : (Lc - g * cg * Math.cos(a.bank)) / Math.max(V, 8));
     if (P.n < 5) {
       {
         const gm = Z0.pf.tw > 0.8 ? 1.25 : 0.9;
@@ -500,7 +534,7 @@ FP.step = function (a, dt, I, wind, easy, gust) {
     if (a.gnd) wy = r;
     const inv = (k, w, wd, kk, I_, M_) => set(k, ((wd - w) * kk * I_ - M_) / Math.max(k === 'da' ? kx : k === 'de' ? kz : ky, 1e-3));
     inv('da', p, wx, A.kr, C.Ix, Mx);
-    inv('de', q, wz, A.kr * 0.8, C.Iz, Mz);
+    inv('de', q, wz, ki, C.Iz, Mz);
     if (a.gnd) set('dr', I.x + (I.rud || 0) - r * 1.5);
     else inv('dr', r, wy, Math.min(4, A.kr), C.Iy, My);
     if (Q < 0.02) a.da = a.de = a.dr = 0;
@@ -523,24 +557,28 @@ FP.step = function (a, dt, I, wind, easy, gust) {
       hd = a.hdg,
       st =
         clamp(I.x * (easy || Math.abs(I.rud || 0) < 0.05 ? 1 : 0) + (I.rud || 0), -1, 1) *
-        Math.min(0.62, Math.atan((2.4 * (S.pg[0][1][0] - S.pg[1][1][0])) / Math.max(1, a.v.dot(F)) ** 2));
+        Math.min(0.6, Math.atan((1.5 * (S.pg[0][1][0] - S.pg[1][1][0])) / Math.max(1, a.v.dot(F)) ** 2)),
+      ka = FW.kapla(a.p.x, a.p.z) != null,
+      rr = ka ? 0.022 : 0.05, // çimende teker zor döner
+      sk = a.amo;
+    a.st = st;
     if (a.gear > 0.95)
       for (let i = 0; i < 3; i++) {
         const [lx, ly] = S.pg[i][1],
           X = lx,
-          Y = -S.gh,
+          Y = -S.gh - (sk - 0.05),
           Z = i && A.iz ? -Math.sign(ly) * A.iz : -ly;
         t1.set(X, Y, Z).applyQuaternion(a.q).add(a.p);
         const y = FW.ground(t1.x, t1.z),
           pen = y - t1.y;
         if (pen <= 0) continue;
         nC++;
-        gc[i] = Math.min(pen, 0.45);
+        gc[i] = Math.min(pen, 0.6);
         t2.set(-r * Z - q * Y, q * X - p * Z, p * Y + r * X)
           .applyQuaternion(a.q)
           .add(a.v);
         hard = Math.max(hard, -t2.y);
-        const N = clamp(((C.sh[i] * g) / 0.05) * pen * (1 + pen * 1.5) - C.sh[i] * 17 * t2.y, 0, 9 * g * C.sh[i] * 3);
+        const N = clamp(((C.sh[i] * g) / sk) * pen * (1 + pen * 1.5) - C.sh[i] * a.som * t2.y, 0, 9 * g * C.sh[i] * 3);
         const h = hd + (i ? 0 : st),
           ch = Math.cos(h),
           sh = Math.sin(h),
@@ -548,15 +586,31 @@ FP.step = function (a, dt, I, wind, easy, gust) {
           vl = -t2.x * sh + t2.z * ch,
           mu = 0.55,
           fl = -N * mu * clamp(vl / (0.4 + 0.05 * Math.abs(vf)), -1, 1),
-          ff = -N * clamp(vf / 0.3, -1, 1) * (0.022 + (i ? (a.park ? 0.75 : I.brake * 0.42) : 0));
+          ff = -N * clamp(vf / 0.3, -1, 1) * (rr + (i ? (a.park ? 0.75 : I.brake * 0.42) : 0));
         fd.set(ch * ff - sh * fl, N, sh * ff + ch * fl);
         acc.add(fd);
         sF.copy(fd).applyQuaternion((this.qi || (this.qi = new T.Quaternion())).copy(a.q).invert());
         Mx += Y * sF.z - Z * sF.y;
         My -= Z * sF.x - X * sF.z;
         Mz += X * sF.y - Y * sF.x;
-        if (pen > 0.5) a.p.y += pen - 0.5;
+        if (pen > 0.65) a.p.y += pen - 0.65;
       }
+    // kuyruk: yere değerse kızak gibi sürter, hiçbir zaman içine girmez
+    const ku = FP.KU[a.id];
+    t1.set(ku[0], ku[1], 0).applyQuaternion(a.q).add(a.p);
+    const kp = FW.ground(t1.x, t1.z) + 0.04 - t1.y;
+    if (kp > 0 && a.U.y > 0.5) {
+      a.w.z = Math.min(a.w.z, -Math.min(1.2, kp * 6));
+      if (nC) {
+        // ana tekerlerin çevresinde geri yatır
+        dq0.setFromAxisAngle(AZ, -kp / Math.abs(ku[0]));
+        a.q.multiply(dq0);
+      } else {
+        a.p.y += kp;
+        if (a.v.y < 0) a.v.y *= 0.5;
+      }
+      if (a.spd > 12 && a.F.y > 0.05) a.ev.push(['kuyruk', kp]);
+    }
     if (nC) {
       a.gnd = true;
       if (a.air > 1.5) {
@@ -588,6 +642,12 @@ FP.step = function (a, dt, I, wind, easy, gust) {
     if (!nC && gnear < S.gh * 1.2 && a.gear > 0.95) {
       const e = FW.h(a.p.x + 30 * F.x, a.p.z + 30 * F.z);
       if (e - a.p.y > 12) this.crash(a, 'Yamaca çarptın');
+    }
+    if (gnear < S.gh * 1.1 && a.spd > 18) {
+      // dik yamaca hızla girince tırmanıp kaymaz, çarpar
+      const nx = (FW.ground(a.p.x - 6, a.p.z) - FW.ground(a.p.x + 6, a.p.z)) / 12,
+        nz_ = (FW.ground(a.p.x, a.p.z - 6) - FW.ground(a.p.x, a.p.z + 6)) / 12;
+      if (Math.hypot(nx, nz_) > 0.12 && -(a.v.x * nx + a.v.y + a.v.z * nz_) / Math.hypot(nx, 1, nz_) > 9) this.crash(a, 'Yamaca çarptın');
     }
   } else {
     a.air += dt;
@@ -757,6 +817,8 @@ FP.scan = function (a, o, hd, fin) {
   o.sl = B.s;
   o.gr = gr;
 };
+// seyir yüksekliği: iki pistin yükseğine göre
+FP.seyir = (D) => (D.id === 'B' ? Math.max(APT[0].y, APT[1].y) + 950 : D.y + 620);
 FP.auto = function (a, o, dt) {
   const P = a.P,
     B = o.to,
