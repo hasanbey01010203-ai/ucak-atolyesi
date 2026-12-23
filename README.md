@@ -1,4 +1,4 @@
-# Uçak Atölyesi
+# Hasan Solo Türk
 
 Tarayıcıda çalışan 3D uçak oyunu: 7 gerçek uçak, 30 motor, gerçekçi uçuş fiziği.
 

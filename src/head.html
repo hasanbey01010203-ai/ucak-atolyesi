@@ -2,7 +2,7 @@
 <html lang="tr" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<title>Uçak Atölyesi</title>
+<title>Hasan Solo Türk</title>
 <meta name="claude:search" content="Üç boyutlu uçuş oyunu. Oyuncu yedi gerçek uçaktan birini alır, otuz gerçek motordan istediğini takar, boyar, üstüne yazı yazar ve gerçek çalıştırma sırasıyla motorları çalıştırıp uçar. Ağırlık, itki, kalkış mesafesi ve G kuvveti gerçek sayılardan hesaplanır. Flight simulator, engine swap, aircraft paint, G force, checklist. Yapan: Hasan Çiçek.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="artifact-thumbnail" href="thumb.png">
@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@0,700;0,900;1,800;1,900&family=Sofia+Sans:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--pan:#23292f;--pan2:#2d343b;--pan3:#39424a;--line:#465059;--ink:#f0f1ec;--mut:#aeb7bd;--amb:#ffb829;--grn:#4fe08a;--red:#ff5a48;--blk:#0d1013;--d:"Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif;--b:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--gece:#090c13;--cam:rgba(15,19,29,.74);--cam2:rgba(28,34,48,.72);--cizgi:rgba(217,179,106,.3);--altin:#d9b36a;--altin2:#f6e2ae;--kizil:#c8202f;--fil:#f5f0e6;--sis:#a9b0bf;--yes:#58d39a;--ds:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
+/* ortak lüks parçalar (görev, harita, telefon ekranları da bunları kullanır) */
+.lx-btn{font:900 24px/1 var(--d);min-height:48px;padding:9px 24px 11px;border-radius:12px;color:#1a1206;background:linear-gradient(180deg,var(--altin2),var(--altin));border:1px solid #fff2cc}.lx-btn.alt{color:var(--fil);background:var(--cam2);border-color:var(--cizgi)}.lx-card{background:var(--cam);border:1px solid var(--cizgi);border-radius:16px;color:var(--fil)}.lx-chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:99px;border:1px solid var(--cizgi);color:var(--altin2);font-weight:700;font-size:14px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#1a1f24;color:var(--ink);font:16px/1.42 var(--b);overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -116,16 +119,17 @@ input[type=text]{font:600 17px var(--b);padding:9px 12px;border:2px solid var(--
 @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}#f-sw{grid-template-columns:repeat(5,1fr)}#f-pg{font-size:12px}}
 @media(orientation:portrait) and (max-width:700px){#s-hangar{flex-direction:column-reverse;justify-content:space-between}.gside{width:100%;height:56%}.ginfo{max-width:100%;margin:0;text-align:left;padding:12px 16px}.gold,#e-pan{bottom:calc(56% + 14px)}#f-mid{top:64px;width:88vw}#f-sw{grid-template-columns:repeat(3,1fr)}#f-bar{bottom:auto;top:200px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/*@CSS*/
 </style>
 </head>
 <body>
-<div id="load"><h1>Uçak<br>Atölyesi</h1><p id="ld-t">Uçaklar apronda diziliyor…</p><button class="btn" id="ld-r" hidden style="align-self:flex-start;margin-bottom:14px">Tekrar dene</button><div class="bar"><i id="ld-b" style="transform:scaleX(0)"></i></div></div>
+<div id="load"><h1>Hasan<br>Solo Türk</h1><p id="ld-t">Uçaklar apronda diziliyor…</p><button class="btn" id="ld-r" hidden style="align-self:flex-start;margin-bottom:14px">Tekrar dene</button><div class="bar"><i id="ld-b" style="transform:scaleX(0)"></i></div></div>
 
 <section class="scr" id="s-intro"><div><p>Bu oyun</p><h1>Hasan Çiçek</h1><p>tarafından yapıldı.</p><p style="margin-top:22px" id="in-q">Hasan Çiçek'i tebrik ediyor musun? Tebrik edenler 5.000 TL fazla parayla başlar.</p><div class="row"><button class="btn go" id="in-y">Tebrik ediyorum (+5.000 TL)</button><button class="btn" id="in-n">Normal parayla başla</button></div></div></section>
 
 <section class="scr" id="s-home">
   <header><span class="cash money"></span><button class="btn" id="b-prof"></button></header>
-  <div><h1><span>Uçak</span><span>Atölyesi</span></h1><p id="h-pl"></p>
+  <div><h1><span>Hasan</span><span>Solo Türk</span></h1><p id="h-pl"></p>
   <nav><button class="btn" id="b-han">Hangar</button><button class="btn" id="b-sch">Uçuş okulu</button><button class="btn" id="b-plan">Uçuş planı</button><button class="btn" id="b-brd">Rekorlar</button><button class="btn" id="b-code">Kod gir</button><button class="btn" id="b-set">Ayarlar ve tuşlar</button></nav></div>
   <span class="sm">Yapan: Hasan Çiçek</span><button class="gold" id="h-start">BAŞLA</button>
 </section>
