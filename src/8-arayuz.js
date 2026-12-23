@@ -1176,13 +1176,13 @@ const UI = {
     FM.mouse = !!save.fset.mouse;
     FM.start(this.fm || 'okul');
     this.show('fhud');
-    if (!save.seen.fl2) {
-      save.seen.fl2 = 1;
+    if (!save.seen.kam) {
+      save.seen.fl2 = save.seen.kam = 1;
       Store.changed();
       this.toast(
         document.body.classList.contains('touch')
-          ? 'Ekranı sürükleyerek etrafına bakabilirsin.'
-          : keyTxt(keyOf('help')) + ' tuşu bütün tuşları gösterir. Fareyle sürükleyip etrafa bak.',
+          ? 'Uçağı soldaki kolla yönlendir. Ekranı kaydır, kamera dönsün.'
+          : keyTxt(keyOf('help')) + ' tuşu bütün tuşları gösterir. Fareyle sürükle, kamera dönsün.',
       );
     }
   },
@@ -1578,6 +1578,7 @@ const UI = {
       [false, 'Kolay'],
       [true, 'Gerçekçi'],
     ]);
+    rng(A, 'Kamera hassasiyeti', 'ksens', 0.4, 2.5);
     fld(A, 'Kol yönü', F, 'inv', [
       [false, 'Çek, kalk'],
       [true, 'İt, kalk'],
@@ -1846,43 +1847,56 @@ const ENG_ROW = (E) => [
   {
     // uçuş kolu, gaz, fren, etrafa bakma
     const K = $('#f-stick'),
-      k = K.firstElementChild,
-      st = FM.stick,
-      mv = (e) => {
+      k = K.querySelector('i'),
+      st = FM.stick;
+    // PUBG'deki gibi kol: parmağın değdiği yer kolun ortası olur, parmak taşarsa kol parmağın peşinden gelir
+    let kl = null;
+    const kbas = (e) => {
         const r = K.getBoundingClientRect(),
-          R = r.width * 0.4;
-        let x = (e.clientX - r.left - r.width / 2) / R,
-          y = (e.clientY - r.top - r.height / 2) / R;
-        const l = Math.hypot(x, y);
+          s = K.offsetWidth ? r.width / K.offsetWidth : 1; // gösterge boyutu ayarı ekranı ölçekliyorsa
+        kl = { id: e.pointerId, x: e.clientX, y: e.clientY, R: clamp(r.width * 0.38, 44, 78), cx: r.left + r.width / 2, cy: r.top + r.height / 2, s };
+        st.on = true;
+        st.x = st.y = 0;
+        K.classList.add('tut');
+        kcek(e);
+      },
+      kcek = (e) => {
+        const R = kl.R;
+        let x = (e.clientX - kl.x) / R,
+          y = (e.clientY - kl.y) / R,
+          l = Math.hypot(x, y);
+        if (l > 1.2) {
+          const f = 1 - 1.2 / l;
+          kl.x += x * R * f;
+          kl.y += y * R * f;
+          x *= 1 - f;
+          y *= 1 - f;
+          l = 1.2;
+        }
         if (l > 1) {
           x /= l;
           y /= l;
+          l = 1;
         }
+        K.style.transform = `translate(${(kl.x - kl.cx) / kl.s}px,${(kl.y - kl.cy) / kl.s}px)`;
         k.style.left = 29 + x * 34 + '%';
         k.style.top = 29 + y * 34 + '%';
-        const q = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.06) ** 1.35 * 1.09;
-        st.x = save.fset.pro ? q(x) : clamp(Math.sign(x) * Math.max(0, Math.abs(x) - 0.06) * 1.2, -1, 1);
+        // yana iterken burun, burnu çekerken kanat oynamasın
+        const ay = (u) => (l ? sstep(0.1, 0.36, Math.abs(u) / l) : 0),
+          q = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.05) ** 1.35 * 1.07;
+        x *= ay(x);
+        y *= ay(y);
+        st.x = save.fset.pro ? q(x) : clamp(Math.sign(x) * Math.max(0, Math.abs(x) - 0.05) * 1.18, -1, 1);
         st.y = q(y);
       },
-      up = () => {
+      kbirak = () => {
+        kl = null;
         st.on = false;
         st.x = st.y = 0;
+        K.classList.remove('tut');
+        K.style.transform = '';
         k.style.left = k.style.top = '29%';
       };
-    K.onpointerdown = (e) => {
-      e.preventDefault();
-      try {
-        K.setPointerCapture(e.pointerId);
-      } catch (x) {
-        /* yok */
-      }
-      st.on = true;
-      mv(e);
-    };
-    K.onpointermove = (e) => {
-      if (st.on) mv(e);
-    };
-    K.onpointerup = K.onpointercancel = K.onlostpointercapture = up;
     const H = $('#f-thr');
     let on2 = false;
     const th = (e) => {
@@ -1935,8 +1949,27 @@ const ENG_ROW = (E) => [
     hold('#f-rv', 'trv');
     let lk = null;
     const fh = () => FM.active && (FM.on || FM.st === 'hangar');
+    // ekranın solu kol (uçağın bütün yönleri), geri kalanı kamera
+    const uc = () => FM.on && FM.st === 'uc' && UI.cur === 'fhud' && !SN.C;
+    const birak = () => {
+      if (kl) kbirak();
+      lk = null;
+      FM.lt = false;
+    };
+    addEventListener('blur', birak);
     addEventListener('pointerdown', (e) => {
-      if (fh() && e.target.id === 'gl') {
+      const T = e.target;
+      if (uc() && (T.id === 'gl' || K.contains(T))) {
+        const dok = e.pointerType !== 'mouse',
+          sol = dok && document.body.classList.contains('touch') && e.clientX < innerWidth * (innerWidth > innerHeight ? 0.4 : 0.5) && e.clientY > innerHeight * 0.3;
+        if (K.contains(T) || sol) {
+          if (e.cancelable) e.preventDefault();
+          if (!kl) kbas(e);
+          return;
+        }
+      }
+      if (fh() && T.id === 'gl') {
+        if (lk) return;
         lk = { id: e.pointerId, x: e.clientX, y: e.clientY };
         FM.lt = true;
         if (FM.orb) FM.orb.auto = false;
@@ -1949,6 +1982,11 @@ const ENG_ROW = (E) => [
         IN.mx = clamp((e.clientX - innerWidth / 2) / q, -1.5, 1.5);
         IN.my = clamp((e.clientY - innerHeight / 2) / q, -1.5, 1.5);
       }
+      if (kl && kl.id === e.pointerId) {
+        if (uc()) kcek(e);
+        else kbirak();
+        return;
+      }
       if (!lk || lk.id !== e.pointerId) return;
       const dx = e.clientX - lk.x,
         dy = e.clientY - lk.y;
@@ -1959,11 +1997,11 @@ const ENG_ROW = (E) => [
         o.a += dx * 0.008;
         o.e = clamp(o.e + dy * 0.005, FM.eo ? -0.1 : 0.02, 1.35);
       } else {
-        FM.lk.x = clamp(FM.lk.x - dx * 0.005, -2.9, 2.9);
-        FM.lk.y = clamp(FM.lk.y + dy * 0.004, -1.1, 1);
+        FM.bak(dx, dy);
       }
     });
     const end = (e) => {
+      if (kl && kl.id === e.pointerId) kbirak();
       if (lk && lk.id === e.pointerId) {
         lk = null;
         FM.lt = false;

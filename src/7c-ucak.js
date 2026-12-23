@@ -1065,7 +1065,7 @@ FM.start = function (mode) {
   if (mode === 'halka') this.mkRings();
   this.lights = true;
   IN.k = {};
-  this.stick.x = this.stick.y = 0;
+  this.stick.x = this.stick.y = this.lk.x = this.lk.y = 0;
   FHUD.reset();
   this.tkN = 0;
   if (HK.run('start', mode)) return; // görev kendi başlangıcını kurduysa true döner
@@ -1450,8 +1450,13 @@ FM.input = function (dt) {
       I.y = d(gp.axes[1]) * inv;
     }
     if (gp.axes.length > 3 && !this.lt) {
-      this.lk.x = clamp(d(gp.axes[2]) * 2, -2.6, 2.6);
-      this.lk.y = clamp(-d(gp.axes[3]), -1, 1);
+      const lx = d(gp.axes[2]),
+        ly = d(gp.axes[3]);
+      if (lx || ly || this.lg) {
+        this.lk.x = clamp(lx * 2, -2.6, 2.6);
+        this.lk.y = clamp(-ly, -1, 1);
+      }
+      this.lg = lx || ly ? 1 : 0;
     }
     a.thr = clamp(a.thr + (b(7) - b(6)) * dt * 0.6, 0, 1);
     if (b(0) > 0.5) I.brake = 1;
@@ -1493,6 +1498,33 @@ FM.input = function (dt) {
   }
   if (a.thr < 0.4) this.pkw = 0;
   return I;
+};
+// kamera, normal oyunlardaki gibi: parmak ya da fare hangi yöne giderse görüş o yöne döner. Dışarıdan bakışta tam tur atar.
+FM.bak = function (dx, dy) {
+  const k = (save.set.ksens || 1) * 0.0062 * (420 / clamp(Math.min(innerWidth, innerHeight), 320, 900)) * Math.min(1, this.zm || 1),
+    ic = this.st !== 'board' && (this.view === 0 || this.view === 4);
+  this.lk.x += dx * k;
+  this.lk.x = ic ? clamp(this.lk.x, -2.7, 2.7) : wrap(this.lk.x);
+  this.lk.y = clamp(this.lk.y - dy * k * 0.8, -1.2, 1.2);
+};
+// bırakılan görüş olduğu yerde kalır; uçağı yeniden yönlendirmeye başlayınca yumuşakça öne döner
+FM.bakDon = function (dt) {
+  const l = this.lk;
+  if (this.lt) {
+    this.lkt = this.lkr = 0;
+    return;
+  }
+  this.lkt = (this.lkt || 0) + dt;
+  const s = this.stick,
+    yon = Math.abs(s.x) + Math.abs(s.y) > 0.2 || Math.abs(this.kx || 0) + Math.abs(this.ky || 0) > 0.3;
+  if (!l.x && !l.y) this.lkr = 0;
+  else if (this.lkr || (yon && this.lkt > 1)) {
+    this.lkr = 1;
+    const k = 1 - damp(3.5, dt);
+    l.x *= k;
+    l.y *= k;
+    if (Math.abs(l.x) + Math.abs(l.y) < 0.01) l.x = l.y = this.lkr = 0;
+  }
 };
 // tekerler piste değince iniş başlar: gaz açık kalsa da kendiliğinden kesilir, frenler tutar, uçak durur.
 // Yeniden kalkmak isteyen gaza tekrar basar (tuşu bırakıp yeniden basmak ya da gaz kolunu yeniden itmek).
@@ -2049,6 +2081,7 @@ FM.apply = function (dt) {
   }
 };
 FM.camera = function (dt) {
+  this.bakDon(dt);
   const C = GX.cam,
     O = this.ob,
     a = this.a,
@@ -2171,10 +2204,6 @@ FM.camera = function (dt) {
     v2.add(C.position);
     up.copy(a.U);
     fov = (this.view ? 66 : GX.VW / GX.VH > 1.9 ? 58 : 64) * (this.zm || 1);
-    if (!this.lt) {
-      this.lk.x *= 1 - damp(1.2, dt);
-      this.lk.y *= 1 - damp(1.2, dt);
-    }
   } else if (this.view === 1) {
     const d = Math.max(L * 1.45, S.span * 0.95),
       b = this.cb || (this.cb = new T.Vector3(1, 0, 0));
@@ -2192,7 +2221,7 @@ FM.camera = function (dt) {
       e = clamp(0.16 - this.lk.y - Math.asin(clamp(b.y, -1, 1)) * 0.75, -1.2, 1.4);
     C.position.set(a.p.x - Math.cos(h) * Math.cos(e) * d, a.p.y + Math.sin(e) * d, a.p.z - Math.sin(h) * Math.cos(e) * d);
     C.position.y = Math.max(C.position.y, FW.ground(C.position.x, C.position.z) + 1.2);
-    v2.copy(a.p).addScaledVector(a.F, L * 0.25);
+    v2.copy(a.p).addScaledVector(a.F, L * 0.25 * Math.max(0, Math.cos(yw)) ** 3); // yandan bakınca uçak ortada kalsın
     const us = this.us || (this.us = new T.Vector3(0, 1, 0));
     us.lerp(a.U, damp(5, dt));
     up.lerp(us, 0.25).normalize();
@@ -2202,9 +2231,15 @@ FM.camera = function (dt) {
       .applyQuaternion(a.q)
       .add(a.p);
     C.position.copy(v1);
-    v2.set(L * 0.5, 0, -S.span * 0.05)
-      .applyQuaternion(a.q)
-      .add(a.p);
+    v2.set(L * 0.8, -L * 0.1 - 0.6, -S.span * 0.47);
+    {
+      const c = Math.cos(this.lk.x),
+        s = Math.sin(this.lk.x),
+        x = v2.x,
+        z = v2.z;
+      v2.set(x * c - z * s, v2.y + Math.hypot(x, z) * Math.tan(clamp(this.lk.y, -1.1, 1.1)), x * s + z * c);
+    }
+    v2.applyQuaternion(a.q).add(C.position);
     up.copy(a.U);
     fov = 62;
   } else {

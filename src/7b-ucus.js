@@ -370,7 +370,7 @@ FP.step = function (a, dt, I, wind, easy, gust) {
   }
   const dq0 = this.dq0 || (this.dq0 = new T.Quaternion()),
     AZ = this.AZ || (this.AZ = new T.Vector3(0, 0, 1));
-  a.sx += (I.x - a.sx) * damp(9, dt);
+  a.sx += (I.x - a.sx) * damp(12, dt);
   a.sy += (I.y - a.sy) * damp(9, dt);
   a.flap += clamp(a.flapT - a.flap, -dt * 0.16, dt * 0.16);
   a.gear += clamp(a.gearT - a.gear, -dt * 0.22, dt * 0.22);
@@ -731,7 +731,7 @@ FP.roll = function (a, x, dt, V) {
   if (Math.abs(x) > 0.04) {
     a.tT = Math.min(1, (a.tT || 0) + dt);
     a.bH = null;
-    let w = x * (0.5 + 0.5 * Math.abs(x)) * clamp(P.roll * 1.35, 1.05, 4.4) * (0.42 + 0.58 * sstep(0.1, 0.75, a.tT));
+    let w = x * (0.5 + 0.5 * Math.abs(x)) * clamp(P.roll * 1.45, 1.3, 4.4) * (0.7 + 0.3 * sstep(0.05, 0.4, a.tT));
     // teker boyunda kanat ucu yere değmesin
     if (a.agl < 18 && a.U.y > 0 && a.bank * w > 0) w *= clamp((0.42 - Math.abs(a.bank)) * 6, 0, 1);
     return w;
@@ -739,7 +739,7 @@ FP.roll = function (a, x, dt, V) {
   a.tT = 0;
   a.w.x *= Math.exp(-(10 + Math.abs(a.w.x) * 4) * dt); // kol bırakılınca dönüş hemen durur
   if (dik) a.bH = null;
-  else if (a.bH == null && Math.abs(a.w.x) < 0.35) a.bH = Math.abs(a.bank) < 0.05 ? 0 : a.bank;
+  else if (a.bH == null && Math.abs(a.w.x) < 0.35) a.bH = Math.abs(a.bank) < 0.07 ? 0 : a.bank;
   return a.bH == null ? 0 : clamp(wrap(a.bH - a.bank) * 2.6, -0.6, 0.6);
 };
 FP.crash = function (a, why) {

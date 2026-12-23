@@ -4,7 +4,8 @@ Tarayıcıda çalışan 3D uçak oyunu: 7 uçak, 30 motor, gerçekçi uçuş fiz
 
 ## Oyunda neler var
 
-- **Yatış ve takla:** kolu ne kadar basarsan uçak o kadar döner, bırakınca o açıda kalır. Basılı tutarsan takla atar.
+- **Kumanda:** uçağın bütün yönleri koldan yönetilir. Kol, ekranın solunda parmağın değdiği yerde belirir; bilgisayarda W, A, S, D ya da ok tuşları aynı işi görür. Ekranı parmakla ya da fareyle kaydırınca kamera döner, dışarıdan bakışta tam tur atar.
+- **Takla:** kolu basılı tutarsan uçak takla atar.
 - **Harita:** kalkış ve varış havalimanını dünya haritasından seçersin.
 - **Görevler:** ilk kalkıştan gece postasına, altı bölümde 48 görev, her birinde üç yıldız.
 - **Ayrıntı:** her uçakta 95 binden fazla perçin, vida, etiket, dikiş ve kullanım izi (büyük uçaklarda 286 bine kadar). Yaklaştıkça görünür.

@@ -666,7 +666,7 @@ FM.engOff = function () {
 };
 
 // ---------- uçuş göstergeleri (ekran üstü)
-const TAKLA_IPUCU = 'Kolu ne kadar basarsan uçak o kadar döner, bırakınca o açıda kalır. Düzeltmek için ters yöne bas, basılı tutarsan takla atar.';
+const TAKLA_IPUCU = 'Kolu ne kadar itersen uçak o kadar yatar ve orada kalır. Ters yöne it, düzelsin. Basılı tut, takla atsın.';
 const ROKETLI = ['f16', 'hurkus'];
 const FHUD = {
   l: {},

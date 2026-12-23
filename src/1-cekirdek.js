@@ -654,6 +654,7 @@ function defaultSet() {
     unit: 'av',
     lab: 'or',
     msens: 1,
+    ksens: 1,
     shake: true,
     vEng: 0.9,
     vSfx: 0.9,
