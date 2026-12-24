@@ -58,7 +58,7 @@ RK.tur = function () {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '900 170px "Barlow Condensed","Arial Narrow",Arial,sans-serif';
-    g.fillText('HASAN SOLO TÜRK', 0, 8, 1560);
+    g.fillText('ÇİÇEK SIMULATOR', 0, 8, 1560);
     g.restore();
   });
 };
@@ -315,7 +315,7 @@ RK.step = function (dt) {
     L.up = 1;
     HK.run('roket', 'kalkti');
     this.ob[3] = 0;
-    FM.radio('Fırlatma merkezi', 'Kalkış! Hasan Solo Türk göğe yükseliyor.');
+    FM.radio('Fırlatma merkezi', 'Kalkış! Çiçek Simulator göğe yükseliyor.');
     if (SN.W) SN.cap('Kalkış!');
   }
   // ana hareket
@@ -430,7 +430,7 @@ RK.step = function (dt) {
   if (t > 56 && !L.uz) {
     L.uz = 1;
     HK.run('roket', 'uzay');
-    FM.radio('Fırlatma merkezi', 'Uydu yörüngede. Teşekkürler Hasan Solo Türk!');
+    FM.radio('Fırlatma merkezi', 'Uydu yörüngede. Teşekkürler Çiçek Simulator!');
     if (SN.W) SN.cap('Uydu yörüngede');
   }
   if (t > 84) R.visible = false;

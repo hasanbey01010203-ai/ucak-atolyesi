@@ -2,7 +2,7 @@
 //  TÜNELLER: dağın içinden geçen, uçağın sığdığı üçer şeritli yol tünelleri
 //  yerel eksenler: u tünel boyu, v yana, y yukarı. Yarı boy HL, iç yarı genişlik W, tepe K
 // =====================================================================
-const TN = { L: [], HL: 450, W: 21, D: 10, K: 28, VL: 760, k: null, ad: ['HASAN SOLO TÜRK TÜNELİ', 'KARTAL TÜNELİ', 'YILDIZ TÜNELİ'] };
+const TN = { L: [], HL: 450, W: 21, D: 10, K: 28, VL: 760, k: null, ad: ['ÇİÇEK SIMULATOR TÜNELİ', 'KARTAL TÜNELİ', 'YILDIZ TÜNELİ'] };
 TN.yerel = function (t, x, z, o) {
   const a = x - t.x,
     b = z - t.z;

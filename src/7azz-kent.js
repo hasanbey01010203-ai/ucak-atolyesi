@@ -1593,7 +1593,7 @@ KT.ekran = function () {
   if (this.ek && this.ekR === GX.renderer) return this.ek;
   this.ekR = GX.renderer;
   const S = [
-    ['HASAN SOLO TÜRK', 'Bu akşam gökyüzünde', '#b0141c', '#fff'],
+    ['ÇİÇEK SIMULATOR', 'Bu akşam gökyüzünde', '#b0141c', '#fff'],
     ['UÇ', 'Şimdi, hemen', '#0b0c0f', '#ff3b30'],
     ['TAZE SİMİT', 'Sokağın köşesinde', '#e0a12e', '#2a1806'],
     ['GECE KONSERİ', 'Şehir meydanı, 21.00', '#22114a', '#ffd34d'],

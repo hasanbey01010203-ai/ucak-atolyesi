@@ -1,4 +1,4 @@
-# Hasan Solo Türk
+# Çiçek Simulator
 
 Tarayıcıda çalışan 3D uçak oyunu: 7 uçak, 30 motor, gerçekçi uçuş fiziği, 49 görev.
 

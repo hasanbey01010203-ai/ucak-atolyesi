@@ -2,7 +2,7 @@
 <html lang="tr" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<title>Hasan Solo Türk</title>
+<title>Çiçek Simulator</title>
 <meta name="claude:search" content="Üç boyutlu uçuş oyunu. Oyuncu yedi gerçek uçaktan birini alır, otuz gerçek motordan istediğini takar, boyar, üstüne yazı yazar ve gerçek çalıştırma sırasıyla motorları çalıştırıp uçar. Ağırlık, itki, kalkış mesafesi ve G kuvveti gerçek sayılardan hesaplanır. Flight simulator, engine swap, aircraft paint, G force, checklist. Yapan: Hasan Çiçek.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="artifact-thumbnail" href="thumb.png">
@@ -481,7 +481,7 @@ body:has(#s-harita.ucus.on) #tel-ban{display:none}
 <symbol id="amblem" viewBox="0 0 120 120"><path d="M99 85.5A46 46 0 1 1 71.5 13.6 38.5 38.5 0 1 0 99 85.5z" fill="currentColor"/><path d="M57 64.5c-4 4-12 11-24 15.5 9-8 15.5-13 20-19.500z" fill="#e50f24"/><g transform="translate(78 42) rotate(48)" fill="currentColor"><path d="M0-34c1.9 5 3 10 3.4 15.500L5-9 27 11v5.500L7 12.5 5.8 21.5 12.5 27.500v3.500L0 28.5-12.5 31v-3.500L-5.8 21.5-7 12.5-27 16.500V11L-5-9l1.6-9.500C-3-24-1.9-29 0-34z"/></g></symbol>
 <symbol id="yandan" viewBox="0 0 120 44"><path fill="currentColor" d="M3 6.500l10 .3 13 13.7 26 .3c1-1.6 2.5-3 4.5-4.2 5-3 12-4.1 19-3.6 6.5.5 12 3.3 16 7 7 .7 14.5 2.3 20 4.7 3.5 1.5 5 3 5 4.3 0 2.5-6 4.2-14 4.900l-27 1.6-16 7.5-9-.3 7-8.5-27.5-2.200C16 30.5 9.5 27.5 8 24z"/><path d="M62 15.300c4-1.3 8.8-1.6 13-1.2 4.4.4 8.5 2 11.5 4.300L62 18z" fill="#0c0e14"/><path fill="currentColor" d="M66 35h2.400v4H66zM89 32h2.400v7H89z"/><circle cx="67" cy="40" r="3.6" fill="currentColor"/><circle cx="90" cy="40" r="3.6" fill="currentColor"/></symbol>
 </defs></svg>
-<div id="load"><div class="marka"><svg class="amb"><use href="#amblem"/></svg><h1><span>HASAN</span><span>SOLO TÜRK</span></h1></div>
+<div id="load"><div class="marka"><svg class="amb"><use href="#amblem"/></svg><h1><span>ÇİÇEK</span><span>SIMULATOR</span></h1></div>
   <div id="ld-p" aria-hidden="true"><div class="zem"></div><div id="ld-l"></div><div id="ld-u"><svg viewBox="0 0 120 44"><use href="#yandan"/></svg></div></div>
   <div id="ld-alt"><p id="ld-t">Uçaklar apronda diziliyor…</p><button class="btn go" id="ld-r" hidden>Tekrar dene</button></div><div class="bar"><i id="ld-b" style="transform:scaleX(0)"></i></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -523,7 +523,7 @@ body:has(#s-harita.ucus.on) #tel-ban{display:none}
 <section class="scr" id="s-intro"><div class="in-k"><svg class="amb"><use href="#amblem"/></svg><p>Bu oyun</p><h1>Hasan Çiçek</h1><p>tarafından yapıldı.</p><div class="ciz"></div><p id="in-q">Hasan Çiçek'i tebrik ediyor musun? Tebrik edenler 5.000 TL fazla parayla başlar.</p><div class="in-b"><button class="btn go" id="in-y"><span>Tebrik ediyorum</span><b>+5.000 TL</b></button><button class="btn" id="in-n">Normal parayla başla</button></div></div></section>
 
 <section class="scr" id="s-home">
-  <div class="h-pan"><div class="marka"><svg class="amb"><use href="#amblem"/></svg><h1><span>HASAN</span><span>SOLO TÜRK</span></h1></div>
+  <div class="h-pan"><div class="marka"><svg class="amb"><use href="#amblem"/></svg><h1><span>ÇİÇEK</span><span>SIMULATOR</span></h1></div>
     <nav class="h-ls"><button id="b-gorev" hidden><b>Görevler</b><span id="bl-t"></span><svg class="ic"><use href="#i-ileri"/></svg><em class="rz" id="bl-n"></em><i id="bl-b"></i></button><button id="b-harita" hidden><b>Dünya</b><span id="rt-t"></span><svg class="ic"><use href="#i-ileri"/></svg></button><button id="b-han"><b>Hangar</b><span id="hn-t"></span><svg class="ic"><use href="#i-ileri"/></svg></button></nav>
     <div class="h-alt"><button id="b-prof"><svg class="ic"><use href="#i-pilot"/></svg><span id="pk-n"></span></button><button id="b-set"><svg class="ic"><use href="#i-ayar"/></svg>Ayarlar</button></div></div>
   <div class="h-sag"><span class="cash money"></span><button class="yv" id="b-tel" aria-label="Telefon" hidden><svg class="ic"><use href="#i-tel"/></svg><em class="rz" id="b-tel-r" hidden></em></button></div>
@@ -620,7 +620,7 @@ body:has(#s-harita.ucus.on) #tel-ban{display:none}
 (function () {
 'use strict';
 // =====================================================================
-//  HASAN SOLO TÜRK — çekirdek: yardımcılar, veriler, kayıt
+//  ÇİÇEK SIMULATOR — çekirdek: yardımcılar, veriler, kayıt
 // =====================================================================
 const $ = (s) => document.querySelector(s);
 const TAU = Math.PI * 2,
@@ -10031,7 +10031,7 @@ FW.mood = function (t, w) {
 //  TÜNELLER: dağın içinden geçen, uçağın sığdığı üçer şeritli yol tünelleri
 //  yerel eksenler: u tünel boyu, v yana, y yukarı. Yarı boy HL, iç yarı genişlik W, tepe K
 // =====================================================================
-const TN = { L: [], HL: 450, W: 21, D: 10, K: 28, VL: 760, k: null, ad: ['HASAN SOLO TÜRK TÜNELİ', 'KARTAL TÜNELİ', 'YILDIZ TÜNELİ'] };
+const TN = { L: [], HL: 450, W: 21, D: 10, K: 28, VL: 760, k: null, ad: ['ÇİÇEK SIMULATOR TÜNELİ', 'KARTAL TÜNELİ', 'YILDIZ TÜNELİ'] };
 TN.yerel = function (t, x, z, o) {
   const a = x - t.x,
     b = z - t.z;
@@ -12894,7 +12894,7 @@ KT.ekran = function () {
   if (this.ek && this.ekR === GX.renderer) return this.ek;
   this.ekR = GX.renderer;
   const S = [
-    ['HASAN SOLO TÜRK', 'Bu akşam gökyüzünde', '#b0141c', '#fff'],
+    ['ÇİÇEK SIMULATOR', 'Bu akşam gökyüzünde', '#b0141c', '#fff'],
     ['UÇ', 'Şimdi, hemen', '#0b0c0f', '#ff3b30'],
     ['TAZE SİMİT', 'Sokağın köşesinde', '#e0a12e', '#2a1806'],
     ['GECE KONSERİ', 'Şehir meydanı, 21.00', '#22114a', '#ffd34d'],
@@ -42800,7 +42800,7 @@ RK.tur = function () {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '900 170px "Barlow Condensed","Arial Narrow",Arial,sans-serif';
-    g.fillText('HASAN SOLO TÜRK', 0, 8, 1560);
+    g.fillText('ÇİÇEK SIMULATOR', 0, 8, 1560);
     g.restore();
   });
 };
@@ -43057,7 +43057,7 @@ RK.step = function (dt) {
     L.up = 1;
     HK.run('roket', 'kalkti');
     this.ob[3] = 0;
-    FM.radio('Fırlatma merkezi', 'Kalkış! Hasan Solo Türk göğe yükseliyor.');
+    FM.radio('Fırlatma merkezi', 'Kalkış! Çiçek Simulator göğe yükseliyor.');
     if (SN.W) SN.cap('Kalkış!');
   }
   // ana hareket
@@ -43172,7 +43172,7 @@ RK.step = function (dt) {
   if (t > 56 && !L.uz) {
     L.uz = 1;
     HK.run('roket', 'uzay');
-    FM.radio('Fırlatma merkezi', 'Uydu yörüngede. Teşekkürler Hasan Solo Türk!');
+    FM.radio('Fırlatma merkezi', 'Uydu yörüngede. Teşekkürler Çiçek Simulator!');
     if (SN.W) SN.cap('Uydu yörüngede');
   }
   if (t > 84) R.visible = false;

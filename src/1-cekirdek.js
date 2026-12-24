@@ -1,6 +1,6 @@
 'use strict';
 // =====================================================================
-//  HASAN SOLO TÜRK — çekirdek: yardımcılar, veriler, kayıt
+//  ÇİÇEK SIMULATOR — çekirdek: yardımcılar, veriler, kayıt
 // =====================================================================
 const $ = (s) => document.querySelector(s);
 const TAU = Math.PI * 2,
