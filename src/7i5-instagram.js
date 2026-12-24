@@ -7,7 +7,7 @@ TELD.IGK = {
   nazli: { ad: 'nazlinin.mutfagi' },
   bc: { ad: 'buyuk.cihangir' },
   oc: { ad: 'ortanca.c10' },
-  efe: { ad: 'efe.laboratuvari' },
+  efe: { ad: 'sahin.laboratuvari' },
   defne: { ad: 'defne.ciziyor' },
   kc: { ad: 'kucuk.cihangir.dino' },
   yusuf: { ad: 'yusuf.vinn' },

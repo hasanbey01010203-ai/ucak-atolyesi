@@ -1040,7 +1040,7 @@ TCZ.kedi = function (g, x, y, s, o) {
   }
   g.restore();
 };
-// Efe'nin robotu
+// Şahin'in robotu
 TCZ.robot = function (g, x, y, s, o) {
   const q = o || {};
   g.save();

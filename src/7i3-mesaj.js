@@ -9,7 +9,7 @@ TELD.KISI = {
   nazli: { ad: 'Nazlı', un: 'Nazlım', kim: 'Eşin', durum: 'Sofra 19.00, kaptan dahil', per: 'es', ses: 230 },
   bc: { ad: 'Büyük Cihangir', un: 'Büyük Cihangir', kim: 'Oğlun, 16 yaşında', durum: 'Sadece acil (yemek dahil)', per: 'genc', ses: 135 },
   oc: { ad: 'Ortanca Cihangir', un: 'Ortanca Cihangir', kim: 'Oğlun, 13 yaşında', durum: 'Maçtayım, sonra acıkacağım', per: 'top', ses: 210 },
-  efe: { ad: 'Cihangir Efe', un: 'Cihangir Efe', kim: 'Oğlun, 11 yaşında', durum: 'Robot %82 tamamlandı', per: 'bilgin', ses: 250 },
+  efe: { ad: 'Cihangir Şahin', un: 'Cihangir Şahin', kim: 'Oğlun, 11 yaşında', durum: 'Robot %82 tamamlandı', per: 'bilgin', ses: 250 },
   kc: { ad: 'Küçük Cihangir', un: 'Küçük Cihangir', kim: 'Oğlun, 7 yaşında', durum: 'DİNOZOR + UÇAK = BEN', per: 'kucuk', ses: 310 },
   defne: { ad: 'Defne', un: 'Defne', kim: 'Kızın, 9 yaşında', durum: 'Cihangir olmayan tek çocuk (Yusuf sayılmaz)', per: 'kiz', ses: 290 },
   yusuf: { ad: 'Yusuf', un: 'Yusuf', kim: 'Oğlun, 4 yaşında (annesinin tabletinden)', durum: 'vınnnnnnnn', per: 'minik', ses: 350 },
@@ -705,7 +705,7 @@ TELK('sert3', 'kc', 'inisSert', {
     ],
   ],
   b: [['BENİM DE BARDAK YANLIŞLIKLA OLDU. ANNEME SEN SÖYLE'], []],
-  c: [['VIRAK VIRAK VIRAK', 'EFE ABİM KURBAĞANIN KANADI YOK DEDİ. BİLMİYOR'], []],
+  c: [['VIRAK VIRAK VIRAK', 'ŞAHİN ABİM KURBAĞANIN KANADI YOK DEDİ. BİLMİYOR'], []],
   d: [['PEKİ AMA BENCE EN İYİ İNİŞTİ. ÇÜNKÜ ÜÇ TANEYDİ'], []],
 });
 TELK('pist1', 'efe', 'pistDisi', {
@@ -972,7 +972,7 @@ TELK('roket1', 'kc', 'roketGeri', {
     [
       ['Yedi, altı, beş...', 'b', 5],
       ['Kulaklarını kapat!', 'c', 3],
-      ['Efe’yi de çağır.', 'd', 4],
+      ['Şahin’i de çağır.', 'd', 4],
     ],
   ],
   b: [['DÖRT ÜÇ İKİ BİRRRRRRR', 'DAHA KALKMADI. BEN HIZLI SAYDIM'], []],
@@ -1083,7 +1083,7 @@ TELK('sabah2', 'ailem', 'sabah', {
       ['Kim kahvaltı hazırlıyor?', 'd', 2],
     ],
   ],
-  b: [['kc>GÜNAYDIN', 'efe>Günaydın. Güneş aslında doğmadı, biz döndük.', 'defne>Efe her sabah aynı şeyi söylüyor.'], []],
+  b: [['kc>GÜNAYDIN', 'efe>Günaydın. Güneş aslında doğmadı, biz döndük.', 'defne>Şahin her sabah aynı şeyi söylüyor.'], []],
   c: [['bc>beş dakika', 'nazli>O beş dakika kırk dakika önce başladı.'], []],
   d: [['oc>ben kontrol ettim, hazırlanmış. artık hazır değil'], []],
 });
@@ -1389,7 +1389,7 @@ TELK('gun13', 'oc', 'gun', {
     ],
   ],
   b: [['kaleci de öyle dedi. bizim kaleci. ağlayarak'], []],
-  c: [['senden baba. geçen pistin yanına inmişsin, Efe anlattı'], []],
+  c: [['senden baba. geçen pistin yanına inmişsin, Şahin anlattı'], []],
   d: [['gerçekten mi? pilot şapkanla gel, hakem korksun'], []],
 });
 TELK('gun14', 'bc', 'gun', {
@@ -1549,7 +1549,7 @@ TELD.ARA = {
       a: [['Baba, sesin bana 0,2 saniye gecikmeyle geliyor. Normal.'], [['Bugün ne icat ettin?', 'b', 4], ['Bana bir bilgi ver.', 'c', 4]]],
       b: [['Alarmlı kurabiye kutusu. Ortanca açınca siren çalıyor. İlk gün yedi kere çaldı.'], [['Patentini al!', 'd', 4], ['Annen ne dedi?', 'e', 2]]],
       c: [['Uçak camlarındaki minik delik basıncı dengeler ve buğuyu önler. Bunu gerçekten herkese söylemelisin.'], [['Yolculara anons ederim.', 'd', 5], ['Bilmiyordum!', 'e', 3]]],
-      d: [['Harika. Kaynak olarak beni gösterirsin: Cihangir Efe, on bir yaşında, uzman.'], []],
+      d: [['Harika. Kaynak olarak beni gösterirsin: Cihangir Şahin, on bir yaşında, uzman.'], []],
       e: [['Şaşırdı. İnsanlar genelde şaşırır. Kapatıyorum baba, lehim soğuyor. Şaka, lehim yok. Yapıştırıcı.'], []],
     },
   ],
@@ -1670,7 +1670,7 @@ TELD.SOZ = [
   [/özür|kusura|pardon|affet/, { nazli: ['Affettim. Ama çiçekli affettim, ona göre.'], _: ['Olur öyle, önemli değil.', 'Tamam tamam, barıştık.'] }, 3],
   [/haha|jaja|ahah|😂|😄|🤣|komik/, { dede: ['NEYE GÜLÜYORUZ'], efe: ['Gülmek 13 kası çalıştırır. Spor yaptık.'], _: ['Hahaha! 😂', 'Güldük, şimdi Yusuf da gülüyor ama neye güldüğünü bilmiyor.'] }, 2],
   [/doğum günü|iyi ki doğ/, { _: ['Bugün kimin doğum günü? On bir kişiyiz, mutlaka birinindir! 🎉'] }, 3],
-  [/robot/, { efe: ['Robot iyi, seni sordu. Yani ben sordurdum.'], _: ['Robotu Efe’ye sor, bizi dinlemiyor.'] }, 2],
+  [/robot/, { efe: ['Robot iyi, seni sordu. Yani ben sordurdum.'], _: ['Robotu Şahin’e sor, bizi dinlemiyor.'] }, 2],
   [/dino/, { kc: ['DİNOZOR DEDİN!!! T-REX Mİ DİPLO MU HEMEN SÖYLE'], _: ['Dinozor uzmanımız Küçük Cihangir, onu bağlıyorum.'] }, 3],
   [/\bmaç|\bgol|futbol|\btop\b/, { oc: ['baba cumartesi maç var. bu sefer doğru kale'], _: ['Maçı Ortanca’ya sor, ağzı doluysa bekle.'] }, 2],
   [/şaka|fıkra|espri/, { efe: ['İki uçak buluşmuş. Biri "nasılsın" demiş, öbürü "havamdayım" demiş. Bilimsel espri.'], dede: ['TEMEL UÇAĞA BİNMİŞ. GERİSİNİ UNUTTUM AMA ÇOK GÜLMÜŞTÜK.'], kc: ['DİNOZOR NEDEN UÇAMAZ. ÇÜNKÜ BİLETİ YOK HAHAHA'], bc: ['baba esprisi yapma sakın. ... yaptın değil mi'], _: ['Pilot neden hep sakin? Çünkü işi hep havada kalıyor 😄'] }, 2],

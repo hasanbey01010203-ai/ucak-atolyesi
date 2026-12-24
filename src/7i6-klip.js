@@ -291,10 +291,10 @@ const TKL = [
     id: 'kagit',
     kim: 'efe',
     yazi: 'Kağıt uçak testi: A, B ve C modeli. Sonuç bilimseldir. #deney',
-    muz: 'efe.laboratuvari, orijinal ses',
+    muz: 'sahin.laboratuvari, orijinal ses',
     L: 10.5,
     b: 98700,
-    y: [['bc', 'C modeli mutfaktan çıkıp bi daha görülmedi'], ['dede', 'GÖZLÜĞÜME KONDU'], ['planor', 'C modelinin süzülüşü bizde yok.'], ['defne', 'Kağıtlar benim resimlerimdi EFE'], ['motor', 'Motorsuz ama saygı duyduk']],
+    y: [['bc', 'C modeli mutfaktan çıkıp bi daha görülmedi'], ['dede', 'GÖZLÜĞÜME KONDU'], ['planor', 'C modelinin süzülüşü bizde yok.'], ['defne', 'Kağıtlar benim resimlerimdi ŞAHİN'], ['motor', 'Motorsuz ama saygı duyduk']],
     c(g, W, H, t) {
       const n = Math.min(2, (t / 3.5) | 0),
         u = (t - n * 3.5) / 3.5;
@@ -1196,7 +1196,7 @@ const TKL = [
     id: 'robot',
     kim: 'efe',
     yazi: 'Kaptan-Robot 3. sürüm: çay servisi. Yazılım doğru, merdiven yanlış.',
-    muz: 'efe.laboratuvari, "Bip Bop"',
+    muz: 'sahin.laboratuvari, "Bip Bop"',
     L: 8.4,
     b: 288000,
     y: [['dede', 'ÇAYIM NEREDE KALDI'], ['motor', 'Sol diz dişlisi. Kesin.'], ['bc', 'bip bop ne güzel ya, kullanabilir miyim'], ['oc', 'tostu taşısaydı düşmezdi'], ['kemal', 'Gel oğlum hangarda bakarız']],
