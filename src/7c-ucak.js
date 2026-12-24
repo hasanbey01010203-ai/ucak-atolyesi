@@ -5,7 +5,7 @@ const FM = { active: false, on: false, st: '', ob: null, a: null, view: 0, lk: {
 const BV = (p) => new GX.T.Vector3(p[0], p[2], -p[1]);
 const FMODES = [
   { id: 'okul', name: 'Uçuş okulu', desc: 'Okulun Cessna 172 uçağıyla kalkış, tırmanış ve iniş adım adım.', plane: 'c172' },
-  { id: 'serbest', name: 'Serbest uçuş', desc: 'Nereye istersen git. İnişine puan verilir.' },
+  { id: 'serbest', name: 'Serbest uçuş', desc: 'Ülkeden ülkeye uç. Hedefi havadayken haritadan seç.' },
   { id: 'halka', name: 'Halka rotası', desc: '14 halkadan sırayla ve hızla geç.' },
   { id: 'inis', name: 'İniş denemesi', desc: 'Varış pistinin 5 km önünde, havada başlarsın. Yumuşak koy.' },
   {
@@ -24,7 +24,8 @@ FM.build = function (id, lite, fit) {
     P = rig.P,
     g = new T.Group(),
     tint = this.paints(id, P, fi),
-    fab = rig.E.id === P.e;
+    ana = fi.ana !== false || !(fi.ek || []).length, // fabrika yerinde motor var mı
+    fab = ana && fi.eng === P.e;
   tint.i_door = new T.MeshStandardMaterial({ color: S.cut ? '#17191c' : '#3b372f', roughness: 0.95 });
   const O = { id, S, P, rig, fi, fab, g, tint, sf: [], gr: [], pr: [], disc: [], jets: [] };
   const add = (n, p, t) => {
@@ -36,8 +37,10 @@ FM.build = function (id, lite, fit) {
   if (lite && GX.D2.m['lt_' + id]) {
     // aprondaki sıra: sadeleştirilmiş tek parça model
     add('lt_' + id);
-    if (!fab) MO.mount(O, rig, lite);
+    if (!ana) MO.kapat(O);
+    else if (!fab) MO.mount(O, rig, lite);
     else if (GX.D2.m['ln_' + id]) add('ln_' + id);
+    EK.kur(O, lite);
     if (S.canopy)
       g.traverse((m) => {
         if (m.isMesh && m.material === tint.cglass)
@@ -85,7 +88,8 @@ FM.build = function (id, lite, fit) {
       side: T.DoubleSide,
       depthWrite: false,
     });
-  if (!fab) MO.mount(O, rig, lite);
+  if (!ana) MO.kapat(O);
+  else if (!fab) MO.mount(O, rig, lite);
   else if (S.prop.length) O.exh = S.prop.map(([x, y, z]) => [x - 0.9, y, z - 0.45]);
   for (const [x, y, z, R] of fab ? S.prop : []) {
     const m = add('pr_' + id, [x, y, z]),
@@ -97,6 +101,7 @@ FM.build = function (id, lite, fit) {
     O.pr.push(m);
     O.disc.push(d);
   }
+  EK.kur(O, lite);
   if (S.door) O.door = hinge('dr_' + id, S.door.p);
   if (S.canopy) O.can = add('cn_' + id, S.canopy);
   if (lite) {
@@ -126,7 +131,7 @@ FM.build = function (id, lite, fit) {
     });
   }
   // art yakıcı
-  if (rig.ab) {
+  if (ana && rig.ab) {
     // dış alev turuncu mor, içinde mavi beyaz şok elmasları
     const G2 = (r0, r1, L, c0, c1, n) => {
         const G = new T.CylinderGeometry(r1, r0, L, 20, n || 12, true).rotateZ(Math.PI / 2).translate(-L / 2, 0, 0),
@@ -739,7 +744,7 @@ FM.draw = function () {
     (q) => Math.abs(q - 20),
   );
   if (K.has('h')) {
-    dial('h', 'ALTIMETER', av ? 'x100 FT' : 'x100 m', (alt / 100) % 10, 10, 1, 0.2, -Math.PI / 2, Math.PI * 1.5, (q) => (q === 10 ? '' : q));
+    dial('h', 'ALTIMETER', av ? 'x100 FT' : 'x100 m', (alt / 100) % 10, 10, 1, 0.2, -Math.PI / 2, Math.PI * 1.5, (q) => (q > 9.9 ? '' : Math.round(q)));
     const [x, y] = this.reg.h;
     g.save();
     g.translate(x, y);
@@ -897,15 +902,26 @@ FM.hand = function (g, r, l, w) {
   g.restore();
 };
 FM.nav = function (g, w, h, H) {
-  const X0 = -10000,
-    Z0 = Math.round(APT[1].z / 2) - 17000;
-  if (!this.map) {
+  // uçak haritanın kenarına yaklaşınca yenisi kare kare çizilir
+  let M = this.map;
+  if (!M || (!M.y && Math.max(Math.abs(this.a.p.x - M.X0 - 17000), Math.abs(this.a.p.z - M.Z0 - 17000)) > 8000)) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 200;
+    c.g = c.getContext('2d');
+    c.d = c.g.createImageData(200, 200);
+    c.j = 0;
+    c.X0 = M ? Math.round(this.a.p.x) - 17000 : -10000;
+    c.Z0 = M ? Math.round(this.a.p.z) - 17000 : Math.round(APT[1].z / 2) - 17000;
+    if (M) M.y = c;
+    else M = this.map = c;
+  }
+  const Y = M.y || (M.j < 200 ? M : null);
+  if (Y) {
     const n = 200,
-      c = (this.map = document.createElement('canvas'));
-    c.width = c.height = n;
-    const q = c.getContext('2d'),
-      d = q.createImageData(n, n);
-    for (let j = 0; j < n; j++)
+      { X0, Z0, d } = Y,
+      s = Y.j;
+    Y.j = Y === M ? n : Math.min(n, s + 8);
+    for (let j = s; j < Y.j; j++)
       for (let i = 0; i < n; i++) {
         const x = X0 + (i / n) * 34000,
           z = Z0 + (j / n) * 34000,
@@ -915,8 +931,13 @@ FM.nav = function (g, w, h, H) {
           v = y < 0 || FW.R.gol.some((q) => h === q[4]) ? [12, 44, 78] : y < 120 ? [22, 62, 34] : y < 400 ? [70, 72, 30] : y < 800 ? [96, 62, 28] : [130, 120, 112];
         d.data.set([...v, 255], o);
       }
-    q.putImageData(d, 0, 0);
+    if (Y.j >= n) {
+      Y.g.putImageData(d, 0, 0);
+      Y.d = null;
+      M = this.map = Y;
+    }
   }
+  const { X0, Z0 } = M;
   const a = this.a,
     R = 9000,
     cx = w / 2,
@@ -968,7 +989,7 @@ FM.nav = function (g, w, h, H) {
   g.font = '700 17px "Sofia Sans",Arial,sans-serif';
   g.fillText(String(Math.round(H) % 360).padStart(3, '0') + '°', cx, 16);
   const D = this.dest || APT[0];
-  g.fillText(D.ic + '  ' + UN.D(Math.hypot(D.x + 380 - a.p.x, D.z - a.p.z)), cx, h - 17);
+  g.fillText(D.ic + '  ' + UN.D(DU.acik() ? DU.uzak(D) : Math.hypot(D.x + 380 - a.p.x, D.z - a.p.z)), cx, h - 17);
 };
 
 // ---------- hangar ekranı ve başlatma
@@ -1034,6 +1055,7 @@ FM.start = function (mode) {
   this.show(id, mode === 'okul' ? factory(id) : null);
   this.st0 = '';
   SY.reset(this.a);
+  OTO.reset();
   this.fuW = {};
   if (GX.q !== 'low') this.park();
   else if (this.pk) this.pk.visible = false;
@@ -1478,19 +1500,20 @@ FM.input = function (dt) {
   I.y = clamp(I.y * sn, -1, 1);
   if (K('up')) a.thr = Math.min(1, a.thr + dt * 0.55);
   if (K('dn')) a.thr = Math.max(0, a.thr - dt * 0.7);
-  a.revT = a.gnd && a.rig.E.k !== 'e' && !(a.rig.E.k === 'b') && (K('rev') || this.trv) ? 1 : 0;
+  a.revT = a.gnd && a.rig.E.k !== 'e' && !(a.rig.E.k === 'b') && (K('rev') || this.trv || this.otR) ? 1 : 0;
   this.inisModu(dt, I, K('up') || (gp && gp.buttons[7] && gp.buttons[7].value > 0.5 ? 1 : 0));
   if (a.revT) {
     this.rvOn = 1;
     a.thr = Math.max(a.thr, 0.7);
     if (a.spd < 14) {
-      a.revT = 0;
+      a.revT = this.otR = 0;
       a.thr = 0;
     }
   } else if (this.rvOn) {
     this.rvOn = 0;
-    a.thr = 0;
+    if (!(this.im && this.im.by)) a.thr = 0;
   }
+  if (this.st === 'uc' && !this.ap) OTO.step(I);
   if (a.park && a.thr > 0.6 && a.gnd && !this.pkw) {
     this.pkw = 1;
     this.radio('Uçak', 'Parking brake');
@@ -1499,9 +1522,26 @@ FM.input = function (dt) {
   if (a.thr < 0.4) this.pkw = 0;
   return I;
 };
+// yakınlaştırma: f < 1 yaklaşır. Dışarıdan bakışta kamera uçağa yaklaşır ya da uzaklaşır, içeride göz odaklanır.
+FM.yakin = function (f) {
+  if (this.st === 'hangar') {
+    const o = this.eo ? this.eorb : this.orb;
+    o.auto = false;
+    o.d = clamp(o.d * f, 0.45, 1.8);
+    return;
+  }
+  if (this.st === 'board') return;
+  if (this.view === 1) this.zdT = clamp((this.zdT || 1) * f, 0.45, 3.5);
+  else this.zT = clamp((this.zT || 1) * f, 0.2, 1.3);
+  const e = $('#f-zm');
+  e.textContent = (1 / (this.view === 1 ? this.zdT : this.zT)).toFixed(1).replace('.', ',') + '×';
+  e.classList.add('on');
+  clearTimeout(this.zmt);
+  this.zmt = setTimeout(() => e.classList.remove('on'), 900);
+};
 // kamera, normal oyunlardaki gibi: parmak ya da fare hangi yöne giderse görüş o yöne döner. Dışarıdan bakışta tam tur atar.
 FM.bak = function (dx, dy) {
-  const k = (save.set.ksens || 1) * 0.0062 * (420 / clamp(Math.min(innerWidth, innerHeight), 320, 900)) * Math.min(1, this.zm || 1),
+  const k = (save.set.ksens || 1) * 0.0062 * (420 / clamp(Math.min(innerWidth, innerHeight), 320, 900)) * (this.view === 1 ? 1 : Math.min(1, this.zm || 1)),
     ic = this.st !== 'board' && (this.view === 0 || this.view === 4);
   this.lk.x += dx * k;
   this.lk.x = ic ? clamp(this.lk.x, -2.7, 2.7) : wrap(this.lk.x);
@@ -1525,6 +1565,87 @@ FM.bakDon = function (dt) {
     l.y *= k;
     if (Math.abs(l.x) + Math.abs(l.y) < 0.01) l.x = l.y = this.lkr = 0;
   }
+};
+// ---------- otomatik işler: park freni, tekerlekler, flaplar, ters itki. Oyuncu lövye ve gazla ilgilenir.
+// Elle basılan şeye bir süre karışmaz (el[k]: oyun saatiyle ne zamana kadar).
+const OTO = {
+  el: {},
+  on: () => save.fset.oto && !save.fset.pro,
+  elle(k) {
+    this.el[k] = FM.t + 40;
+  },
+  bos(k) {
+    return !(this.el[k] > FM.t);
+  },
+  reset() {
+    this.el = {};
+    this.in = 0;
+    FM.otR = 0;
+    FM.im = null; // önceki uçuşun inişi yeni kalkışa karışmasın
+  },
+  tek(a, v, z) {
+    if (a.P.fix || a.gearT === v || (!z && !this.bos('gear'))) return;
+    a.gearT = v;
+    FS.motor();
+    setTimeout(() => FS.clunk(), 2800);
+  },
+  flap(a, v, z) {
+    if (Math.abs(a.flapT - v) < 0.01 || (!z && !this.bos('flap'))) return;
+    a.flapT = v;
+    FS.motor();
+  },
+  step(I) {
+    const a = FM.a,
+      vs = a.P.vs,
+      r = a.V / vs;
+    if (!this.on() || a.crash) {
+      FM.otR = 0;
+      return;
+    }
+    // görevin istediği konum her şeyden önce gelir
+    const M = typeof GV !== 'undefined' && GV.M && !GV.M.bit ? GV.M : null,
+      g = M && M.G[M.i] && M.G[M.i].oto;
+    if (g) {
+      if ('g' in g) this.tek(a, g.g, 1);
+      if ('f' in g) this.flap(a, g.f, 1);
+      if (!a.gnd) return;
+    }
+    if (a.gnd) {
+      if (a.park && a.thr > 0.12 && this.bos('park')) {
+        a.park = false;
+        AU.metal(0.15);
+      }
+      const im = FM.im;
+      FM.otR = FM.tdA && im && !im.by && im.t > 0.7 && a.spd > 24 && a.id !== 'f16' && 'jt'.includes(a.rig.E.k) ? 1 : 0;
+      if (a.spd < 4 && !(a.thr > 0.5)) {
+        this.in = 0;
+        if (a.id !== 'f16') this.flap(a, 0.35); // bir sonraki kalkış
+      }
+      return;
+    }
+    FM.otR = 0;
+    const A = APT.reduce((x, y) => (Math.hypot(x.x + 600 - a.p.x, x.z - a.p.z) < Math.hypot(y.x + 600 - a.p.x, y.z - a.p.z) ? x : y)),
+      D = Math.hypot(A.x + 600 - a.p.x, A.z - a.p.z),
+      h = a.p.y - A.y,
+      sak = a.thr < 0.8 && a.v.y < 1.5;
+    // yaklaşma: meydana yakın, alçak, yavaş ve tırmanmıyor (ya da nerede olursa olsun yere iyice yaklaşmış)
+    if (!this.in) {
+      if (a.air > 6 && sak && ((D < 7500 && h < 620 && r < 2.05 && a.v.y < -0.5) || (a.agl < 110 && r < 1.7 && a.v.y < -1 && a.thr < 0.5))) this.in = 1;
+    } else if ((a.thr > 0.85 && a.v.y > 2.5 && a.agl > 25) || r > 2.35) this.in = 0;
+    if (this.in) {
+      if (r < 2 || D < 4500 || a.agl < 120) this.tek(a, 1);
+      if (r > 2.25) this.flap(a, 0);
+      else if (r < 1.6) this.flap(a, 1);
+      else if (r < 1.85 && a.flapT < 0.6) this.flap(a, 0.65);
+      else if (r < 2.1 && a.flapT < 0.3) this.flap(a, 0.35);
+      // gaz kesik ama uçak hâlâ hızlıysa hava freni yardım eder
+      if (!a.P.fix && a.thr < 0.08 && r > 1.62 && a.agl > 25) I.brake = 1;
+    } else {
+      if (a.agl > 22 && a.v.y > 1) this.tek(a, 0);
+      if (a.agl > 80 && r > 1.4) this.flap(a, 0);
+      else if (a.agl > 60 && r > 1.22 && a.flapT > 0.4) this.flap(a, 0.35);
+    }
+  },
 };
 // tekerler piste değince iniş başlar: gaz açık kalsa da kendiliğinden kesilir, frenler tutar, uçak durur.
 // Yeniden kalkmak isteyen gaza tekrar basar (tuşu bırakıp yeniden basmak ya da gaz kolunu yeniden itmek).
@@ -1572,7 +1693,7 @@ FM.inisModu = function (dt, I, up) {
   a.thr = Math.max(0, Math.min(a.thr, m.th) - dt * 2.4 * m.t);
   m.th = a.thr;
   a.oturt = 1;
-  if (a.revT) return;
+  if (a.revT && !this.otR) return;
   I.brake = Math.max(I.brake, sstep(0.3, 1.6, m.t) * (a.spd < 14 ? 1 : 0.75));
   if (!m.k) {
     m.k = 1;
@@ -1605,6 +1726,8 @@ FM.act = function (k) {
     }
     return;
   }
+  if (k === 'gear' || k === 'park') OTO.elle(k);
+  if (k === 'flap' || k === 'flapu') OTO.elle('flap');
   if (SY.act(k)) return;
   if (this.st !== 'uc') return;
   if (k === 'max') {
@@ -1647,7 +1770,7 @@ FM.act = function (k) {
       this.radio('Uçak', 'Autopilot disconnect');
       AU.tone('square', 740, 0, 0.05, 0.5);
     } else if (a.agl > 60) {
-      this.ap = { to: this.dest, alt: FP.seyir(this.dest), rz: 0, full: save.fset.al && this.mode !== 'okul' ? 1 : 0 };
+      this.ap = { to: this.dest, alt: FP.seyir(this.dest), rz: 0, full: save.fset.al && this.mode !== 'okul' ? 1 : 0, hiz: this.mode === 'serbest' ? 1 : 0 };
       AU.click();
       UI.toast('Otopilot: ' + this.dest.ic + ' ' + this.dest.name + (this.ap.full ? ', inişi de yapacak' : ', son 60 metrede sana bırakacak'));
     } else {
@@ -1889,6 +2012,7 @@ FM.school = function () {
       [() => a.gnd, 'FLARE: gazı kes, burnu hafifçe kaldır', 'tekerler yavaşça değsin'],
       [() => a.spd < 4, 'Frene bas', k('brake', 'Fren düğmesi')],
     ];
+  if (OTO.on()) S.splice(4, 1), S.splice(0, 1); // park freni ve flap kendiliğinden
   while (this.tut < S.length && S[this.tut][0]()) {
     this.tut++;
     if (this.tut < S.length) AU.tone('sine', 880, 0, 0.08, 0.15);
@@ -2048,6 +2172,7 @@ FM.apply = function (dt) {
     m.rotation.x = (m.userData.cr ? -1 : 1) * O.prp + i;
     if (O.disc[i]) O.disc[i].visible = sp;
   });
+  if (O.ek) EK.tik(O, a, dt);
   O.jets.forEach((j) => {
     j.visible = a.ab > 0.05;
     j.scale.set(a.ab * rnd(0.88, 1.08), 0.75 + a.ab * 0.3, 0.75 + a.ab * 0.3);
@@ -2061,27 +2186,13 @@ FM.apply = function (dt) {
       on &&
       (k === 'l' ? SY.s.land : k === 's' ? bl && SY.s.strobe : k === 'b' ? GX.time % 1.1 < 0.14 && SY.s.bcn : SY.s.nav) &&
       !(this.view === 0 && k === 'l');
-    s.scale.setScalar((k === 'l' ? 1.6 : k === 's' ? 2 : k === 'b' ? 1.7 : 0.8) * (S.len > 30 ? 1.7 : 1));
-  }
-  // kokpit kolları
-  const vx = this.st === 'taksi' ? 0 : I.x * ex,
-    vy = I.y * ex;
-  for (const y of O.yk) {
-    if (S.ck.yt === 'y') {
-      y.rotation.x = lerp(y.rotation.x, vx * 1.15, damp(12, dt));
-      y.position.x = lerp(y.position.x, S.ck.yoke[0] - vy * 0.07, damp(12, dt));
-    } else {
-      y.rotation.x = lerp(y.rotation.x, vx * 0.28, damp(12, dt));
-      y.rotation.z = lerp(y.rotation.z, vy * 0.24, damp(12, dt));
-    }
-  }
-  for (const l of O.lv) {
-    if (S.ck.st === 'ga') l.position.x = S.ck.lev[0] + a.thr * 0.075;
-    else l.rotation.z = lerp(0.62, -0.55, a.thr);
+    s.scale.setScalar((k === 'l' ? 1.6 : k === 's' ? 2 : k === 'b' ? 1.7 : 0.8) * (S.len > 30 ? 1.7 : 1) * (nt ? 1 : k === 's' ? 0.55 : 0.42));
   }
 };
 FM.camera = function (dt) {
   this.bakDon(dt);
+  this.zm = lerp(this.zm || 1, this.zT || 1, damp(16, dt));
+  this.zd = lerp(this.zd || 1, this.zdT || 1, damp(12, dt));
   const C = GX.cam,
     O = this.ob,
     a = this.a,
@@ -2205,7 +2316,7 @@ FM.camera = function (dt) {
     up.copy(a.U);
     fov = (this.view ? 66 : GX.VW / GX.VH > 1.9 ? 58 : 64) * (this.zm || 1);
   } else if (this.view === 1) {
-    const d = Math.max(L * 1.45, S.span * 0.95),
+    const d = Math.max(L * 1.45, S.span * 0.95) * this.zd,
       b = this.cb || (this.cb = new T.Vector3(1, 0, 0));
     v1.copy(a.F);
     if (a.spd > 8) v1.lerp(v2.copy(a.v).normalize(), 0.5);
@@ -2225,7 +2336,7 @@ FM.camera = function (dt) {
     const us = this.us || (this.us = new T.Vector3(0, 1, 0));
     us.lerp(a.U, damp(5, dt));
     up.lerp(us, 0.25).normalize();
-    fov = (58 + clamp(a.V / a.P.vmax, 0, 1) * 12 + a.ab * 6 + this.rk * 7 + (a.jt ? 7 : 0)) * (this.zm || 1);
+    fov = (58 + clamp(a.V / a.P.vmax, 0, 1) * 12 + a.ab * 6 + this.rk * 7 + (a.jt ? 7 : 0));
   } else if (this.view === 2) {
     v1.set(-L * 0.3, L * 0.1 + 0.6, S.span * 0.42)
       .applyQuaternion(a.q)
@@ -2241,18 +2352,18 @@ FM.camera = function (dt) {
     }
     v2.applyQuaternion(a.q).add(C.position);
     up.copy(a.U);
-    fov = 62;
+    fov = 62 * this.zm;
   } else {
     const A = APT.reduce((x, y) => (Math.hypot(x.x + 560 - a.p.x, x.z - a.p.z) < Math.hypot(y.x + 560 - a.p.x, y.z - a.p.z) ? x : y));
     C.position.set(A.x + 560, A.y + 43, A.z + 344);
     v2.copy(a.p);
-    fov = clamp((2 * Math.atan((L * 2.6) / Math.max(20, C.position.distanceTo(a.p)))) / RAD, 4, 60);
+    fov = clamp((2 * Math.atan((L * 2.6) / Math.max(20, C.position.distanceTo(a.p)))) / RAD, 4, 60) * this.zm;
   }
   {
     const c = HK.run('cam', dt, C, v2, up, inn); // sinema kamerası: C.position, v2 (bakılan nokta), up değiştirir, {fov, near} döndürür
     if (c) {
       inn = off = false;
-      fov = c.fov || 55;
+      fov = (c.fov || 55) * (this.view === 5 && this.st === 'uc' && !SN.C ? this.zm : 1);
       near = c.near || 0.5;
     }
   }
@@ -2273,7 +2384,7 @@ FM.camera = function (dt) {
     if (O.cf) {
       O.cf.visible = inn;
       O.tub.visible = !inn;
-      for (const y of O.yk) y.visible = inn;
+      for (const y of O.yk) y.visible = inn && !(O.kp && O.kp.par.lovye);
     }
   }
   this.inn = inn;
@@ -2315,6 +2426,9 @@ FM.camera = function (dt) {
   GX.lampA.intensity = 0;
 };
 FM.render = function () {
+  TN.karart(() => this.ciz());
+};
+FM.ciz = function () {
   const r = GX.renderer,
     C = GX.cam,
     T = GX.T;

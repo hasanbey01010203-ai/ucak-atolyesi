@@ -102,6 +102,11 @@ const SY = {
   },
   begin() {
     FHUD.panel();
+    if (OTO.on()) {
+      this.auto = true;
+      this.at = 0.8;
+      return;
+    }
     FHUD.hint('ÇALIŞTIRMA SIRASI', 'Parlayan şaltere bas · ' + FHUD.key('auto', 'OTOMATİK') + ' hepsini yapar', 7);
   },
   airborne() {
@@ -148,7 +153,7 @@ const SY = {
     if (k0.endsWith('*')) {
       this.st = { n: 0, t: 0, n1: 0, n2: 0, egt: 15, lit: 0 };
       FM.pw = 2;
-      if (a.rig.ne > 1) FM.radio('Yer', 'Kaptan, motorlar serbest, start alabilirsiniz.');
+      if (a.rig.nt > 1) FM.radio('Yer', 'Kaptan, motorlar serbest, start alabilirsiniz.');
       else FM.radio('Yer', 'Pervane sahası boş, start serbest.'.replace(a.rig.prop ? '' : 'Pervane sahası', a.rig.prop ? '' : 'Arka saha'));
     } else {
       this.i++;
@@ -159,18 +164,25 @@ const SY = {
   done() {
     if (this.i >= this.L.length) {
       FM.pw = 3;
+      const oto = OTO.on();
       this.auto = false;
       FHUD.panel();
+      if (oto) {
+        setTimeout(() => FM.on && FM.st === 'kontak' && FM.taxi(), 900);
+        return;
+      }
       FHUD.hint(TL('BEFORE TAXI: TAMAM'), 'Taksi izni iste', 5);
     }
   },
+  // sırayla çalışan motor sayısı; dörtten fazlasında kalanlar sonuncuyla birlikte ateşlenir
+  sira: (g) => Math.min(4, g.nt),
   dur(g) {
-    return { p: 2.6, e: 1, tp: 6, j: 7, f: 7 }[g.kind] * (g.ne > 2 ? 0.62 : 1);
+    return { p: 2.6, e: 1, tp: 6, j: 7, f: 7 }[g.kind] * (g.nt > 2 ? 0.62 : 1);
   },
   step(dt) {
     const a = FM.a,
       g = a.rig,
-      ne = g.ne,
+      ne = this.sira(g),
       q = this.st;
     if (this.auto && !q) {
       this.at = (this.at || 0) - dt;
@@ -194,7 +206,7 @@ const SY = {
       if (u > 0.45 && !q.lit) {
         q.lit = 1;
         AU.noiseHit('lowpass', 240, 0.8, 0.35, 0.9);
-        if (g.E.smk) this.burst(q.n, 10, 0.3);
+        if (g.E.smk) this.burst(q.n, 8, 0.16);
       }
       q.egt = q.lit ? 15 + 560 * sstep(0.45, 0.72, u) - 150 * sstep(0.76, 1, u) : 15;
       a.eng = 0.12 * (base + (0.35 * Math.min(1, u / 0.4) + 0.65 * sstep(0.45, 1, u)) / ne);
@@ -210,7 +222,7 @@ const SY = {
       if (u > 0.55 && !q.lit) {
         q.lit = 1;
         AU.thud(0.6);
-        this.burst(q.n, g.E.k === 'r' ? 34 : 6, g.E.k === 'r' ? 0.55 : 0.25);
+        this.burst(q.n, g.E.k === 'r' ? 34 : 4, g.E.k === 'r' ? 0.55 : 0.1);
         GM.shake = g.E.kW > 700 ? 0.5 : 0.25;
       }
       q.egt = q.lit ? 40 + 380 * sstep(0.55, 1, u) : 15;
@@ -337,8 +349,9 @@ const SY = {
             break;
           }
       this.gs0 = h;
-      const cl = h < 2200 && vs < -(1000 + h * 1.5),
-        pu = h < 1400 && vs < -(1700 + h * 2.1);
+      const tk = TN.agiz(a.p, 1100) ? 1600 : 0, // tünele dalarken uyarı susar
+        cl = h < 2200 && vs < -(1000 + tk + h * 1.5),
+        pu = h < 1400 && vs < -(1700 + tk + h * 2.1);
       if (pu) {
         W.pull = 1;
         this.co('pull', 'Whoop whoop. Pull up!', 2);
@@ -527,7 +540,7 @@ FM.fxReset = function () {
   this.bl = 1;
   this.rd = 0;
   this.gl = 0;
-  this.zm = 1;
+  this.zm = this.zT = this.zd = this.zdT = 1;
   this.trv = 0;
   this.tt = 0;
   if (this.vc) this.vc.visible = false;
@@ -652,7 +665,7 @@ FM.engOn = function (E) {
     }
   });
   GX.scene.add(o.g);
-  const rig = Object.assign({}, a.rig, FP.rig(a.id, Object.assign({}, fitOf(a.id), { eng: E.id })), { ne: 1 });
+  const rig = Object.assign({}, a.rig, FP.rig(a.id, Object.assign({}, fitOf(a.id), { eng: E.id, ek: [], ana: true })), { ne: 1, nt: 1 });
   this.ea = { rig, P: rig.P, eng: 0, ab: 0, V: 0, spd: 0, flap: 0, gear: 0, gnd: true, stall: 0 };
   const v = E.k === 'b' ? [1.35, 0.85] : E.k === 'r' ? [0.62, 0.16] : E.k === 'i' || E.k === 'v' ? [1.2, 0.35] : [1.45, 0.16];
   this.eorb = { a: v[0], a0: v[0], e: v[1], d: 1, t: 0, auto: true };
@@ -695,6 +708,12 @@ const FHUD = {
     $('#f-rv').hidden = 'eb'.includes(FM.a.rig.E.k);
     this.sysOn = false;
     this.sys();
+    {
+      const c = $('#fhud').classList;
+      c.toggle('sade', save.fset.sade);
+      c.toggle('oto', OTO.on());
+      document.body.classList.toggle('hs', save.fset.sade);
+    }
     $('#f-u1').textContent = UN.s;
     $('#f-u2').textContent = UN.h;
     $('#f-u3').textContent = UN.v;
@@ -721,14 +740,12 @@ const FHUD = {
         FM.mode === 'inis'
           ? TL('PAPI iki beyaz iki kırmızı: tam yoldasın')
           : LT()
-            ? 'Park frenini bırak' +
-              this.key('park', '').replace('[', ' [') +
-              ', gazı sonuna kadar aç' +
+            ? (OTO.on() ? 'Gazı sonuna kadar aç' : 'Park frenini bırak' + this.key('park', '').replace('[', ' [') + ', gazı sonuna kadar aç') +
               this.key('max', '').replace('[', ' [') +
               '. Hız ' +
               UN.S(FM.a.P.vs * 1.15) +
               ' olunca kolu kendine çek'
-            : 'Park frenini bırak ' + this.key('park', '(P.BRK)') + ', TOGA ' + this.key('max', '(gaz)') + ' · Vr ' + UN.S(FM.a.P.vs * 1.15),
+            : (OTO.on() ? 'TOGA ' : 'Park frenini bırak ' + this.key('park', '(P.BRK)') + ', TOGA ') + this.key('max', '(gaz)') + ' · Vr ' + UN.S(FM.a.P.vs * 1.15),
         10,
       );
   },
@@ -762,7 +779,7 @@ const FHUD = {
       b.append(
         el('i'),
         el('b', '', TL(n)),
-        el('span', '', nx && q ? (FM.a.rig.ne > 1 ? 'Motor ' + (q.n + 1) + ' / ' + FM.a.rig.ne : 'Çalışıyor…') : TL(d)),
+        el('span', '', nx && q ? (FM.a.rig.nt > 1 ? 'Motor ' + (q.n + 1) + ' / ' + SY.sira(FM.a.rig) : 'Çalışıyor…') : TL(d)),
       );
       b.onclick = () => SY.press(i);
       B.append(b);
@@ -778,6 +795,7 @@ const FHUD = {
   sys() {
     const B = $('#f-sys');
     this.cls('f-syb', 'acik', this.sysOn);
+    this.cls('fhud', 'el', this.sysOn);
     B.hidden = !this.sysOn;
     if (!this.sysOn) return;
     B.innerHTML = '';
@@ -868,6 +886,13 @@ const FHUD = {
         this.cls('f-att', 'duz', n < 3);
         this.cls('f-att', 'ters', n > 100);
       }
+      // ekrandaki lövye, kumandanın gerçek hareketini gösterir (otopilotta da)
+      const yx = Math.round(a.sx * 24) * 2,
+        yy = Math.round(a.sy * 12);
+      if (this.l.yk !== yx + yy * 100) {
+        this.l.yk = yx + yy * 100;
+        $('#f-yk').style.transform = `translateY(${(yy * 0.7).toFixed(1)}px) rotate(${yx}deg) scale(${(1 + yy * 0.012).toFixed(3)})`;
+      }
       if (this.l.ap2 !== p) {
         this.l.ap2 = p;
         $('#f-ap2').setAttribute('transform', 'translate(0 ' + clamp(p * 1.5, -110, 110) + ')');
@@ -933,7 +958,7 @@ const FHUD = {
       }
       const e = g.kind === 'e';
       this.set('f-eg', e ? Math.round((a.chg == null ? 1 : a.chg) * 100) + '%' : Math.round((a.on ? 380 : 40) + pr * 420 + a.ab * 160) + '°');
-      this.set('f-ff', e ? fmt(g.E.kW * g.k * pr * g.ne) : fmt(a.ff * 3600));
+      this.set('f-ff', e ? fmt(g.E.kW * g.k * pr * g.nt) : fmt(a.ff * 3600));
       this.set('f-fu', e ? Math.round(24 + pr * 56) : fmt(a.fu));
     }
     const fp = a.flapT;
@@ -964,18 +989,31 @@ const FHUD = {
             : a.thr < 0.02
               ? TL('IDLE')
               : LT()
-                ? 'Gaz %' + Math.round(a.thr * 100)
+                ? '%' + Math.round(a.thr * 100)
                 : Math.round(a.thr * 100) + '%',
     );
     if (LT()) {
       const gr = a.gnd || a.P.fix;
       this.set('f-brl', gr ? 'Fren' : 'Hava freni');
       this.set('f-brs', gr ? 'tekerlekler' : 'yavaşlatır');
-      this.set('f-aps', FM.ap ? 'uçağı o uçuruyor' : 'kapalı');
+      this.set('f-aps', FM.ap ? 'uçuruyor' : 'kapalı');
     }
     if (this.l.t !== a.thr) {
       this.l.t = a.thr;
-      $('#f-thr i').style.height = a.thr * 100 + '%';
+      $('#f-thr').style.setProperty('--g', a.thr.toFixed(3));
+    }
+    this.cls('f-thr', 'ab', a.ab > 0.1);
+    this.cls('f-br', 'yok', !a.gnd && a.thr > 0.35);
+    {
+      // tekerlek ve flap yalnız kullanılırken yazar
+      const t = [];
+      if (!a.gnd && !a.P.fix && (a.gearT || a.gear > 0.02)) t.push(a.gear > 0.98 ? 'Tekerlekler açık' : a.gearT ? 'Tekerlekler iniyor' : 'Tekerlekler toplanıyor');
+      if (!a.gnd && a.flapT > 0.1) t.push('Flap ' + (a.flapT < 0.5 ? 1 : a.flapT < 0.8 ? 2 : 3));
+      if (a.revT) t.push('Ters itki');
+      if (a.gnd && a.park) t.push('Park freni çekili');
+      const s = t.join('  ·  ');
+      if (s) this.set('f-dr', s);
+      this.cls('f-dr', 'on', !!s);
     }
     this.cls('f-pk', 'red', a.park);
     this.set('f-pkv', TL(a.park ? 'SET' : 'OFF'));
@@ -1018,10 +1056,10 @@ const FHUD = {
     const D =
       FM.rings && FM.ri < FM.rings.length
         ? { n: 'Halka ' + (FM.ri + 1), x: FM.rings[FM.ri].p.x, z: FM.rings[FM.ri].p.z }
-        : { n: FM.dest.ic, x: FM.dest.x + 380, z: FM.dest.z };
+        : { n: DU.acik() ? FM.dest.city.replace('İstanbul Sab', 'Sab') : FM.dest.ic, x: FM.dest.x + 380, z: FM.dest.z };
     const dx = D.x - a.p.x,
       dz = D.z - a.p.z,
-      d = Math.hypot(dx, dz);
+      d = DU.acik() ? DU.uzak(FM.dest) : Math.hypot(dx, dz);
     this.set('f-dn', D.n + ' ' + UN.D(d));
     const r = Math.round(wrap(Math.atan2(dz, dx) - a.hdg) / RAD);
     if (this.l.ar !== r) {

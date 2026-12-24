@@ -174,9 +174,10 @@ SN.partStep = function (dt) {
     if (P.rest > 1.2) continue;
     P.t += dt;
     const p = P.g.position,
-      h = FW.h(p.x, p.z),
+      h = c.tn ? FW.ground(p.x, p.z) : FW.h(p.x, p.z),
       wt = h < 0.3,
       gy = Math.max(0, h);
+    if (c.tn && this.tnTut(p, P.v, P.r)) P.w.multiplyScalar(0.8);
     P.v.y -= 9.81 * dt;
     if (!P.rest) P.v.multiplyScalar(1 - dt * 0.12);
     const wl = P.w.length();
@@ -493,6 +494,9 @@ SN.trucks = function () {
       if (h < 1 || Math.abs(h - y) > 5) ok = false;
       y = h;
     }
+    this.a1.set(a.p.x + Math.cos(A) * r1, y + 2, a.p.z + Math.sin(A) * r1);
+    this.a2.set(a.p.x + Math.cos(A) * r0, y + 2, a.p.z + Math.sin(A) * r0);
+    if (CRP.isin(this.a1, this.a2, 1) >= 0) ok = false;
     if (!ok) continue;
     const g = new T.Group(),
       { bx, cy } = this;
@@ -603,9 +607,152 @@ SN.crash = function (why) {
   a.jt = 0;
   AU.scrape(0);
   c.vk = a.spd;
+  c.bn = a.bn || null;
+  a.bn = null;
+  c.tn = TN.L.length ? TN.ic(a.p, -8) : null;
+  if (c.tn) {
+    c.bn = null;
+    this.tunelde();
+    return;
+  }
   this.angle();
-  if (c.k === 'hava') this.airBreak();
+  if (c.bn) this.binaya();
+  else if (c.k === 'hava') this.airBreak();
   else this.impact(c.k);
+};
+// ---------- tünelde kaza: enkaz borunun içinde kıvılcım saçarak kayar
+// nokta tünel kesitinin dışına taşmışsa içeri alır, hızı duvardan sektirir
+SN.tnTut = function (p, v, r) {
+  const t = this.C.tn,
+    [u, w] = TN.yerel(t, p.x, p.z, this.tnO || (this.tnO = [0, 0]));
+  if (Math.abs(u) > TN.HL) return 0;
+  const L = TN.W - 1.6 - Math.min(r, 6);
+  let k = 0;
+  if (Math.abs(w) > L) {
+    const s = Math.sign(w),
+      d = Math.abs(w) - L,
+      nx = t.si * s,
+      nz = -t.co * s,
+      q = v.x * nx + v.z * nz;
+    p.x += nx * d;
+    p.z += nz * d;
+    if (q < 0) {
+      v.x -= q * 1.35 * nx;
+      v.z -= q * 1.35 * nz;
+      k = -q;
+    }
+  }
+  const T = t.y + TN.tavan(Math.min(Math.abs(w), L), 0) - 1.5 - Math.min(r, 6);
+  if (p.y > T) {
+    p.y = T;
+    if (v.y > 0) {
+      k = Math.max(k, v.y);
+      v.y *= -0.2;
+    }
+  }
+  return k;
+};
+SN.kivil = function (x, y, z, n, vx, vz) {
+  for (let i = PX.n(n); i > 0; i--) PX.e(x + rnd(-1, 1), y + rnd(-0.6, 0.6), z + rnd(-1, 1), vx * rnd(0.2, 0.9) + rnd(-7, 7), rnd(-1, 9), vz * rnd(0.2, 0.9) + rnd(-7, 7), 0.06, 0.02, rnd(0.5, 1.4), 2.6, 1.5, 0.55, 1, 3, 0.6, -9.8);
+};
+SN.tunelde = function () {
+  const c = this.C,
+    a = FM.a,
+    O = FM.ob,
+    t = c.tn,
+    sp = Math.max(12, a.v.length()),
+    s = clamp(c.E * 0.26, 3.4, 9),
+    pc = '#' + O.tint.paint.color.getHexString();
+  c.k = 'tunel';
+  c.yn = Math.sign(a.v.x * t.co + a.v.z * t.si) || 1;
+  c.cy = Math.sign(TN.yerel(t, a.p.x, a.p.z, tnO)[1]) || 1;
+  FM.slow = 0.34;
+  GM.shake = 3;
+  AU.boom();
+  AU.metal(1.4);
+  AU.noiseHit('lowpass', 700, 0.8, 1, 2.6, 90); // borunun yankısı
+  this.fireball(a.p.x, a.p.y, a.p.z, s, a.v.x * 0.7, a.v.z * 0.7, 1);
+  this.later(0.5, () => this.fireball(a.p.x, a.p.y, a.p.z, s * 0.6, a.v.x * 0.6, a.v.z * 0.6, 1));
+  this.kivil(a.p.x, a.p.y, a.p.z, 120, a.v.x, a.v.z);
+  this.debris(a.p.x, a.p.y, a.p.z, a.v.x * 0.7, 2, a.v.z * 0.7, 40, 11, clamp(c.E * 0.035, 0.4, 1.6), pc);
+  this.debris(a.p.x, a.p.y, a.p.z, a.v.x * 0.35, 3, a.v.z * 0.35, 20, 8, 0.8, '#b7ae9e');
+  this.tear(c.cy > 0 ? 'R' : 'L', 6);
+  this.later(0.35, () => this.C && this.tear(c.cy > 0 ? 'L' : 'R', 5));
+  this.later(0.8, () => this.C && this.tear('T', 4));
+  if (O.ek) O.ek.g.visible = false;
+  for (const g of O.gr) this.tearOne(g.m, 7, 0.4);
+  for (const g of O.pr) this.tearOne(g, 9, 0.5);
+  // hız tünel boyunca kalır
+  const q = c.yn * sp * 0.62;
+  a.v.set(q * t.co, clamp(a.v.y, -9, 5), q * t.si);
+  a.v.x += t.si * c.cy * 7;
+  a.v.z -= t.co * c.cy * 7;
+  c.w = V3(rnd(-1.4, 1.4), rnd(-0.35, 0.35), rnd(-0.4, 0.1)).multiplyScalar(c.E > 25 ? 0.4 : 1);
+  c.n = V3(0, 1, 0);
+  c.fire = 0.8;
+  c.koyu = 1;
+  c.T = 15;
+  this.film(true, c.why, 1);
+};
+SN.tunelStep = function (dt) {
+  const c = this.C,
+    a = FM.a,
+    S = FM.ob.S,
+    w = c.w,
+    wl = w.length();
+  FM.slow = c.tr < 1.1 ? 0.34 : lerp(FM.slow, 0.95, 0.05);
+  a.v.y -= 9.81 * dt;
+  a.v.multiplyScalar(1 - dt * 0.1);
+  if (wl > 1e-3) a.q.multiply(this.q2.setFromAxisAngle(this.a1.copy(w).divideScalar(wl), wl * dt)).normalize();
+  a.p.addScaledVector(a.v, dt);
+  const k = this.tnTut(a.p, a.v, S.hg * 0.6);
+  if (k > 1.5) {
+    this.kivil(a.p.x, a.p.y, a.p.z, 50, a.v.x, a.v.z);
+    AU.metal(clamp(k / 12, 0.25, 1));
+    w.multiplyScalar(-0.6);
+  }
+  FP.axes(a);
+  a.spd = a.v.length();
+  const gy = FW.ground(a.p.x, a.p.z);
+  a.agl = a.p.y - gy;
+  this.burn(a.p.x, a.p.y, a.p.z, clamp(c.E * 0.045, 0.5, 1.8), dt * 0.7, a.v);
+  if (a.p.y < gy + S.gh * 0.55) {
+    c.k = 'yer';
+    c.ti = c.tr;
+    c.dc = Math.max(15, a.spd / 3.2);
+    c.yaw = rnd(0.5, 1.1) * (Math.random() < 0.5 ? 1 : -1);
+    c.fx = a.p.x;
+    c.fz = a.p.z;
+    c.T = c.tr + 9;
+    a.v.y = 0;
+    GM.shake = 1.6;
+    AU.thud(1.3);
+    this.kivil(a.p.x, gy + 0.5, a.p.z, 90, a.v.x, a.v.z);
+    this.later(5.4, () => this.C && this.exit());
+  }
+};
+// kamera borunun içinde, uçağın arkasından izler
+SN.tnCam = function (dr, C, L, U) {
+  const c = this.C,
+    a = FM.a,
+    t = c.tn,
+    R = this.ret,
+    o = this.tnO;
+  if (!c.cf) c.cf = V3().copy(a.p);
+  c.cf.lerp(a.p, damp(c.k === 'tunel' ? 9 : 4, dr));
+  TN.yerel(t, c.cf.x, c.cf.z, o);
+  const u = c.tr,
+    D = clamp(c.E * (0.95 + sstep(0, 5, u) * 0.35) + 9, 17, 62),
+    m = Math.min(11, TN.W * 0.55),
+    v = clamp(o[1] - c.cy * lerp(9, 5, sstep(2, 9, u)), -m, m),
+    [x, z] = TN.dunya(t, o[0] - c.yn * D, v);
+  C.position.set(x, t.y + lerp(9, 5.2, sstep(0.5, 6, u)) + c.E * 0.05, z);
+  L.copy(c.cf);
+  L.y += c.k === 'tunel' ? 0 : FM.ob.S.hg * 0.25;
+  U.set(0, 1, 0);
+  R.fov = GX.VW < GX.VH ? 70 : 56;
+  R.near = 0.4;
+  return R;
 };
 // kamera yönü: görüşü açık, mümkünse güneşi arkasına alan taraf
 SN.angle = function () {
@@ -621,6 +768,8 @@ SN.angle = function () {
       g = FW.ground(x, z),
       p = this.a1.set(x, Math.max(g + 3, a.p.y + D * 0.2), z);
     let s = this.see(p, a.p) ? 6 : 0;
+    if (c.bn) s += (Math.cos(A) * c.bn.n.x + Math.sin(A) * c.bn.n.z) * 5;
+    if (CRP.isin(a.p, p, 1) >= 0) s -= 7;
     s -= Math.max(0, g - a.p.y) * 0.25;
     s += (Math.cos(A) * sd.x + Math.sin(A) * sd.z) * 1.1;
     s -= Math.abs(Math.cos(A - Math.atan2(a.v.z, a.v.x))) * 1.6;
@@ -828,6 +977,7 @@ SN.impact = function (k) {
     this.ring(a.p.x, y + 0.25, a.p.z, s * 1.2, s * 1.5, 200, '#0b0a09', 0.85, 2);
     this.tear('L', 9);
     this.tear('R', 9);
+    if (O.ek) O.ek.g.visible = false; // ek motorlar parçalarla birlikte savrulur
     this.later(0.12, () => this.C && this.tear('T', 7));
     for (const g of O.gr) this.tearOne(g.m, 11, 0.4);
     for (const g of O.pr) this.tearOne(g, 13, 0.5);
@@ -846,6 +996,186 @@ SN.impact = function (k) {
   }
   this.later(1.4, () => this.trucks());
 };
+// ---------- binaya çarpma: cephede patlama, is ve delik; uçak parçalanıp sokağa düşer
+SN.isDoku = function () {
+  if (this.isT && this.isR === GX.renderer) return this.isT;
+  this.isR = GX.renderer;
+  const r = mulberry32(19);
+  return (this.isT = GX.tex(256, 256, (g) => {
+    g.clearRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) {
+      const a = r() * TAU,
+        d = r() * 62,
+        x = 128 + Math.cos(a) * d,
+        y = 142 + Math.sin(a) * d * 0.9 - (r() < 0.5 ? r() * 70 : 0),
+        q = g.createRadialGradient(x, y, 0, x, y, 16 + r() * 34);
+      q.addColorStop(0, 'rgba(14,12,11,.34)');
+      q.addColorStop(1, 'rgba(14,12,11,0)');
+      g.fillStyle = q;
+      g.fillRect(0, 0, 256, 256);
+    }
+    // delik: kırık kenar, içeride kat döşemeleri
+    g.beginPath();
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * TAU,
+        d = 34 + r() * 20;
+      g.lineTo(128 + Math.cos(a) * d * 1.25, 142 + Math.sin(a) * d * 0.8);
+    }
+    g.closePath();
+    g.fillStyle = '#050505';
+    g.fill();
+    g.save();
+    g.clip();
+    for (let y = 100; y < 190; y += 20) {
+      g.fillStyle = '#3a3733';
+      g.fillRect(60, y, 140, 3);
+      for (let k = 0; k < 9; k++) {
+        g.fillStyle = '#6a5a4a';
+        g.fillRect(70 + r() * 110, y + 3, 1.4, 4 + r() * 9);
+      }
+    }
+    g.restore();
+  }));
+};
+SN.binaya = function () {
+  const c = this.C,
+    a = FM.a,
+    O = FM.ob,
+    T = GX.T,
+    { p, n } = c.bn,
+    pc = '#' + O.tint.paint.color.getHexString(),
+    sp = Math.max(6, a.v.length()),
+    vn = Math.max(0, -a.v.dot(n)),
+    s = clamp(c.E * 0.42, 6.5, 22) * (0.7 + clamp(vn / 90, 0, 0.6)),
+    dik = vn / sp > 0.4;
+  c.k = 'bina';
+  FM.slow = 0.3;
+  GM.shake = 3;
+  AU.boom();
+  AU.metal(1.4);
+  AU.noiseHit('highpass', 2600, 0.6, 0.9, 1.8, 900); // cam şangırtısı
+  const x = p.x + n.x * 1.5,
+    y = p.y,
+    z = p.z + n.z * 1.5;
+  this.fireball(x, y, z, s, n.x * 16, n.z * 16, 1);
+  this.later(0.5, () => this.fireball(x + n.x * 3, y + s * 0.2, z + n.z * 3, s * 0.65, n.x * 9, n.z * 9, 1));
+  this.later(1.6, () => this.fireball(x, y - s * 0.1, z, s * 0.45, n.x * 6, n.z * 6, 1));
+  this.debris(x, y, z, n.x * 14, 3, n.z * 14, 44, 13, clamp(c.E * 0.05, 0.6, 2.4), '#bdb7aa');
+  this.debris(x, y, z, n.x * 9, 4, n.z * 9, 26, 15, clamp(c.E * 0.04, 0.45, 2), pc);
+  for (let i = PX.n(90); i > 0; i--) {
+    // cam kırıkları
+    const v = rnd(4, 22);
+    PX.e(x + rnd(-1, 1) * s * 0.7, y + rnd(-0.7, 0.7) * s, z + rnd(-1, 1) * s * 0.7, n.x * v + rnd(-6, 6), rnd(-2, 7), n.z * v + rnd(-6, 6), rnd(0.08, 0.26), 0.08, rnd(2, 4.5), 0.72, 0.86, 0.94, 0.9, 4, 0.1, -9.8);
+  }
+  for (let i = PX.n(16); i > 0; i--) PX.e(x + rnd(-1, 1) * s * 0.5, y + rnd(-0.5, 0.5) * s, z + rnd(-1, 1) * s * 0.5, n.x * rnd(3, 12), rnd(-1, 3), n.z * rnd(3, 12), s * 0.4, s * rnd(1.2, 2), rnd(3, 6), 0.62, 0.6, 0.56, 0.6, 2, 1.2, 0.2);
+  // cephede is ve delik
+  if (Math.abs(n.y) < 0.6) {
+    const m = (c.iz = new T.Mesh(new T.PlaneGeometry(s * 3.2, s * 3.2), new T.MeshBasicMaterial({ map: this.isDoku(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60, side: T.DoubleSide })));
+    // köşeye denk geldiyse iz duvarın olduğu yana kayar
+    const var2 = (k) => {
+        const q = V3(p.x - n.z * k * s * 1.4, p.y, p.z + n.x * k * s * 1.4);
+        return CRP.isin(q.clone().addScaledVector(n, 1.5), q.clone().addScaledVector(n, -1.5), 1) >= 0;
+      },
+      sg = var2(1),
+      sl = var2(-1),
+      ky = sg === sl ? 0 : (sg ? 1 : -1) * s * 1.35;
+    if (!sg && !sl) m.scale.setScalar(0.45);
+    m.position.set(p.x + n.x * 0.35 - n.z * ky, p.y, p.z + n.z * 0.35 + n.x * ky);
+    m.lookAt(m.position.x + n.x, m.position.y, m.position.z + n.z);
+    m.renderOrder = 3;
+    this.g.add(m);
+  }
+  c.yu = 1;
+  c.ys = s;
+  // çarpan yan kopar; tam cepheden vurursa hepsi
+  const R = p.clone().sub(a.p).dot(a.R);
+  if (dik) {
+    this.tear('L', 9);
+    this.tear('R', 9);
+    this.later(0.1, () => this.C && this.tear('T', 7));
+  } else {
+    this.tear(R > 0 ? 'R' : 'L', 8);
+    this.later(0.5, () => this.C && this.tear('T', 6));
+  }
+  if (O.ek) O.ek.g.visible = false;
+  for (const g of O.gr) this.tearOne(g.m, 10, 0.4);
+  for (const g of O.pr) this.tearOne(g, 12, 0.5);
+  a.v.addScaledVector(n, vn * 1.12).multiplyScalar(dik ? 0.22 : 0.62);
+  a.v.addScaledVector(n, 3 + c.E * 0.05);
+  for (const P of c.P) {
+    const q = P.v.dot(n);
+    if (q < 0) P.v.addScaledVector(n, -q * 1.15).multiplyScalar(0.6);
+    P.v.addScaledVector(n, rnd(2, 7));
+  }
+  c.w = V3(rnd(-1.6, 1.6), rnd(-1.2, 1.2), rnd(-1.4, 0.6)).multiplyScalar(c.E > 25 ? 0.45 : 1);
+  c.fire = 1;
+  c.koyu = 1;
+  c.T = 15;
+  if (O.S.canopy) this.eject(1);
+  else
+    this.later(0.3, () => {
+      this.jumpers(c.E > 25 ? 5 : a.P.pax > 2 ? 2 : 1);
+      for (const J of c.J) J.g.position.set(p.x + n.x * (c.E * 0.5 + 16 + J.i * 6) - n.z * rnd(-14, 14), Math.max(p.y, FW.ground(p.x, p.z) + 30) + J.i * 5, p.z + n.z * (c.E * 0.5 + 16 + J.i * 6) + n.x * rnd(-14, 14));
+    });
+  this.film(true, c.why, 1);
+  this.later(2.8, () => this.cap(c.E > 25 ? 'Mürettebat ve yolcular zamanında ayrıldı, kat boştu' : 'Pilot zamanında atladı, kat boştu'));
+};
+// cephedeki yangın
+SN.binaYan = function (dt) {
+  const c = this.C,
+    { p, n } = c.bn;
+  c.yu = Math.max(0, c.yu - dt * 0.022);
+  this.burn(p.x + n.x * 1.2, p.y - c.ys * 0.1, p.z + n.z * 1.2, c.ys * 0.17 * (0.4 + c.yu * 0.6), dt * 0.8);
+};
+SN.binaStep = function (dt) {
+  const c = this.C,
+    a = FM.a,
+    S = FM.ob.S,
+    w = c.w,
+    wl = w.length();
+  FM.slow = c.tr < 1.1 ? 0.3 : lerp(FM.slow, 0.9, 0.05);
+  a.v.y -= 9.81 * dt;
+  a.v.multiplyScalar(1 - dt * 0.14);
+  if (wl > 1e-3) a.q.multiply(this.q2.setFromAxisAngle(this.a1.copy(w).divideScalar(wl), wl * dt)).normalize();
+  const o = this.a4.copy(a.p);
+  a.p.addScaledVector(a.v, dt);
+  // karşı cepheye ya da çatıya değerse seker
+  if (CRP.isin(o, this.a5.copy(a.p).addScaledVector(a.v, 0.02)) >= 0) {
+    const n = CRP.n,
+      q = a.v.dot(n);
+    a.p.copy(o);
+    if (q < 0) a.v.addScaledVector(n, -q * 1.3);
+    a.v.multiplyScalar(0.7);
+    if (-q > 4) AU.metal(0.6);
+    w.multiplyScalar(0.7);
+    c.sk = (c.sk || 0) + 1;
+  }
+  FP.axes(a);
+  a.spd = a.v.length();
+  const gy = FW.ground(a.p.x, a.p.z);
+  a.agl = a.p.y - gy;
+  this.burn(a.p.x, a.p.y, a.p.z, clamp(c.E * 0.05, 0.6, 2.4), dt * 0.8, a.v);
+  if (a.p.y < gy + S.gh * 0.5 || c.sk > 40) {
+    const s = clamp(c.E * 0.3, 4, 14);
+    CRP.cek(a);
+    c.k = 'yer';
+    c.ti = c.tr;
+    c.n = V3(0, 1, 0);
+    c.dc = 9;
+    c.yaw = rnd(-1, 1);
+    c.fx = a.p.x;
+    c.fz = a.p.z;
+    c.T = c.tr + 7.5;
+    a.v.y = 0;
+    GM.shake = 2;
+    AU.boom();
+    this.dust(a.p.x, gy, a.p.z, s * 0.6, 18, 0.5, 0.48, 0.45);
+    this.fireball(a.p.x, gy + 1, a.p.z, s, a.v.x, a.v.z);
+    this.debris(a.p.x, gy + 1, a.p.z, a.v.x, 5, a.v.z, 24, 10, clamp(c.E * 0.035, 0.4, 1.8), '#' + FM.ob.tint.paint.color.getHexString());
+    this.ring(a.p.x, gy + 0.35, a.p.z, s, s * 1.3, 200, '#0b0a09', 0.8, 2);
+    this.later(1.4, () => this.trucks());
+  }
+};
 SN.landStep = function (dt) {
   const c = this.C,
     a = FM.a,
@@ -859,6 +1189,10 @@ SN.landStep = function (dt) {
       const q = Math.max(0, sp - c.dc * dt) / sp;
       a.v.multiplyScalar(q);
       a.p.addScaledVector(a.v, dt);
+      if (c.tn && this.tnTut(a.p, a.v, S.hg * 0.6) > 1.5) {
+        this.kivil(a.p.x, a.p.y, a.p.z, 36, a.v.x, a.v.z);
+        AU.metal(0.5);
+      }
       a.q.premultiply(this.q.setFromAxisAngle(this.a1.set(0, 1, 0), c.yaw * dt * Math.min(1, sp / 12)));
       if (sp > 3) {
         if (Math.random() < dt * 30 * PX.k) this.dust(a.p.x, a.p.y - S.gh * 0.4, a.p.z, c.E * 0.06 + 0.7, 1);
@@ -922,6 +1256,8 @@ SN.crStep = function (dt) {
   c.t += dt;
   c.tr += dt / (FM.slow || 1);
   if (c.k === 'hava') this.airStep(dt);
+  else if (c.k === 'bina') this.binaStep(dt);
+  else if (c.k === 'tunel') this.tunelStep(dt);
   else this.landStep(dt);
   this.partStep(dt);
   this.jumpStep(dt);
@@ -968,6 +1304,7 @@ SN.crCam = function (dt, C, L, U) {
     R = this.ret,
     dr = dt / (FM.slow || 1),
     S = FM.ob.S;
+  if (c.tn) return this.tnCam(dr, C, L, U);
   c.ca += dr * (c.end ? 0.05 : 0.09);
   // araya giren çekim: paraşütteki pilot
   const J = c.J[0];
@@ -989,7 +1326,8 @@ SN.crCam = function (dt, C, L, U) {
     R.near = 0.3;
     return R;
   }
-  const air = c.k === 'hava',
+  if (c.bn && c.yu > 0 && !c.end) this.binaYan(dt);
+  const air = c.k === 'hava' || c.k === 'bina',
     u = air ? c.tr : c.tr - c.ti,
     D = air ? c.E * (1.15 + sstep(1.2, 4, u) * 0.9) + 7 : c.E * (1.15 + sstep(0, 7, u) * 0.6) + 15,
     e = air ? 0.12 : 0.13 + sstep(0, 7, u) * 0.16;
@@ -1005,6 +1343,11 @@ SN.crCam = function (dt, C, L, U) {
     const o = sstep(0.3, 2, c.pt) * c.pr[0].userData.r;
     L.y += o * 0.75;
     C.position.addScaledVector(this.a1.copy(C.position).sub(c.cf).normalize(), o * 1.4);
+  }
+  // araya bina girerse kamera önüne gelir
+  if (CRP.L.length) {
+    const q = CRP.isin(this.a1.copy(c.cf).setY(Math.max(c.cf.y, FW.ground(c.cf.x, c.cf.z) + 2.5)), C.position);
+    if (q >= 0) C.position.lerp(this.a1, 1 - Math.max(0.12, q * 0.94));
   }
   U.set(0, 1, 0);
   R.fov = 52;
@@ -1039,6 +1382,11 @@ SN.crClean = function () {
       this.g.remove(o.g);
     }
   for (const m of c.pr || []) this.g.remove(m);
+  if (c.iz) {
+    this.g.remove(c.iz);
+    c.iz.geometry.dispose();
+    c.iz.material.dispose();
+  }
   for (const g of c.own || []) g.dispose();
   this.fk = 0;
 };

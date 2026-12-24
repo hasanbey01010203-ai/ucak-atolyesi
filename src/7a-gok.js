@@ -335,6 +335,7 @@ FW.build = async function (key) {
         await new Promise((r) => setTimeout(r, 12));
       };
     this.plan(...HR.pair());
+    CRP.temiz();
     const g = new T.Group();
     this.g = g;
     this.lit = [];
@@ -347,10 +348,12 @@ FW.build = async function (key) {
     APT.forEach((a) => this.airport(a, G));
     await ara(0.6);
     this.town();
-    this.simgeCiz();
+    await this.simgeCiz(ara);
+    TN.kur();
     await ara(0.8);
     this.clouds();
     this.life();
+    CRP.kur();
     await ara(1);
   }
   this.set(key || 'gun');
@@ -386,7 +389,8 @@ FW.sil = function () {
   DG.ok = 0;
   for (const k of ['rt', 'tg']) if (DG[k]) DG[k].dispose();
   DG.rt = DG.tg = null;
-  this.g = this.tr = this.lf = this.near = this.far = this.gkM = null;
+  KT.sil();
+  this.g = this.tr = this.lf = this.near = this.far = null;
   this.lit = [];
   FM.map = null;
   FM.rings = FM.ringG = null;
@@ -425,7 +429,8 @@ FW.set = function (k) {
   for (const l of this.lit) l.visible = !!(t.night || l.userData.day);
   DG.boya();
   this.winM.emissiveIntensity = t.night ? 1.1 : k === 'aksam' ? 0.35 : 0;
-  if (this.gkM) this.gkM.emissiveIntensity = t.night ? 0.95 : k === 'aksam' ? 0.3 : 0;
+  KT.boya();
+  TN.boya();
   if (this.adM) this.adM.color.setScalar(t.night ? 1.25 : 0.82);
 };
 // ---------- arazi: uçağı izleyen ince ağ + sabit uzak ağ
@@ -560,6 +565,9 @@ FW.terrain = function () {
     true,
     true,
   );
+  // gürültü dokusunda yüksek süzme farkı seçilmez ama telefonda pahalıdır
+  dt.anisotropy = 2;
+  ft.anisotropy = 4;
   this.dtT = dt;
   const rm = lo ? null : this.yolDoku(),
     zt = lo ? null : DG.zemin(),
@@ -573,7 +581,7 @@ FW.terrain = function () {
     };
   const tw = TOWNS.map(([x, z, R]) => new T.Vector3(x, z, R)),
     RG = this.roadGL,
-    mk = (far) => {
+    mk = (far, tn) => {
       const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
         U = (m.userData.u = Object.assign(
           {
@@ -586,37 +594,42 @@ FW.terrain = function () {
             rr: { value: new T.Vector4(...this.rr) },
           },
           BT_,
+          tn ? TN.glU() : null,
         ));
-      m.customProgramCacheKey = () => 'fw3' + far + lo;
+      m.customProgramCacheKey = () => 'fw5' + far + lo + (tn ? TN.L.length : 0);
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, U, FW.U);
         s.vertexShader = s.vertexShader
           .replace('#include <common>', '#include <common>\nattribute float fk; varying float vfk; varying vec3 vwp; uniform vec3 cen;')
           .replace(
             '#include <begin_vertex>',
-            `#include <begin_vertex>\n vfk=fk; vwp=position; ${far ? 'vec2 q=abs(position.xz-cen.xy); if(max(q.x,q.y)<cen.z) transformed.y-=110.0;' : ''}`,
+            `#include <begin_vertex>\n vfk=fk; vwp=position; ${far ? 'vec2 q=abs(position.xz-cen.xy); if(max(q.x,q.y)<cen.z) transformed.y-=460.0;' : ''}`,
           );
         s.fragmentShader = s.fragmentShader
           .replace(
             '#include <common>',
             '#include <common>\nvarying float vfk; varying vec3 vwp; uniform sampler2D ft,dt,zt; uniform vec3 fA,fB,bt;\n' +
               (lo ? '' : RG.head()) +
+              (tn ? TN.glBas() : '') +
               FW.aer +
               ' float D_(vec2 p){ return texture2D(dt,p).g; }',
           )
+          // deniz altında kalan dip hiç hesaplanmaz, üstünü deniz örter
+          .replace('#include <clipping_planes_fragment>', (tn ? TN.gl() : '') + 'if(vwp.y<-6.0){ gl_FragColor=vec4(aF,1.0); return; }\n#include <clipping_planes_fragment>')
           .replace(
             '#include <color_fragment>',
             `#include <color_fragment>
       vec2 P=vwp.xz; float e_=distance(vwp,cameraPosition), n1=smoothstep(2600.0,500.0,e_), n0=smoothstep(420.0,60.0,e_); vec2 so=normalize(aD.xz+vec2(0.001))*vec2(1.0);
-      float w1=D_(P/1700.0), w2=D_(P/420.0+0.3), w3=D_(P/118.0), w4=D_(P/23.0); float fo=clamp(-vfk,0.0,1.0), fi=clamp(vfk,0.0,1.0);
-      vec3 f_=texture2D(ft,(P+(w2-0.5)*22.0)/2300.0).rgb; f_=mix(vec3(dot(f_,vec3(0.33))),f_,0.8); f_*=mix(fA,fB,smoothstep(0.2,0.8,dot(P,bt.xy)-bt.z)); diffuseColor.rgb=mix(diffuseColor.rgb,f_*0.62,fi*0.88);
+      // okunan her doku telefonda süre yer: yalnız o uzaklıkta gerçekten görünen ayrıntı okunur
+      float w1=D_(P/1700.0), w2=D_(P/420.0+0.3), w3=0.5, w4=0.5, nk=smoothstep(7000.0,4500.0,e_); if(nk>0.0) w3=mix(0.5,D_(P/118.0),nk); if(n0>0.0) w4=D_(P/23.0); float fo=clamp(-vfk,0.0,1.0), fi=clamp(vfk,0.0,1.0);
+      if(fi>0.004){ vec3 f_=texture2D(ft,(P+(w2-0.5)*22.0)/2300.0).rgb; f_=mix(vec3(dot(f_,vec3(0.33))),f_,0.8); f_*=mix(fA,fB,smoothstep(0.2,0.8,dot(P,bt.xy)-bt.z)); diffuseColor.rgb=mix(diffuseColor.rgb,f_*0.62,fi*0.88); }
       // orman örtüsü: taç taç kabarık, güneş tarafı açık
-      float t0=D_(P/64.0)+D_(P/29.0+0.4), t1=D_((P+so*5.0)/64.0)+D_((P+so*3.0)/29.0+0.4); diffuseColor.rgb*=mix(1.0,clamp(0.55+(t0-t1)*3.4+t0*0.42,0.22,1.7),fo*(0.35+0.65*n1));
-      float rl=(w3-D_((P+so*7.0)/118.0))*1.7*n1+(w4-D_((P+so*1.6)/23.0))*1.3*n0; diffuseColor.rgb*=(0.52+w1*0.42+w2*0.3+w3*0.24)*(1.0+rl)*(1.0+(D_(P/3.1)-0.5)*0.7*n0);
+      if(fo>0.004){ float t0=1.0,t1=1.0; if(nk>0.0){ t0=mix(1.0,D_(P/64.0)+D_(P/29.0+0.4),nk); t1=mix(1.0,D_((P+so*5.0)/64.0)+D_((P+so*3.0)/29.0+0.4),nk); } diffuseColor.rgb*=mix(1.0,clamp(0.55+(t0-t1)*3.4+t0*0.42,0.22,1.7),fo*(0.35+0.65*n1)); }
+      float rl=0.0; if(n1>0.0) rl=(w3-D_((P+so*7.0)/118.0))*1.7*n1; if(n0>0.0){ rl+=(w4-D_((P+so*1.6)/23.0))*1.3*n0; diffuseColor.rgb*=1.0+(D_(P/3.1)-0.5)*0.7*n0; } diffuseColor.rgb*=(0.52+w1*0.42+w2*0.3+w3*0.24)*(1.0+rl);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.02,0.78),smoothstep(0.42,0.62,w1)*0.6);
       ${lo || far ? '' : 'if(e_<260.0){ float zz=texture2D(zt,P/2.6).g*0.66+texture2D(zt,P.yx/11.7+0.37).g*0.34, zy=smoothstep(260.0,30.0,e_); diffuseColor.rgb*=mix(1.0,0.12+zz*1.75,zy*0.9); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.28,1.02,0.74),smoothstep(0.50,0.30,zz)*zy*0.55)*(1.0-0.2*smoothstep(60.0,15.0,e_)); }'}
       ${lo ? '' : RG.body()}
-      float cs=smoothstep(0.5,0.6,D_(P/9000.0+aT*0.0004)*0.7+D_(P/2700.0+aT*0.0009)*0.3); diffuseColor.rgb*=1.0-0.42*cs*aC;`,
+      if(aC>0.0){ float cs=smoothstep(0.5,0.6,D_(P/9000.0+aT*0.0004)*0.7+D_(P/2700.0+aT*0.0009)*0.3); diffuseColor.rgb*=1.0-0.42*cs*aC; }`,
           )
           .replace('#include <opaque_fragment>', 'outgoingLight=aer(outgoingLight,vwp,cameraPosition);\n#include <opaque_fragment>')
           .replace('#include <output_fragment>', 'outgoingLight=aer(outgoingLight,vwp,cameraPosition);\n#include <output_fragment>')
@@ -624,23 +637,11 @@ FW.terrain = function () {
       };
       return m;
     };
-  const grid = (n, st, mat, dyn) => {
+  // ağ kare kare bölünür: ekranda olmayan parça çizilmez. Önce yakın arazi, sonra uzak: arkada kalan boyanmaz.
+  const grid = (n, st, mat, dyn, kk) => {
     const G = new T.BufferGeometry(),
       N = n + 1,
-      P = new Float32Array(N * N * 3),
-      I = new Uint32Array(n * n * 6);
-    let k = 0;
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
-        const o = j * N + i;
-        I[k++] = o;
-        I[k++] = o + N;
-        I[k++] = o + 1;
-        I[k++] = o + 1;
-        I[k++] = o + N;
-        I[k++] = o + N + 1;
-      }
-    G.setIndex(new T.BufferAttribute(I, 1));
+      P = new Float32Array(N * N * 3);
     for (const [nm, s, a] of [
       ['position', 3, P],
       ['normal', 3, new Float32Array(N * N * 3)],
@@ -648,19 +649,47 @@ FW.terrain = function () {
       ['fk', 1, new Float32Array(N * N)],
     ])
       G.setAttribute(nm, new T.BufferAttribute(a, s));
-    const M = new T.Mesh(G, mat);
-    M.frustumCulled = false;
-    M.receiveShadow = true;
-    this.g.add(M);
-    return { M, n, N, st, cx: 0, cz: 0, dyn };
+    const L = [];
+    for (let v = 0; v < kk; v++)
+      for (let u = 0; u < kk; u++) {
+        const i0 = Math.round((u * n) / kk),
+          i1 = Math.round(((u + 1) * n) / kk),
+          j0 = Math.round((v * n) / kk),
+          j1 = Math.round(((v + 1) * n) / kk),
+          I = new Uint32Array((i1 - i0) * (j1 - j0) * 6),
+          g = new T.BufferGeometry();
+        let k = 0;
+        for (let j = j0; j < j1; j++)
+          for (let i = i0; i < i1; i++) {
+            const o = j * N + i;
+            I[k++] = o;
+            I[k++] = o + N;
+            I[k++] = o + 1;
+            I[k++] = o + 1;
+            I[k++] = o + N;
+            I[k++] = o + N + 1;
+          }
+        for (const a in G.attributes) g.setAttribute(a, G.attributes[a]);
+        g.setIndex(new T.BufferAttribute(I, 1));
+        g.boundingSphere = new T.Sphere();
+        const m = new T.Mesh(g, mat);
+        m.name = dyn ? 'arazi' : 'arazi uzak';
+        m.receiveShadow = true;
+        m.renderOrder = dyn ? 95 : 96;
+        m.kr = [i0, i1, j0, j1];
+        this.g.add(m);
+        L.push(m);
+      }
+    return { M: { geometry: G, material: mat }, L, n, N, st, cx: 0, cz: 0, dyn };
   };
-  this.far = grid(lo ? 150 : 210, lo ? 360 : 260, mk(true));
+  this.far = grid(lo ? 150 : 210, lo ? 360 : 260, mk(true), false, lo ? 4 : 6);
   this.far.cx = Math.round(APT[1].x * 0.37);
   this.far.cz = Math.round(APT[1].z * 0.6);
   this.fill(this.far, 0, this.far.N);
   this.swap(this.far);
-  this.near = grid(lo ? 90 : 150, lo ? 74 : 48, mk(false), true);
+  this.near = grid(lo ? 90 : 150, lo ? 74 : 48, mk(false), true, 3);
   this.near.job = null;
+  this.near.mT = TN.L.length ? mk(false, 1) : null;
   this.follow(0, 0, true);
 };
 FW.fill = function (g, a, b) {
@@ -682,6 +711,7 @@ FW.fill = function (g, a, b) {
   void at;
   for (let j = a === 0 ? 0 : a + 2; j < Math.min(Q, b + 2); j++)
     for (let i = 0; i < Q; i++) H[j * Q + i] = this.h(x0 + (i - 1) * st, z0 + (j - 1) * st);
+  const kl = KT.L.length;
   for (let j = a; j < Math.min(b, N); j++)
     for (let i = 0; i < N; i++) {
       const o = j * N + i,
@@ -698,6 +728,8 @@ FW.fill = function (g, a, b) {
       W.n[o * 3 + 1] = 2 * st * l;
       W.n[o * 3 + 2] = nz_ * l;
       this.color(W.p[o * 3], W.p[o * 3 + 2], y, Math.hypot(nx, nz_) / (2 * st), W.c, W.f, o);
+      // şehir döşemesinin altında kalan toprak alçalır
+      if (kl) W.p[o * 3 + 1] -= KT.oyuk(W.p[o * 3], W.p[o * 3 + 2], y, st, g.dyn);
     }
 };
 FW.swap = function (g) {
@@ -707,6 +739,26 @@ FW.swap = function (g) {
   a.color.array.set(g.buf.c);
   a.fk.array.set(g.buf.f);
   for (const k in a) a[k].needsUpdate = true;
+  const P = a.position.array;
+  for (const m of g.L) {
+    const [i0, i1, j0, j1] = m.kr;
+    let lo = 1e9,
+      hi = -1e9;
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const y = P[(j * g.N + i) * 3 + 1];
+        if (y < lo) lo = y;
+        if (y > hi) hi = y;
+      }
+    if (!g.dyn) lo -= 460;
+    const p = (j0 * g.N + i0) * 3,
+      q = (j1 * g.N + i1) * 3,
+      tn = g.mT && TN.deger(P[p], P[q], P[p + 2], P[q + 2]),
+      S = m.geometry.boundingSphere;
+    S.center.set((P[p] + P[q]) / 2, (lo + hi) / 2, (P[p + 2] + P[q + 2]) / 2);
+    S.radius = Math.hypot(P[q] - P[p], hi - lo, P[q + 2] - P[p + 2]) / 2 + 1;
+    if (g.mT) m.material = tn ? g.mT : g.M.material;
+  }
   if (!g.dyn) g.buf = null;
 };
 FW.follow = function (x, z, now) {
@@ -731,6 +783,25 @@ FW.follow = function (x, z, now) {
     this.far.M.material.userData.u.cen.value.set(g.cx, g.cz, (g.n * g.st) / 2 - this.far.st * 1.02);
     this.trees(g.cx, g.cz);
   }
+};
+// uzak ağ: uçak ortasından iyice uzaklaşınca parça parça yeniden kurulur
+FW.uzak = function (x, z, now) {
+  const g = this.far;
+  if (g.job == null) {
+    if (Math.max(Math.abs(x - g.cx), Math.abs(z - g.cz)) < 13000) return;
+    const S = g.st * 4;
+    g.cx = Math.round(x / S) * S;
+    g.cz = Math.round(z / S) * S;
+    g.job = 0;
+  }
+  if (!now && this.near.job != null) return;
+  do {
+    this.fill(g, g.job, g.job + 5);
+    g.job += 5;
+  } while (now && g.job < g.N);
+  if (g.job < g.N) return;
+  this.swap(g);
+  g.job = null;
 };
 // ağaç türü: yörenin payına göre, kümeler halinde; yükseklerde çam
 FW.agac = function (K, x, z, y, u) {
@@ -970,6 +1041,7 @@ FW.sea = function () {
   });
   const m = new T.Mesh(G, this.seaM);
   m.frustumCulled = false;
+  m.renderOrder = 97;
   this.g.add(m);
   for (const f of R.gol) {
     const l = new T.Mesh(
@@ -1164,8 +1236,10 @@ FW.airport = function (A, ort) {
       o.rotation.y = ry;
       o.scale.setScalar(s || 1);
       H.add(o);
+      if (/term|hangar|tower/.test(n)) kt.push(o);
       return o;
     },
+    kt = [],
     N = Math.PI / 2,
     nT = [3, 3, 5, 8, 11][A.sz || 2];
   for (let k = 0; k < nT; k++) put('ap_term', 260 + k * 24, 352, N);
@@ -1177,6 +1251,12 @@ FW.airport = function (A, ort) {
   put('ap_truck', 222, 322, 2.2);
   put('ap_truck', 96, 318, 0.4);
   if (A.sz > 1) put('ap_truck', 640, 300, 1.2);
+  // çarpma kutuları
+  for (const o of kt) {
+    o.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(o);
+    CRP.kutu(A.x + (b.min.x + b.max.x) / 2, A.y, A.z + (b.min.z + b.max.z) / 2, b.max.x - b.min.x, b.max.y, b.max.z - b.min.z);
+  }
   const M1 = FM.merge(H);
   M1.traverse((m) => {
     if (m.isMesh) m.receiveShadow = true;
@@ -1287,11 +1367,44 @@ FW.town = function () {
         [new T.BoxGeometry(11.5, 0.9, 9.3).translate(0, 6.9, 0), '#d9cdb4'],
         [new T.BoxGeometry(4.4, 2.6, 4).translate(2.4, 8.4, 1.4), '#f2ece0'],
       );
+    // pencere, kapı, kepenk, saçak, baca
+    const cam = (x, y, z, w, h, a, c) => P.push([new T.PlaneGeometry(w, h).rotateY(a).translate(x, y, z), c]),
+      oy = (x, y, z, w, h, d, c) => P.push([new T.BoxGeometry(w, h, d).translate(x, y, z), c]);
+    for (const [z, a] of [
+      [4.43, 0],
+      [-4.43, Math.PI],
+    ])
+      for (const x of [-3.7, 0, 3.7])
+        for (const y of [2.9, 5.35]) {
+          if (y < 3 && !x && !a) continue;
+          cam(x, y, z, 1.75, 1.6, a, '#fbfaf6');
+          cam(x, y, z * 1.004, 1.35, 1.25, a, '#33434f');
+        }
+    for (const [x, a] of [
+      [5.53, Math.PI / 2],
+      [-5.53, -Math.PI / 2],
+    ])
+      for (const z of [-2.2, 2.2])
+        for (const y of [2.9, 5.35]) {
+          cam(x, y, z, 1.65, 1.6, a, '#fbfaf6');
+          cam(x * 1.003, y, z, 1.25, 1.25, a, '#33434f');
+        }
+    cam(0, 2.55, 4.44, 1.5, 2.3, 0, '#5b3b26');
+    oy(0, 3.95, 5, 2.6, 0.18, 1.3, A.ca || '#b9ab92');
+    oy(0, 1.35, 5.1, 2.6, 0.5, 1.5, '#a39c90');
+    oy(0, 0.9, 0, 11.3, 1.4, 9.1, '#9b9284');
+    if (A.ca) {
+      oy(0, 6.55, 0, 12.3, 0.22, 10, '#e9e3d6');
+      oy(2.9, 9, 1.2, 0.95, 2.6, 0.95, '#a98d76');
+      oy(2.9, 10.4, 1.2, 1.2, 0.25, 1.2, '#7c6b5e');
+    }
     TR.inst(TR.merge(P), em, this.eH[i], false);
   });
   const bg = new T.BoxGeometry(17, 26, 14).translate(0, 13, 0);
   for (let i = 8; i < 16; i++) bg.attributes.uv.setXY(i, 0.03, 0.01);
   TR.inst(bg, this.winM, this.eB, false);
+  for (const o of this.eB) CRP.kutu(o.x, o.y, o.z, 17 * o.sx, 26 * o.sy, 14 * o.sx, o.ry);
+  for (const L of this.eH) for (const o of L) CRP.kutu(o.x, o.y - 2, o.z, 11 * o.s, 11 * o.s, 8.8 * o.s, o.ry);
   GX.world = w;
   const H = this.eH[0].concat(this.eH[1]);
   if (!H.length) return;
@@ -1416,6 +1529,7 @@ FW.inCloud = function (p) {
 };
 FW.frame = function (p, wind) {
   this.follow(p.x, p.z);
+  this.uzak(p.x, p.z);
   this.U.aT.value = GX.time;
   if (--this.cn <= 0 || (this.cp && Math.hypot(this.cp.x - p.x, this.cp.z - p.z) > 300)) {
     this.cn = 12;
@@ -1441,4 +1555,5 @@ FW.frame = function (p, wind) {
     A.sock.rotation.y = -Math.atan2(wind.z, wind.x);
   }
   this.lifeStep(p, wind);
+  KT.kare();
 };

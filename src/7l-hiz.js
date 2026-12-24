@@ -144,7 +144,9 @@ HZ.hazirla = function () {
   c.layers.enable(2);
   GX.scene.fog = null;
   try {
+    const q = KP.on(O);
     r.compileAsync(O.inn, c, GX.scene).catch(() => 0);
+    q && O.inn.remove(q);
   } catch (e) {
     /* hazırlanamazsa ilk karede derlenir */
   }
@@ -181,7 +183,7 @@ HZ.vekil = function () {
   for (const K of FM.pks) {
     const S = GX.D2.spec[K.id];
     K.q.children[0].traverse((m) => {
-      if (!m.isMesh || !m.geometry.index || m.material.transparent) return;
+      if (!m.isMesh || m.isInstancedMesh || !m.geometry.index || m.material.transparent) return;
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
       if (m.geometry.boundingSphere.radius < S.len * 0.3) return;
       L.push(m);

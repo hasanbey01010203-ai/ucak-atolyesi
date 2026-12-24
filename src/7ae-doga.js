@@ -601,6 +601,20 @@ DG.adim = function (bt) {
     let s = 0;
     for (let j = w.j; j <= j1; j += 3) for (let i = i0; i <= i1; i += 3) if ((i * S - cx) ** 2 + (j * S - cz) ** 2 < R * R) s += Math.min(1, pf((i + 0.5) * S, (j + 0.5) * S));
     w.k = Math.min(1.5, (max * 0.95) / Math.max(1, s * 9));
+    // şehrin ağaçları önce dizilir
+    for (const c of KT.L)
+      for (const t of c.ag || []) {
+        if (w.n >= max * 0.6 || (t[0] - cx) ** 2 + (t[2] - cz) ** 2 > R * R) continue;
+        const o = w.n++ * 4;
+        A[o] = t[0];
+        A[o + 1] = t[1];
+        A[o + 2] = t[2];
+        A[o + 3] = t[3];
+        B[o] = t[4];
+        B[o + 1] = t[5];
+        B[o + 2] = t[6] * TAU;
+        B[o + 3] = t[5] < 0.5 ? -1 : 1;
+      }
   }
   for (let e = 0; e < bt && w.j <= j1 && w.n < max; e++, w.j++) {
     const j = w.j;
@@ -814,7 +828,7 @@ HK.on('frame', () => {
   const c = GX.cam.position;
   if (DG.is) DG.adim(5);
   if (DG.ne.length && (!DG.yk || Math.hypot(DG.yk.x - c.x, DG.yk.z - c.z) > 12)) DG.yakin(c);
-  if (DG.cm) DG.cm.visible = c.y - DG.yer(c.x, c.z) < 34;
+  if (DG.cm) DG.cm.visible = !TN.agiz(c) && c.y - DG.yer(c.x, c.z) < 34;
   DG.rz.value.x = 1 + (FW.wx === 'firtina' ? 1.6 : FW.wx === 'ruzgar' ? 0.8 : 0);
 });
 

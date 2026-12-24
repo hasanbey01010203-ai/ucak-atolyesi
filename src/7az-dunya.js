@@ -34,6 +34,8 @@ FW.kiyiDoku = function () {
       let d = this.shore(x, z);
       for (const g of this.R.gol) d = Math.min(d, -golIc(g, x, z));
       d = -d;
+      // doku bitince kenarındaki değer sürer: köpük çizgisi uzamasın
+      if (!i || !j || i === N - 1 || j === N - 1) continue;
       D[o] = Math.round(clamp(d, -127, 127) + 128);
       D[o + 1] = Math.round(clamp(d / 16, -127, 127) + 128);
     }
@@ -46,7 +48,7 @@ FW.kiyiDoku = function () {
 FW.roadGL = {
   head: () => 'uniform sampler2D rm; uniform vec4 rr; uniform vec3 tw[' + TOWNS.length + '];\n',
   body: () => `
-      { vec4 q_=texture2D(rm,(P-rr.xy)/rr.zw)*255.0; float a1=abs(q_.x-128.0)+step(72.0,q_.z)*999.0, a2=abs(q_.y-128.0)+step(72.0,q_.w)*999.0, px=max(fwidth(P.x)+fwidth(P.y),0.4), wd=7.0, fade=1.0-smoothstep(5000.0,9000.0,e_);
+      if(e_<9000.0){ vec4 q_=texture2D(rm,(P-rr.xy)/rr.zw)*255.0; float a1=abs(q_.x-128.0)+step(72.0,q_.z)*999.0, a2=abs(q_.y-128.0)+step(72.0,q_.w)*999.0, px=max(fwidth(P.x)+fwidth(P.y),0.4), wd=7.0, fade=1.0-smoothstep(5000.0,9000.0,e_);
       float st_=0.0; for(int i=0;i<${TOWNS.length};i++){ vec2 v_=P-tw[i].xy; st_=max(st_,1.0-smoothstep(tw[i].z*0.8,tw[i].z*0.86,length(v_))); } if(st_>0.0&&vwp.y>3.0){ vec2 g_=abs(mod(P+13.0,vec2(78.0,52.0))-vec2(39.0,26.0)); g_=vec2(39.0,26.0)-g_; float s_=min(g_.x,g_.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.17,0.19,0.10),st_*0.35*fade); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.10,0.098,0.095),st_*(1.0-smoothstep(3.2,3.2+px,s_))*fade*0.9); }
       if(vwp.y>1.0){ float m1=1.0-smoothstep(wd,wd+px,a1), m2=1.0-smoothstep(4.6,4.6+px,a2), sh=max(1.0-smoothstep(wd+3.0,wd+6.0+px,a1),1.0-smoothstep(7.0,9.0+px,a2)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.23,0.2,0.13),sh*0.55*fade); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.075,0.075,0.08),max(m1,m2)*fade); float ln=max((1.0-smoothstep(0.2,0.2+px,abs(a1-6.2)))*m1,max((1.0-smoothstep(0.18,0.18+px,a1))*m1,(1.0-smoothstep(0.15,0.15+px,a2))*m2)*step(0.45,fract((P.x+P.y)/16.0))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.6),ln*fade*smoothstep(1400.0,300.0,e_)*0.8); } }`,
 };
@@ -416,7 +418,7 @@ FW.lifeStep = function (p, wind) {
       dz = ((b[1] - a[1]) / L) * c.d,
       x = a[0] + (b[0] - a[0]) * u - dz * 3.1,
       z = a[1] + (b[1] - a[1]) * u + dx * 3.1;
-    if (Math.abs(x - p.x) > 2600 || Math.abs(z - p.z) > 2600) {
+    if (Math.abs(x - p.x) > 2600 || Math.abs(z - p.z) > 2600 || KT.yakin(x, z, 0)) {
       if (c.on !== 0) {
         c.on = 0;
         put(F.car, i, 0, -500, 0, 0, 0, 0, 0, 0);

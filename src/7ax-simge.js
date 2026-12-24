@@ -1859,7 +1859,7 @@ const KY = {
   ],
 };
 // ---------- çizim: simgeler, gökdelenler, köprüler, peribacaları
-FW.simgeCiz = function () {
+FW.simgeCiz = async function (ara) {
   const T = GX.T,
     std = (o) => new T.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.82, side: T.DoubleSide }, o)),
     kir = [];
@@ -1880,10 +1880,10 @@ FW.simgeCiz = function () {
       const K = SM[o.n];
       if (K.top * o.s > 90) kir.push([o.x, o.y + K.top * o.s + 1, o.z]);
     }
-    if (P.length) this.ekle(P, M, APT[i]);
+    if (P.length) CRP.ag(this.ekle(P, M, APT[i]));
   }
   this.kopruCiz(M, kir);
-  this.gokdelen(kir);
+  await this.gokdelen(kir, ara);
   // yüksek yapıların tepesindeki kırmızı uyarı ışıkları
   if (kir.length) {
     const m = new T.InstancedMesh(
@@ -2012,125 +2012,8 @@ FW.kopruCiz = function (M, kir) {
         }
       }
     }
-    this.ekle(P, M);
+    CRP.ag(this.ekle(P, M));
   }
-};
-// gökdelenler: tek örgü, cephe dokusu gerçek kat yüksekliğine göre
-FW.gokdelen = function (kir) {
-  const T = GX.T,
-    L = this.gk;
-  if (!L.length) return;
-  const P = [],
-    U = [],
-    C = [],
-    col = new T.Color(),
-    RK = ['#a9c0cf', '#8fa9ba', '#d8d2c4', '#c2b8a6', '#b7c4c9', '#e2ddd0', '#7f98aa', '#9fb4b0'];
-  const v = (p, u, w, c) => {
-      P.push(p[0], p[1], p[2]);
-      U.push(u, w);
-      C.push(c.r, c.g, c.b);
-    },
-    prizma = (o, K, y0, y1, c, s1) => {
-      const co = Math.cos(o.ry),
-        si = Math.sin(o.ry),
-        q = (k, y, s) => [o.x + (k[0] * co - k[1] * si) * s, y, o.z + (k[0] * si + k[1] * co) * s],
-        n = K.length;
-      let d = 0;
-      for (let i = 0; i < n; i++) {
-        const a = K[i],
-          b = K[(i + 1) % n],
-          l = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3.6) / 4,
-          A = q(a, y0, 1),
-          B = q(b, y0, 1),
-          D = q(b, y1, s1 || 1),
-          E = q(a, y1, s1 || 1),
-          h = Math.round((y1 - y0) / 3.6) / 8;
-        v(A, d, 0, c);
-        v(D, d + l, h, c);
-        v(B, d + l, 0, c);
-        v(A, d, 0, c);
-        v(E, d, h, c);
-        v(D, d + l, h, c);
-        d += l;
-      }
-      for (let i = 1; i < n - 1; i++) for (const k of [0, i + 1, i]) v(q(K[k], y1, s1 || 1), 0.03, 0.01, c);
-    },
-    dik = (w, d) =>
-      [
-        [-w / 2, -d / 2],
-        [-w / 2, d / 2],
-        [w / 2, d / 2],
-        [w / 2, -d / 2],
-      ].reverse(),
-    cok = (r, n) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * TAU) * r, Math.sin((i / n) * TAU) * r]);
-  for (const o of L) {
-    col.set(RK[Math.floor(o.c * 7.99)]);
-    const w = o.w,
-      y = o.y,
-      h = o.h;
-    if (o.k === 0) prizma(o, dik(w, w * 0.8), y, y + h, col);
-    else if (o.k === 1) {
-      prizma(o, dik(w * 1.15, w), y, y + h * 0.45, col);
-      prizma(o, dik(w * 0.88, w * 0.76), y + h * 0.45, y + h * 0.8, col);
-      prizma(o, dik(w * 0.58, w * 0.5), y + h * 0.8, y + h, col);
-    } else if (o.k === 2) prizma(o, cok(w * 0.52, 12), y, y + h, col);
-    else {
-      prizma(o, dik(w, w), y, y + h * 0.9, col, 0.72);
-      prizma(o, dik(w * 0.3, w * 0.3), y + h * 0.9, y + h, col);
-    }
-    if (h > 110 && kir.length < 60) kir.push([o.x, y + h + 2, o.z]);
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-  g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
-  g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
-  g.computeVertexNormals();
-  g.computeBoundingSphere();
-  const r = mulberry32(41);
-  this.gkM = new T.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.42,
-    metalness: 0.15,
-    map: GX.tex(
-      64,
-      128,
-      (c) => {
-        c.fillStyle = '#fff';
-        c.fillRect(0, 0, 64, 128);
-        for (let y = 3; y < 128; y += 16) {
-          c.fillStyle = '#5d7484';
-          c.fillRect(0, y, 64, 9);
-          for (let x = 1; x < 64; x += 16) {
-            c.fillStyle = r() < 0.3 ? '#8fa6b4' : r() < 0.5 ? '#4a6070' : '#5d7484';
-            c.fillRect(x, y, 14, 9);
-          }
-        }
-        c.fillStyle = '#fff';
-        c.fillRect(0, 125, 6, 3);
-      },
-      true,
-    ),
-    emissive: '#ffd9a0',
-    emissiveIntensity: 0,
-    emissiveMap: GX.tex(
-      64,
-      128,
-      (c) => {
-        c.fillStyle = '#000';
-        c.fillRect(0, 0, 64, 128);
-        for (let y = 3; y < 128; y += 16)
-          for (let x = 1; x < 64; x += 16)
-            if (r() < 0.42) {
-              c.fillStyle = r() < 0.7 ? '#ffd28a' : '#dfe8ff';
-              c.fillRect(x, y, 14, 9);
-            }
-      },
-      true,
-    ),
-  });
-  const m = new T.Mesh(g, this.gkM);
-  m.receiveShadow = true;
-  this.g.add(m);
 };
 FW.periCiz = function () {
   const L = this.pb,

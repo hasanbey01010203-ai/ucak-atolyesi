@@ -950,13 +950,15 @@ FW.plan = function (ea, eb) {
     gol: both('gol').map(({ i, f }) => [f[0] + APT[i].x, f[1] + APT[i].z, f[2], f[3], APT[i].y - 7]),
     duz: [],
   };
+  DU.plan(ea, eb);
   for (const n of ['su', 'ada', 'dag', 'gol']) this.R[n] = this.R[n].filter((f) => !this.sorun(n, f));
   this.ob = [];
-  this.rd = null;
+  this.rd = this.anP = null;
   TOWNS.length = 0;
   this.kentYeri();
   this.simge();
   this.kentler();
+  TN.plan();
   this.kasaba();
   this.roads();
   this.yolUzak();
@@ -998,6 +1000,8 @@ FW.shore = function (x, z, t, e) {
   if (t == null) t = this.mx(x, z);
   if (e == null) e = Math.min(kutu(A, x, z), kutu(B, x, z));
   let D = t <= 0 ? kiyi1(A, x, z) : t >= 1 ? kiyi1(B, x, z) : lerp(kiyi1(A, x, z), kiyi1(B, x, z), t);
+  // iki yörenin dışında kara ile deniz gerçek kıyılardan gelir
+  if (e > DU.E0) D = DU.kiyi(x, z, D, e);
   this.ih = 0;
   if (R.su.length) {
     let n = 0;
@@ -1094,6 +1098,7 @@ FW.h = function (x, z) {
     const d = golIc(g, x, z);
     if (d > -700) y = d > 0 ? g[4] - Math.min(26, 0.5 + d * 0.05) : lerp(g[4] + 0.4, Math.max(y, g[4] + 1), sstep(0, 700, -d));
   }
+  if (TN.L.length) y = TN.yer(x, z, y);
   for (let i = 0; i < 2; i++) {
     const K = APT[i],
       e = i ? eB : eA,
@@ -1125,6 +1130,10 @@ FW.kapla = function (x, z) {
   return null;
 };
 FW.ground = function (x, z) {
+  if (TN.k) {
+    const t = TN.zemin(x, z);
+    if (t != null) return t;
+  }
   const k = this.kapla(x, z);
   if (k != null) return k;
   const y = this.h(x, z);
@@ -1239,63 +1248,12 @@ FW.simge = function () {
     }
   });
 };
-// gökdelen semtleri: önce zemin düzlenir, simgelerden sonra binalar dizilir
-FW.kentYeri = function () {
-  this.kz = [];
-  APT.forEach((A, i) => {
-    for (const [lx, lz, R, n, hm] of A.Y.kent || []) {
-      const x = A.x + lx,
-        z = A.z + lz * A.m;
-      if (
-        this.shore(x, z) < 60 ||
-        APT.some((Q) => kutu(Q, x, z) < R + 250 || (Math.abs(z - Q.z) < R + 380 && x > Q.x - 7500 && x < Q.x + Q.L + 6500))
-      )
-        continue;
-      const o = this.kz.find((k) => Math.hypot(k[0] - x, k[1] - z) < k[2] + R + 900);
-      if (o) this.R.duz.push([x, z, R, R + 700, o[6]]);
-      this.kz.push([x, z, R, n, hm, i, o ? o[6] : this.duzle(x, z, R, R + 700)]);
-    }
-  });
-};
-FW.kentler = function () {
-  this.gk = [];
-  for (const [x, z, R, n, hm, i] of this.kz) {
-    const r = mulberry32(Math.abs(Math.round(x * 3 + z)) + 7),
-      L = [];
-    for (let k = 0; k < n * 14 && L.length < n; k++) {
-      const a = r() * TAU,
-        d = Math.pow(r(), 0.75) * R,
-        px = x + Math.cos(a) * d,
-        pz = z + Math.sin(a) * d,
-        w = 22 + r() * 22;
-      if (L.some((o) => Math.hypot(o.x - px, o.z - pz) < (o.w + w) * 0.8 + 12) || this.shore(px, pz) < w + 45) continue;
-      if (this.sm.some((o) => Math.hypot(o.x - px, o.z - pz) < o.r + w + 15)) continue;
-      let lo = 1e9,
-        hi = -1e9;
-      for (const [u, v] of [
-        [-1, -1],
-        [1, 1],
-        [-1, 1],
-        [1, -1],
-      ]) {
-        const q = this.h(px + u * w * 0.6, pz + v * w * 0.6);
-        lo = Math.min(lo, q);
-        hi = Math.max(hi, q);
-      }
-      if (hi - lo > 11 || lo < 2) continue;
-      const h = hm * (0.28 + 0.72 * Math.pow(1 - d / R, 0.8) * (0.55 + 0.45 * r()) + 0.12 * r());
-      L.push({ x: px, z: pz, w, h, y: lo - 1, k: Math.floor(r() * 4), ry: r() < 0.7 ? 0 : 0.5, c: r(), i });
-    }
-    this.gk.push(...L);
-    if (L.length) this.ob.push([x, z, R + 60, Math.max(...L.map((o) => o.y + o.h)) + 6]);
-  }
-};
 FW.kasaba = function () {
   const r = mulberry32(31 + APT[0].sd * 7 + APT[1].sd),
     ok = (x, z, R) => {
       if (APT.some((A) => kutu(A, x, z) < R * 0.8 + 500 || (Math.abs(z - A.z) < R * 0.8 + 380 && x > A.x - 7000 && x < A.x + A.L + 6500)))
         return false;
-      if (TOWNS.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + R + 350)) return false;
+      if (TOWNS.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + R + 350) || TN.yakin(x, z, R + 60)) return false;
       if (this.R.dag.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2] * 0.75 + R)) return false;
       if (this.R.gol.some((g) => golIc(g, x, z) > -R)) return false;
       if (this.shore(x, z) < R * 0.55) return false;
@@ -1311,7 +1269,7 @@ FW.kasaba = function () {
     let n = 0;
     for (const [lx, lz0, R, k] of A.Y.tw || []) {
       const lz = lz0 * A.m;
-      if (this.shore(A.x + lx, A.z + lz) > 60 && n < 4 && !APT.some((Q) => kutu(Q, A.x + lx, A.z + lz) < R * 0.6 + 300)) {
+      if (this.shore(A.x + lx, A.z + lz) > 60 && n < 4 && !TN.yakin(A.x + lx, A.z + lz, R + 40) && !APT.some((Q) => kutu(Q, A.x + lx, A.z + lz) < R * 0.6 + 300)) {
         TOWNS.push([A.x + lx, A.z + lz, R, k, i]);
         n++;
       }
@@ -1390,17 +1348,21 @@ FW.anaYol = function (yn) {
     for (let k = 0; k < 6; k++) if (this.shore(lerp(P[i - 1][0], P[i][0], k / 6), lerp(P[i - 1][1], P[i][1], k / 6)) < 12) P.su++;
   return P;
 };
-FW.roads = function () {
-  if (this.rd) return this.rd;
-  const R = (this.rd = []),
-    [A, B] = APT;
-  // iki havaalanının terminal tarafından geçer, boğaz ve nehri köprüyle aşar; denize en az giren çizgi seçilir
+// iki havaalanının terminal tarafından geçer, boğaz ve nehri köprüyle aşar; denize en az giren çizgi seçilir
+FW.anaSec = function () {
+  if (this.anP) return this.anP;
   let P = null;
-  for (const yn of A.s || B.s ? [0, -1, 1] : [0]) {
+  for (const yn of APT[0].s || APT[1].s ? [0, -1, 1] : [0]) {
     const Q = this.anaYol(yn);
     if (!P || Q.su < P.su) P = Q;
   }
-  const LL = [P];
+  return (this.anP = P);
+};
+FW.roads = function () {
+  if (this.rd) return this.rd;
+  const R = (this.rd = []),
+    P = this.anaSec(),
+    LL = [P];
   // yan yollar: ana yola uzak kasabalar
   const kes = (a, b) =>
       APT.some((K) => {
@@ -1440,6 +1402,38 @@ FW.roads = function () {
       L.push([Math.round(t[0] / 78) * 78 - 13 + 78, t[1]]);
       LL.push(L);
     });
+  // tünel yolları: iki ağızdan ana yola ya da en yakın kasabaya
+  for (const t of TN.L)
+    for (const f of [-1, 1]) {
+      const w = (u) => TN.dunya(t, f * u, 0),
+        o = w(TN.HL + 620),
+        dag = (a, b) => {
+          for (let k = 0; k <= 24; k++) {
+            const [u, v] = TN.yerel(t, lerp(a[0], b[0], k / 24), lerp(a[1], b[1], k / 24), [0, 0]);
+            if (Math.abs(u) < TN.HL + 260 && Math.abs(v) < t.VL) return true;
+          }
+          return false;
+        };
+      let best = null,
+        bd = 1e9;
+      for (const p of P.concat(TOWNS.filter((q) => q[3]).map((q) => [Math.round(q[0] / 78) * 78 - 13 + 78, q[1]]))) {
+        const h = Math.hypot(p[0] - o[0], p[1] - o[1]),
+          // ağızdan geri dönen keskin virajlar yerine öne açılan yol
+          d = h * (1.7 - 0.7 * ((p[0] - o[0]) * t.co * f + (p[1] - o[1]) * t.si * f) / (h || 1));
+        if (d < bd && h > 700 && !kes(p, o) && !su(p, o) && !dag(p, o)) {
+          bd = d;
+          best = p;
+        }
+      }
+      const L = [w(TN.HL + 60), w(TN.HL + 330), o, w(TN.HL + 900)];
+      if (best) {
+        const e = L[3],
+          n = Math.max(1, Math.round(Math.hypot(best[0] - e[0], best[1] - e[1]) / 1100));
+        for (let k = 1; k < n; k++) L.push([lerp(e[0], best[0], k / n) + (nz(k * 2.3, t.sd) - 0.5) * 240, lerp(e[1], best[1], k / n) + (nz(t.sd, k * 2.3) - 0.5) * 240]);
+        L.push(best.slice(0, 2));
+      }
+      LL.push(L);
+    }
   while (LL.length < 3) LL.push([P[P.length >> 1].slice(), P[(P.length >> 1) + 1].slice()]);
   for (const Q of LL) {
     const V = [];
@@ -1551,7 +1545,7 @@ FW.yolUzak = function () {
 };
 FW.dolu = function (x, z, m) {
   for (const o of this.sm) if (Math.hypot(o.x - x, o.z - z) < o.r + m) return true;
-  for (const k of this.kz) if (Math.hypot(k[0] - x, k[1] - z) < k[2] * 0.9 + m) return true;
+  if (KT.yakin(x, z, m + 6) || TN.yakin(x, z, m)) return true;
   return false;
 };
 // kasaba evleri ve apartmanlar
@@ -1559,12 +1553,14 @@ FW.evler = function () {
   const r = mulberry32(31);
   this.eH = [[], []];
   this.eB = [];
-  for (const [cx, cz, R, n, i] of TOWNS) {
+  // şehirlerin çevresinde seyrelen mahalleler
+  const SE = KT.L.map((c) => [c.x, c.z, c.R + 330, GX.q === 'low' ? 130 : 230, c.i, 1]);
+  for (const [cx, cz, R, n, i, hk] of TOWNS.concat(SE)) {
     const A = APT[i],
       dolu = new Set();
     for (let k = 0; k < n * (GX.q === 'low' ? 0.5 : 1.7); k++) {
       const a = r() * TAU,
-        d = Math.pow(r(), 0.7) * R,
+        d = hk ? R * Math.sqrt(0.42 + 0.58 * r()) : Math.pow(r(), 0.7) * R,
         gx = Math.round((cx + Math.cos(a) * d - 13) / 26) * 26 + 13,
         gz = Math.round((cz + Math.sin(a) * d) / 26) * 26 + 13,
         q1 = r(),

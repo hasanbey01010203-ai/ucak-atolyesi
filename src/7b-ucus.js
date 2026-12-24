@@ -100,6 +100,19 @@ for (const [k, v] of [
   ['b350', 0.66],
 ])
   FA[k].Md = v; // sürüklenme burada fırlar
+// elle uçuş hissi, her uçakta gerçeğine göre:
+// pr tam kolda yatış hızı (rad/sn), pt o hıza ulaşma gecikmesi (sn), yt burnun kola uyma çabukluğu,
+// ng ters uçarken dayanabildiği eksi G, ya ters uçuşta düşmeyi önleyen yardımın payı
+for (const [k, pr, pt, yt, ng, ya] of [
+  ['c172', 1.0, 0.22, 7.5, -1.1, 0.7],
+  ['hurkus', 2.6, 0.13, 11, -1.7, 1],
+  ['b350', 0.72, 0.42, 5.5, -0.75, 0.45],
+  ['g650', 0.66, 0.5, 5, -0.7, 0.4],
+  ['f16', 5.4, 0.07, 14, -2, 1],
+  ['b738', 0.48, 0.7, 3.8, -0.5, 0.25],
+  ['b744', 0.29, 1.1, 2.6, -0.5, 0.22],
+])
+  Object.assign(FA[k], { pr, pt, yt, ng, ya });
 // kuyruğun yere en yakın noktası [x, y] ve kuyruk değmeden çıkılabilecek burun açısı (derece). Sayılar modelden ölçüldü.
 FP.KU = {
   c172: [-5.42, -0.07, 11.8],
@@ -118,13 +131,9 @@ FP.burun = function (a) {
 // ---------- takılı motor: uçağın ağırlığı, itkisi ve hızları gerçek sayılardan yeniden hesaplanır
 // pervane yarıçapı yere ve gövdeye çarpmayacak kadar olabilir
 const RMAX = { c172: 1.05, hurkus: 1.35, b350: 1.45, g650: 2.3, f16: 1.6, b738: 2.75, b744: 3 };
-FP.rig = function (id, fit) {
-  const B = planeById(id),
-    A = FA[id],
-    E = engById(fit.eng),
-    F = engById(B.e),
-    md = fit.stock ? {} : modsOf(E.id),
-    ne = B.ne,
+// aynı motordan n tane: güç, pervane, ses ve toparlanma sayıları
+FP.grup = function (id, E, n, fit) {
+  const md = fit.stock ? {} : modsOf(E.id),
     M = modsFor(E).filter((m) => md[m.k]);
   let k = fit.pw / 100,
     bat = E.bat || 0,
@@ -134,48 +143,101 @@ FP.rig = function (id, fit) {
     if (m.bat) bat *= m.bat;
     if (m.k === 'turbo') tc *= 0.6;
   }
-  const em = (E.m + bat) * ne,
-    fu = (B.cap * fit.fuel) / 100,
-    m = B.oew - F.m * ne + em + fu + (B.pl * fit.load) / 100,
-    q = m / A.m,
-    prop = E.k !== 'j',
+  const prop = E.k !== 'j',
     R = prop ? Math.min(E.D / 2, RMAX[id]) : 0,
-    disc = Math.PI * R * R;
-  const kind = E.k === 'j' ? (E.ab ? 'f' : 'j') : E.k === 't' ? 'tp' : E.k === 'e' ? 'e' : 'p',
     fx = E.id === 'io360' || E.id === 'rotax';
-  const g = {
-    id,
+  return {
     E,
-    ne,
-    m,
-    fu,
-    q,
-    em,
+    ne: n,
+    em: (E.m + bat) * n,
     k,
     tc,
     prop,
     R,
-    disc,
-    kind,
+    disc: Math.PI * R * R,
+    kind: E.k === 'j' ? (E.ab ? 'f' : 'j') : E.k === 't' ? 'tp' : E.k === 'e' ? 'e' : 'p',
     eta: fx ? 0.765 : 0.82,
     st: fx ? 0.6 : 0.74,
     tip: prop ? (Math.PI * R * E.rpm) / 30 : 0,
     lap: prop ? 0 : E.bpr > 6 ? 0.42 : clamp(0.15 + 0.2 * E.bpr, 0.15, 0.32),
-    ab: E.ab ? (E.ab - E.kN) * 1000 * ne * k : 0,
+    ab: E.ab ? (E.ab - E.kN) * 1000 * n * k : 0,
     egz: !!md.egz,
     sp: prop ? { e: 5, t: 1.5 }[E.k] || clamp(2.6 - E.m / 900, 1.2, 2.4) : 0,
     s0: E.bpr < 1 ? 0.5 : E.m > 5000 ? 0.17 : 0.22,
     s1: E.bpr < 1 ? 1.5 : E.m > 5000 ? 0.75 : 0.9,
-    kP: ne === 1 && prop && !E.cr && id !== 'f16' ? (E.k === 'p' || id === 'c172' ? 1 : 0.5) : 0,
   };
-  g.cd = ((((B.P ? B.P / B.vmax : B.T * 0.68 + (B.ab || 0)) / B.vmax ** 2) * 0.94) / (B.ab ? 1.9 : 1)) * A.m * (B.fi && prop ? 1.15 : 1);
+};
+FP.rig = function (id, fit) {
+  const B = planeById(id),
+    A = FA[id],
+    S = GX.D2.spec[id],
+    F = engById(B.e),
+    ana = fit.ana !== false,
+    G = new Map();
+  for (const e of fit.ek || []) G.has(e[0]) ? G.get(e[0]).push(e) : G.set(e[0], [e]);
+  // her motor türü bir grup: itkisi ortalama yerinden geçer. r: [ileri, yukarı, sağa]
+  const L = [...G].map(([eid, P]) => {
+      const s = this.grup(id, engById(eid), P.length, fit);
+      s.em *= 1.1; // askı ve bağlantılar
+      s.r = [0, 0, 0];
+      s.d2 = [0, 0, 0];
+      for (const [, x, y, z] of P) {
+        s.r[0] += x / P.length;
+        s.r[1] += z / P.length;
+        s.r[2] -= y / P.length;
+        s.d2[0] += y * y + z * z;
+        s.d2[1] += x * x + y * y;
+        s.d2[2] += x * x + z * z;
+      }
+      return s;
+    }),
+    m0 = this.grup(id, engById(fit.eng), ana || !L.length ? B.ne : 0, fit);
+  let g = m0;
+  // fabrika motoru söküldüyse en ağır ek grup ana motor sayılır: göstergeler, ses ve çalıştırma ondan okunur
+  if (!m0.ne) g = L.splice(L.indexOf(L.reduce((a, b) => (b.em > a.em ? b : a))), 1)[0];
+  const gr = L,
+    all_ = [g, ...gr],
+    ex = all_.filter((s) => s.r);
+  g.id = id;
+  g.gr = gr;
+  g.nt = all_.reduce((n, s) => n + s.ne, 0);
+  g.abT = all_.reduce((n, s) => n + s.ab, 0);
+  g.fu = all_.some((s) => s.E.k !== 'e') ? (B.cap * fit.fuel) / 100 : 0;
+  let m = B.oew - F.m * B.ne + g.fu + (B.pl * fit.load) / 100;
+  for (const s of all_) m += s.em;
+  // ağırlık merkezi: ek motorlar ve sökülen fabrika motoru uçağı o yana ağırlaştırır
+  const w = [0, 0, 0];
+  for (const s of ex) for (let i = 0; i < 3; i++) w[i] += s.em * s.r[i];
+  if (!m0.ne) {
+    const Q = S.prop.length ? S.prop.map((p) => [p[0] - 0.6, p[2]]) : S.jet.map((p) => [p[0] + F.l * 0.5, p[2]]);
+    w[0] -= F.m * B.ne * (Q.reduce((a, q) => a + q[0], 0) / Math.max(1, Q.length));
+    w[1] -= F.m * B.ne * (Q.reduce((a, q) => a + q[1], 0) / Math.max(1, Q.length));
+  }
+  g.bal = 0;
+  g.d = null;
+  if (ex.length) {
+    if (fit.den !== false) {
+      // otomatik denge: karşı uca ağırlık konur, bilgisayar motorların gücünü yana çekmeyecek biçimde paylaştırır
+      g.bal = Math.abs(w[0]) / (0.42 * S.len) + Math.abs(w[2]) / (0.3 * S.span);
+      m += g.bal;
+    } else g.d = w.map((v) => v / m);
+    g.tm = ex;
+    g.dI = [0, 1, 2].map((i) => ex.reduce((a, s) => a + ((s.em / s.ne) * s.d2[i]) / m, 0));
+  }
+  const q = m / A.m,
+    E = g.E;
+  g.m = m;
+  g.q = q;
+  g.kP = !gr.length && !g.r && g.ne === 1 && g.prop && !E.cr && id !== 'f16' ? (E.k === 'p' || id === 'c172' ? 1 : 0.5) : 0;
+  g.cd = ((((B.P ? B.P / B.vmax : B.T * 0.68 + (B.ab || 0)) / B.vmax ** 2) * 0.94) / (B.ab ? 1.9 : 1)) * A.m * (B.fi && g.prop ? 1.15 : 1);
+  for (const s of ex) g.cd += 0.6125 * 0.12 * Math.PI * this.kap(s.E) ** 2 * s.ne; // kaporta ve askı sürüklemesi
   g.P = Object.assign({}, B, {
     vs: B.vs * Math.sqrt(q),
     vs0: B.vs0 * Math.sqrt(q),
-    snd: kind,
-    ab: g.ab,
-    T: prop ? 0 : 1,
-    P: prop ? 1 : 0,
+    snd: g.kind,
+    ab: g.abT,
+    T: g.prop ? 0 : 1,
+    P: g.prop ? 1 : 0,
     kg: Math.round(m),
     n: q > 1 ? Math.max(1.8, B.n / Math.sqrt(q)) : B.n,
   });
@@ -183,9 +245,50 @@ FP.rig = function (id, fit) {
   g.P.vmax = clamp(g.pf.v0, g.P.vs * 1.5, 700);
   return g;
 };
+// ek motor kaportasının yarıçapı
+FP.kap = (E) => (E.k === 'j' ? MO.nac(E).R : clamp((E.d / 2) * 1.12, 0.16, 0.95));
+// denge kapalıyken uçağın kendi kendine dönme isteği / kumandanın gücü. 1 üstü: kol sonuna kadar basılsa da yetmez.
+FP.denge = function (g) {
+  const o = { x: 0, y: 0, r: 0, max: 0 };
+  if (!g.tm || !g.d) return o;
+  const A = FA[g.id],
+    S = GX.D2.spec[g.id],
+    B = planeById(g.id),
+    b = S.span,
+    c = (A.m * 9.81) / (0.6125 * B.vs * B.vs * A.CL) / b,
+    V = g.P.vs * 1.35,
+    mm = (9.81 * 1.35 ** 2) / A.CL,
+    d = this.dkel(g),
+    T = this.thrust(g, V, 1, V / 340, 1, g.abT ? 1 : 0) / g.m;
+  let p = -d[0] * 9.81 + d[1] * T,
+    y = d[2] * T;
+  for (const s of g.tm) {
+    p -= (s.r[1] * s.F) / g.m;
+    y -= (s.r[2] * s.F) / g.m;
+  }
+  o.x = p / (mm * c * 0.6);
+  o.y = y / (mm * b * 0.055);
+  o.r = (d[2] * 9.81) / (mm * b * ((B.roll * b) / (1.4 * B.vmax)) * 0.45 * 3);
+  o.max = Math.max(Math.abs(o.x), Math.abs(o.y), Math.abs(o.r));
+  return o;
+};
+// ağırlık merkezi kayması; uçak yerde devrilmesin diye tekerlerin arasında tutulur
+FP.dkel = function (g) {
+  const S = GX.D2.spec[g.id],
+    xn = S.pg[0][1][0],
+    xm = S.pg[1][1][0],
+    y = Math.abs(S.pg[1][1][1]) * 0.8;
+  return [clamp(g.d[0], xm + (xn - xm) * 0.05, xn - (xn - xm) * 0.12), clamp(g.d[1], -2, 3), clamp(g.d[2], -y, y)];
+};
 // toplam itki (N): V hız, sg hava yoğunluğu oranı, M mach, thr 0–1, ab art yakıcı 0–1
 FP.thrust = function (g, V, sg, M, thr, ab) {
+  let T = (g.F = this.itki(g, V, sg, M, thr, ab));
+  for (const s of g.gr) T += s.F = this.itki(s, V, sg, M, thr, ab);
+  return T;
+};
+FP.itki = function (g, V, sg, M, thr, ab) {
   const E = g.E;
+  if (!g.ne || g.bos) return 0; // yakıtı ya da pili biten motor
   if (!g.prop)
     return (
       E.kN * 1000 * g.ne * g.k * Math.pow(sg, 0.75) * (1 - g.lap * Math.min(1, M / 0.8)) * thr * (M > 1.6 ? Math.max(0.2, 1 - (M - 1.6) * 0.9) : 1) +
@@ -204,9 +307,14 @@ FP.thrust = function (g, V, sg, M, thr, ab) {
 FP.wave = (id, M) => (planeById(id).ab ? 1 + 0.9 * sstep(0.92, 1.04, M) : 1 + Math.min(60, 550 * Math.max(0, M - FA[id].Md) ** 2));
 // yakıt akışı (kg/sn): pistonlu 0,28, turboprop 0,33 kg/kWh; jette özgül tüketim baypasla düşer
 FP.flow = function (g, thr, ab) {
+  let q = 0;
+  for (const s of [g, ...g.gr]) q += this.akis(s, thr, ab);
+  return q;
+};
+FP.akis = function (g, thr, ab) {
   const E = g.E,
     t = 0.12 + 0.88 * thr;
-  if (E.k === 'e') return 0;
+  if (E.k === 'e' || g.bos || !g.ne) return 0;
   if (g.prop) return ((E.kW * g.k * g.ne * (E.k === 't' ? 0.33 : 0.28)) / 3600) * t;
   return E.kN * g.k * g.ne * (E.bpr > 6 ? 0.0088 : E.bpr > 1 ? 0.0105 : E.bpr ? 0.019 : 0.025) * t + (g.ab / 1000) * ab * 0.055;
 };
@@ -220,9 +328,20 @@ FP.burn = function (a, dt) {
     a.ff = 0;
     return;
   }
-  if (g.E.k === 'e') {
-    a.chg = Math.max(0, (a.chg == null ? 1 : a.chg) - ((g.E.kW * g.k * g.ne * (0.03 + thr)) / 3600 / ((g.E.bat || 1) * g.ne * 0.2)) * dt);
-    if (a.chg <= 0) this.dry(a);
+  const G = g.gr.length ? [g, ...g.gr] : g.L1 || (g.L1 = [g]);
+  let el = 0,
+    bat = 0;
+  for (const s of G)
+    if (s.E.k === 'e' && !s.bos) {
+      el += s.E.kW * s.k * s.ne;
+      bat += (s.E.bat || 1) * s.ne;
+    }
+  if (el) {
+    a.chg = Math.max(0, (a.chg == null ? 1 : a.chg) - ((el * (0.03 + thr)) / 3600 / (bat * 0.2)) * dt);
+    if (a.chg <= 0) this.sus(a, G, 1);
+  }
+  if (!g.fu) {
+    a.ff = 0;
     return;
   }
   a.ff = this.flow(g, thr, a.ab);
@@ -238,7 +357,12 @@ FP.burn = function (a, dt) {
     g.P.vs0 = B.vs0 * k;
     g.P.kg = Math.round(g.m);
   }
-  if (a.fu <= 0) this.dry(a);
+  if (a.fu <= 0) this.sus(a, G, 0);
+};
+// pil ya da yakıt bitti: o tür motorlar susar, başka çalışan kalmadıysa uçak süzülür
+FP.sus = function (a, G, e) {
+  for (const s of G) if ((s.E.k === 'e') === !!e) s.bos = 1;
+  if (G.every((s) => s.bos)) this.dry(a);
 };
 FP.dry = function (a) {
   if (!a.on) return;
@@ -271,7 +395,7 @@ FP.perf = function (g) {
   o.to = 0;
   const Vr = P.vs * 1.1;
   for (; t < 150; t += 0.05) {
-    const a = (FP.thrust(g, V, 1, V / 340, 1, g.ab ? 1 : 0) - g.cd * V * V * 1.6) / g.m - 0.022 * G;
+    const a = (FP.thrust(g, V, 1, V / 340, 1, g.abT ? 1 : 0) - g.cd * V * V * 1.6) / g.m - 0.022 * G;
     if (a < 0.03) break;
     V += a * 0.05;
     x += V * 0.05;
@@ -283,7 +407,7 @@ FP.perf = function (g) {
   }
   if (!o.t100 && V > 10)
     for (let u = t; u < 150; u += 0.05) {
-      const a = (FP.thrust(g, V, 1, V / 340, 1, g.ab ? 1 : 0) - drag(V, 1)) / g.m;
+      const a = (FP.thrust(g, V, 1, V / 340, 1, g.abT ? 1 : 0) - drag(V, 1)) / g.m;
       if (a < 0.03) break;
       V += a * 0.05;
       if (V >= 27.78) {
@@ -298,7 +422,7 @@ FP.perf = function (g) {
       c = 340.3 - 0.0041 * h;
     let v = 0;
     for (let u = (P.vs / Math.sqrt(sg)) * 1.05; u < 800; u += 2)
-      if (FP.thrust(g, u, sg, u / c, 1, g.ab ? 1 : 0) > drag(u, sg)) v = u;
+      if (FP.thrust(g, u, sg, u / c, 1, g.abT ? 1 : 0) > drag(u, sg)) v = u;
       else if (v) break;
     if (!h) o.v0 = v;
     if (v > o.top) {
@@ -308,8 +432,8 @@ FP.perf = function (g) {
   }
   o.roc = 0;
   for (let u = P.vs * 1.15; u < 340; u += 3)
-    o.roc = Math.max(o.roc, Math.min(u * 0.98, (u * (FP.thrust(g, u, 1, u / 340, 1, g.ab ? 1 : 0) - drag(u, 1))) / (g.m * G)));
-  o.T = FP.thrust(g, 0, 1, 0, 1, g.ab ? 1 : 0);
+    o.roc = Math.max(o.roc, Math.min(u * 0.98, (u * (FP.thrust(g, u, 1, u / 340, 1, g.abT ? 1 : 0) - drag(u, 1))) / (g.m * G)));
+  o.T = FP.thrust(g, 0, 1, 0, 1, g.abT ? 1 : 0);
   o.tw = o.T / (g.m * G);
   o.fly = o.to > 0 && o.roc > 0.4;
   o.ok = o.fly && o.to < 2450;
@@ -346,10 +470,13 @@ FP.step = function (a, dt, I, wind, easy, gust) {
         c = Sw / b,
         xn = S.pg[0][1][0],
         xm = S.pg[1][1][0],
-        nn = -xm / (xn - xm),
-        Ix = (0.1 * b) ** 2,
-        Iz = (0.18 * S.len) ** 2,
-        Iy = (0.085 * (b + S.len)) ** 2;
+        dc = Z0.d ? FP.dkel(Z0) : [0, 0, 0], // ağırlık merkezinin kayması: ileri, yukarı, sağa
+        dI = Z0.dI || dc,
+        nn = (dc[0] - xm) / (xn - xm),
+        ya = clamp(dc[2] / (2 * (A.iz || Math.abs(S.pg[1][1][1]))), -0.45, 0.45),
+        Ix = (0.1 * b) ** 2 + (Z0.dI ? dI[0] : 0),
+        Iz = (0.18 * S.len) ** 2 + (Z0.dI ? dI[2] : 0),
+        Iy = (0.085 * (b + S.len)) ** 2 + (Z0.dI ? dI[1] : 0);
       return {
         b,
         c,
@@ -358,7 +485,9 @@ FP.step = function (a, dt, I, wind, easy, gust) {
         Ix,
         Iz,
         Iy,
-        sh: [nn, (1 - nn) / 2, (1 - nn) / 2],
+        dc: Z0.d ? dc : null,
+        O: [0, 0, 0],
+        sh: [nn, ...[1, 2].map((i) => (1 - nn) * (0.5 + (S.pg[i][1][1] < 0 ? ya : -ya)))],
         Cda: ((P.roll * b) / (1.4 * B0.vmax)) * 0.45,
         disc: Z0.kP ? Z0.m / Z0.disc / (0.6125 * P.vs * P.vs) : 0,
       };
@@ -371,7 +500,7 @@ FP.step = function (a, dt, I, wind, easy, gust) {
   const dq0 = this.dq0 || (this.dq0 = new T.Quaternion()),
     AZ = this.AZ || (this.AZ = new T.Vector3(0, 0, 1));
   a.sx += (I.x - a.sx) * damp(12, dt);
-  a.sy += (I.y - a.sy) * damp(9, dt);
+  a.sy += (I.y - a.sy) * damp(I.as ? A.yt : 9, dt);
   a.flap += clamp(a.flapT - a.flap, -dt * 0.16, dt * 0.16);
   a.gear += clamp(a.gearT - a.gear, -dt * 0.22, dt * 0.22);
   // motor: jet rölantiden ağır toparlar, pervane çabuk cevap verir
@@ -432,9 +561,13 @@ FP.step = function (a, dt, I, wind, easy, gust) {
   acc.add(t2);
   acc.addScaledVector(R, -clamp((be * g * Q * 0.55) / A.CL, -g * 2, g * 2));
   a.lf = (Lc * Math.cos(al) + D * Math.sin(al)) / g;
+  const dc = C.dc || C.O,
+    f1 = C.dc ? acc.dot(F) : 0,
+    f2 = C.dc ? acc.dot(U) : 0,
+    f3 = C.dc ? acc.dot(R) : 0;
   if (I.as && easy && !a.gnd && a.gH != null && !a.lp && Math.abs(a.sy) < 0.3) {
     // kolay uçuş yardımı: dik yatışta, ters uçuşta ve takla atarken uçak yere doğru kaymaz
-    acc.y += clamp((a.gH - a.gam) * V * 1.4, 0, 13) * sstep(0.9, 1.3, Math.abs(a.bank)) * sstep(0.75, 1.1, V / P.vs);
+    acc.y += A.ya * clamp((a.gH - a.gam) * V * 1.4, 0, 13) * sstep(0.9, 1.3, Math.abs(a.bank)) * sstep(0.75, 1.1, V / P.vs);
   }
   acc.y -= g;
   // ---- momentler (birim atalet başına): mm = q·S / m
@@ -453,6 +586,17 @@ FP.step = function (a, dt, I, wind, easy, gust) {
     Mx -= tq * 0.055 * clamp(40 / Vq - 0.75, 0, 1.3);
     My -= tq * (0.035 + 0.35 * clamp(al, 0, 0.3)) * S.len * 0.35 * clamp(1.3 - V / B0.vmax, 0, 1);
   } // pervane torku ve sola çekiş
+  if (C.dc) {
+    // denge kapalı: her motor takıldığı yerden iter, ağırlık merkezi kaydığı için taşıma da uçağı döndürür
+    const h = (1 - 1.45 * a.rev) / Z0.m;
+    for (const s of Z0.tm) {
+      Mz -= s.r[1] * s.F * h;
+      My -= s.r[2] * s.F * h;
+    }
+    Mx -= dc[1] * f3 - dc[2] * f2;
+    Mz -= dc[0] * f2 - dc[1] * f1;
+    My += dc[2] * f1 - dc[0] * f3;
+  }
   if (gust) {
     Mx += gust.x * 0.35 * Math.min(1, Q);
     Mz += gust.y * 0.02;
@@ -489,7 +633,8 @@ FP.step = function (a, dt, I, wind, easy, gust) {
       if (I.as) wx = this.roll(a, clamp(x + (I.rud || 0) * 0.45, -1, 1), dt, V);
       else wx = clamp(wrap(bT - a.bank) * k, -rM, rM);
     } else {
-      wx = a.gnd ? -a.bank * 2 : a.sx * P.roll * clamp((V / P.vs) * 0.45, 0.3, 1) - (Math.abs(a.sx) < 0.03 && Math.abs(a.bank) < 0.06 ? a.bank : 0);
+      a.rw = (a.rw || 0) + (a.sx * A.pr * clamp((V / P.vs) * 0.45, 0.3, 1) - (a.rw || 0)) * damp(1 / A.pt, dt);
+      wx = a.gnd ? -a.bank * 2 : a.rw - (Math.abs(a.sx) < 0.03 && Math.abs(a.bank) < 0.06 ? a.bank : 0);
     }
     const pl = I.as && easy;
     if (pl && !a.gnd) {
@@ -514,7 +659,7 @@ FP.step = function (a, dt, I, wind, easy, gust) {
       const kay = ((V * V) / (g * Math.max(1, n - 1))) * (1 - Math.cos(a.gam));
       n = Math.max(n, lerp(n, 1 + (P.n - 1) * 0.94, sstep(0.45, 0.8, kay / Math.max(20, a.agl - 40))));
     }
-    n = clamp(n, easy ? -1.4 : -2.6, P.n);
+    n = clamp(n, easy ? (I.as ? A.ng : -1.4) : -2.6, P.n);
     let aT = a0 + (n / Math.max(0.05, Q) - dcl) * (as - a0);
     aT = clamp(aT, -9 * RAD, as - (I.as && easy && Math.abs(a.bank) > 0.15 ? 3.6 : 1.8) * RAD);
     const bn = a.agl < 40 ? FP.burun(a) : 9;
@@ -590,9 +735,9 @@ FP.step = function (a, dt, I, wind, easy, gust) {
         fd.set(ch * ff - sh * fl, N, sh * ff + ch * fl);
         acc.add(fd);
         sF.copy(fd).applyQuaternion((this.qi || (this.qi = new T.Quaternion())).copy(a.q).invert());
-        Mx += Y * sF.z - Z * sF.y;
-        My -= Z * sF.x - X * sF.z;
-        Mz += X * sF.y - Y * sF.x;
+        Mx += (Y - dc[1]) * sF.z - (Z - dc[2]) * sF.y;
+        My -= (Z - dc[2]) * sF.x - (X - dc[0]) * sF.z;
+        Mz += (X - dc[0]) * sF.y - (Y - dc[1]) * sF.x;
         if (pen > 0.65) a.p.y += pen - 0.65;
       }
     // kuyruk: yere değerse kızak gibi sürter, hiçbir zaman içine girmez
@@ -640,7 +785,7 @@ FP.step = function (a, dt, I, wind, easy, gust) {
       a.air = 0;
     }
     if (!nC && gnear < S.gh * 1.2 && a.gear > 0.95) {
-      const e = FW.h(a.p.x + 30 * F.x, a.p.z + 30 * F.z);
+      const e = FW.ground(a.p.x + 30 * F.x, a.p.z + 30 * F.z);
       if (e - a.p.y > 12) this.crash(a, 'Yamaca çarptın');
     }
     if (gnear < S.gh * 1.1 && a.spd > 18) {
@@ -659,7 +804,7 @@ FP.step = function (a, dt, I, wind, easy, gust) {
   a.w.y += ((My + (C.Ix - C.Iz) * p * q) / C.Iy) * dt;
   a.w.set(clamp(a.w.x, -9, 9), clamp(a.w.y, -4, 4), clamp(a.w.z, -4, 4));
   // tam dönüş sayacı (iki kumanda düzeninde de)
-  if (a.gnd || Math.abs(a.w.x) < 0.3) a.rA = 0;
+  if (a.gnd || Math.abs(a.w.x) < Math.min(0.3, A.pr * 0.35)) a.rA = 0;
   else {
     a.rA = (a.rA || 0) + a.w.x * dt;
     if (Math.abs(a.rA) >= TAU) {
@@ -695,6 +840,21 @@ FP.step = function (a, dt, I, wind, easy, gust) {
     a.da = a.de = a.dr = 0;
   }
   if (a.g > P.n * 1.55 && a.air > 1.5 && P.n < 5) this.crash(a, 'Kanat fazla yüke dayanamadı');
+  // binalar, köprüler, simge yapılar
+  if (!a.crash && a.spd > 2 && CRP.ucak(a)) {
+    const n = CRP.n,
+      vn = a.v.dot(n);
+    if (a.gnd && a.spd < 12) {
+      // yerde yavaşça dokunursa durur, içinden geçmez
+      if (vn < 0) a.v.addScaledVector(n, -vn * 1.4).multiplyScalar(0.6);
+      a.p.x += n.x * 0.06;
+      a.p.z += n.z * 0.06;
+      a.w.multiplyScalar(0.7);
+    } else {
+      a.bn = { p: CRP.h.clone(), n: n.clone() };
+      this.crash(a, TN.yakin(CRP.h.x, CRP.h.z, 60) || TN.k ? 'Tünele çarptın' : CRP.h.y > 0 && FW.h(CRP.h.x, CRP.h.z) < 0.5 ? 'Köprüye çarptın' : 'Binaya çarptın');
+    }
+  }
   a.comp = Math.max(
     0,
     a.comp -
@@ -707,9 +867,10 @@ FP.step = function (a, dt, I, wind, easy, gust) {
 // Kısa dokunuş yavaş, basılı tutmak hızlı döndürür. Burnu dikip kolu çekmeye devam edersen güçlü uçak lup atar.
 FP.roll = function (a, x, dt, V) {
   const P = a.P,
+    A = FA[a.id],
     dik = Math.abs(a.F.y) > 0.82;
   if (a.gnd || a.crash) {
-    a.lp = a.tT = 0;
+    a.lp = a.tT = a.rw = 0;
     a.bH = null;
     return clamp(-a.bank * 2.1, -1, 1);
   }
@@ -731,16 +892,20 @@ FP.roll = function (a, x, dt, V) {
   if (Math.abs(x) > 0.04) {
     a.tT = Math.min(1, (a.tT || 0) + dt);
     a.bH = null;
-    let w = x * (0.5 + 0.5 * Math.abs(x)) * clamp(P.roll * 1.45, 1.3, 4.4) * (0.7 + 0.3 * sstep(0.05, 0.4, a.tT));
+    // hız düşükken kanatçık az tutar; ağır uçak istenen hıza geç ulaşır, ters yöne de geç döner
+    const w = x * (0.5 + 0.5 * Math.abs(x)) * A.pr * clamp(V / (P.vs * 2), 0.55, 1) * (0.7 + 0.3 * sstep(0.05, 0.4, a.tT));
+    a.rw = (a.rw || 0) + (w - (a.rw || 0)) * damp(1 / A.pt, dt);
     // teker boyunda kanat ucu yere değmesin
-    if (a.agl < 18 && a.U.y > 0 && a.bank * w > 0) w *= clamp((0.42 - Math.abs(a.bank)) * 6, 0, 1);
-    return w;
+    if (a.agl < 18 && a.U.y > 0 && a.bank * a.rw > 0) a.rw *= clamp((0.42 - Math.abs(a.bank)) * 6, 0, 1);
+    return a.rw;
   }
   a.tT = 0;
-  a.w.x *= Math.exp(-(10 + Math.abs(a.w.x) * 4) * dt); // kol bırakılınca dönüş hemen durur
+  // kol bırakılınca hafif uçak hemen durur, ağır uçak birkaç derece daha süzülüp durur
+  a.rw = (a.rw || 0) * Math.exp(-dt / Math.max(0.008, A.pt * 0.36 - 0.03));
+  if (a.bH == null) a.w.x += (a.rw - a.w.x) * damp(clamp(6 / A.pt, 5, 80), dt);
   if (dik) a.bH = null;
-  else if (a.bH == null && Math.abs(a.w.x) < 0.35) a.bH = Math.abs(a.bank) < 0.07 ? 0 : a.bank;
-  return a.bH == null ? 0 : clamp(wrap(a.bH - a.bank) * 2.6, -0.6, 0.6);
+  else if (a.bH == null && Math.abs(a.rw) < 0.03 && Math.abs(a.w.x) < 0.12) a.bH = Math.abs(a.bank) < 0.07 ? 0 : a.bank;
+  return a.bH == null ? a.rw : clamp(wrap(a.bH - a.bank) * 2.6, -0.6, 0.6);
 };
 FP.crash = function (a, why) {
   if (a.crash) return;
@@ -818,7 +983,7 @@ FP.scan = function (a, o, hd, fin) {
   o.gr = gr;
 };
 // seyir yüksekliği: iki pistin yükseğine göre
-FP.seyir = (D) => (D.id === 'B' ? Math.max(APT[0].y, APT[1].y) + 950 : D.y + 620);
+FP.seyir = (D) => (D.id !== 'A' ? Math.max(APT[0].y, APT[1].y) + 950 : D.y + 620);
 FP.auto = function (a, o, dt) {
   const P = a.P,
     B = o.to,
@@ -834,7 +999,7 @@ FP.auto = function (a, o, dt) {
   if (!o.st) o.st = a.gnd ? 'kalk' : 'seyir';
   let hd = 0,
     alt = o.alt,
-    vT = Math.min(P.vmax * 0.8, 145),
+    vT = Math.min(P.vmax * 0.8, o.hiz && dist > 9500 ? 250 : 145), // ülkeler arasında daha hızlı seyir
     fl = 0,
     ge = 0,
     vsMax = 0.17;
@@ -1051,7 +1216,7 @@ const FS = {
     S(N.bus.gain, on ? 1 : 0);
     S(N.cab.frequency, inside ? (a.P.pax > 1 && g.kind !== 'p' ? 520 : 950) : 7000);
     const pist = 'birv'.includes(E.k);
-    AU.piston(on && pist && e > 0.02, E, rv * 0.96, run * rv, g.ne, g.egz);
+    AU.piston(on && pist && e > 0.02, E, rv * 0.96, run * rv, Math.min(4, g.ne), g.egz);
     if (AU.eng) S(AU.eng.lp.Q, 0.8);
     if (g.prop) {
       // pala geçiş sesi: palalar × devir. Uçlar ses hızına yaklaşınca testere gibi vızlar
@@ -1087,7 +1252,7 @@ const FS = {
       const sz = Math.pow(E.kN / 76, -0.3),
         hb = clamp(E.bpr / 5, 0, 1.6),
         raw = 1 - Math.min(1, hb),
-        ld = clamp(0.75 + Math.log10(E.kN * g.ne) * 0.16, 0.7, 1.25);
+        ld = clamp(0.75 + Math.log10(E.kN * g.nt) * 0.16, 0.7, 1.25);
       S(N.lo.g.gain, run * (0.16 + e * 0.75 + a.ab * 0.95) * ld);
       S(N.lo.b.frequency, clamp((130 + e * 260 + a.ab * 130) * Math.pow(sz, 0.6), 70, 900));
       S(N.mid.g.gain, run * (0.03 + e * (0.16 + 0.34 * raw) + a.ab * 0.42) * ld);

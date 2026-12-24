@@ -49,7 +49,7 @@ async function boot3D() {
         document.fonts.load('900 italic 40px "Sofia Sans Extra Condensed"'),
         document.fonts.load('900 40px "Sofia Sans Extra Condensed"'),
         document.fonts.load('700 40px "Sofia Sans"'),
-        document.fonts.load('400 40px "Marcellus"', 'ŞğıİAa'),
+        document.fonts.load('700 40px "Schibsted Grotesk"', 'ŞğıİAa'),
       ]),
       new Promise((r) => setTimeout(r, 1500)),
     ]);

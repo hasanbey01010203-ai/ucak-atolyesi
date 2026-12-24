@@ -637,7 +637,7 @@ function defaultSave() {
     mods: {},
     fits: {},
     keys: {},
-    fset: { inv: false, pro: false, gfx: true, wx: 'sakin', tod: 'gun', mouse: false, al: true, dep: '', arr: '' },
+    fset: { inv: false, pro: false, sade: true, oto: true, gfx: true, wx: 'sakin', tod: 'gun', mouse: false, al: true, dep: '', arr: '' },
     gorev: {},
     tel: {},
     fstat: { time: 0, land: 0, best: 0, top: 0, topN: '', alt: 0, altN: '', gmax: 0, mach: 0, km: 0, takla: 0, loop: 0 },
@@ -716,12 +716,22 @@ const planeById = (id) => PLANES.find((p) => p.id === id) || PLANES[0];
 const hasPlane = (id) => all() || !!save.planes[id];
 const hasEng = (id) => all() || !!save.eng[id] || PLANES.some((p) => p.e === id && save.planes[p.id]);
 const hasMod = (eid, k) => !!modsOf(eid)[k];
-// uçağın ayarları: motor, güç, yük, renk, desen, yazı
+// oyuncunun ek motorları: [motor, x, y, z, bağ x, bağ y, bağ z] (x ileri, y sola, z yukarı; metre). Bozuk kayıt atılır.
+const EKN = 100;
+const ekTemiz = (L) =>
+  Array.isArray(L)
+    ? L.filter((e) => Array.isArray(e) && e.length === 7 && ENG.some((q) => q.id === e[0]) && e.slice(1).every((v) => typeof v === 'number' && Math.abs(v) < 60)).slice(0, EKN)
+    : [];
+// uçağın ayarları: motor, güç, yük, renk, desen, yazı, ek motorlar
 function fitOf(id) {
   const P = planeById(id),
     f = obj(save.fits[id]),
-    tx = obj(f.tx);
+    tx = obj(f.tx),
+    ek = ekTemiz(f.ek);
   return {
+    ek,
+    ana: f.ana !== false || !ek.length, // fabrika yerindeki motor; başka motor yoksa sökülemez
+    den: f.den !== false, // otomatik denge
     eng: ENG.some((e) => e.id === f.eng) ? f.eng : P.e,
     pw: clamp(num(f.pw, 100), 10, save.admin ? 300 : 100),
     fuel: clamp(num(f.fuel, P.f0), 5, 100),
@@ -749,6 +759,9 @@ const factory = (id) => ({
   pat: 0,
   fin: 0,
   smk: '',
+  ek: [],
+  ana: true,
+  den: true,
   tx: { body: planeById(id).tx || '', tail: '', nose: '', reg: '', font: 0, size: 1, c: '', flag: true },
   stock: 1,
 });
@@ -845,6 +858,7 @@ const KEYS = [
       ['v4', 'Kule', 'Digit4'],
       ['v5', 'Yolcu koltuğu', 'Digit5'],
       ['tw', 'Zamanı hızlandır', 'KeyX'],
+      ['hrt', 'Dünya haritası (serbest uçuş)', 'Enter'],
       ['help', 'Tuş listesi', 'KeyH'],
       ['hud', 'Göstergeleri gizle', 'KeyU'],
       ['pause', 'Duraklat', 'KeyP'],

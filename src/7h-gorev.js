@@ -680,6 +680,38 @@ GH.rock = (o) => {
   );
 };
 
+// tünelin içinden geçiş: hangi yönden girilirse girilsin sayılır
+GH.tunel = (t, o) => {
+  let z0 = 0;
+  const P = V3(),
+    g = Object.assign(
+      {
+        t: t.ad.replace(/[^ ]+/g, (w) => w[0] + w.slice(1).toLocaleLowerCase('tr')).replace(/Tüneli$/, 'Tüneli’nden geç'),
+        tn: t,
+        h: 'Kemerin ortasına nişan al, içeride düz uç',
+        f: (M) => {
+          const s = TN.son;
+          if (!s || s.t !== t || s.z < z0) return false;
+          M.n.hz = Math.min(M.n.hz, s.v);
+          return true;
+        },
+        // dışarıda yakın ağzı, içeride çıkışı gösterir
+        p: () => {
+          const a = FM.a,
+            [u] = TN.yerel(t, a.p.x, a.p.z, [0, 0]),
+            ic = TN.gc && TN.gc.t === t,
+            k = ic ? -TN.gc.y : Math.sign(u) || 1,
+            [x, z] = TN.dunya(t, k * TN.HL, 0);
+          return P.set(x, t.y + 14, z);
+        },
+        s: () => (TN.gc && TN.gc.t === t ? 'İçeridesin, düz tut' : ''),
+      },
+      o,
+    );
+  g.on = () => (z0 = GX.time);
+  return g;
+};
+
 // ---------- bölümler
 const GRC = [
   { n: 'Uçuş okulu', s: 'Cessna 172 ile ilk adımlar', h: 'Hasan on dokuz yaşında, cebinde bir öğrenci kartı ve küçükken uçurduğu uçurtmanın ipi var.' },
@@ -717,7 +749,7 @@ const GRV = [
       M.G.push(
         GH.takeoff({ r: [NH, 'Gaz tam açık. Uçak hızlanınca kolu yavaşça çek.'] }),
         GH.climb(120, { r: [NH, 'İşte bu! Tırmanmaya devam, burnu ufkun biraz üstünde tut.'] }),
-        GH.is('Flapları kapat', (M, a) => a.flapT < 0.1, { h: () => FHUD.key('flapu', TL('FLAPS') + ' düğmesi') + ' ile kapatılır', r: [NH, 'Artık kanat flabına ihtiyacın yok, topla.'] }),
+        GH.is('Flapları kapat', (M, a) => a.flapT < 0.1, { oto: { f: 0 }, h: () => FHUD.key('flapu', TL('FLAPS') + ' düğmesi') + ' ile kapatılır', r: [NH, 'Artık kanat flabına ihtiyacın yok, topla.'] }),
         GH.climb(280, { r: [NH, 'Üç yüz metreye az kaldı.'] }),
       );
       M.son = ['Nermin Hoca gülümsüyor', '“Bugünü takvimine yaz Hasan. İlk kalkışını yaptın.”'];
@@ -778,17 +810,20 @@ const GRV = [
       GK.air(M, p.x, p.z, 0, Math.max(p.y, GK.top(p.x + 1500, p.z, 1500) + 260));
       const v = () => FM.a.P.vs0 * 1.42;
       M.G.push(
-        GH.is('Flapları tam aç', (M, a) => a.flapT > 0.9, {
+        GH.is('Flapları tam aç', (M, a) => a.flap > 0.9, {
+          oto: { f: 1 },
           h: () => FHUD.key('flap', TL('FLAPS') + ' düğmesi') + ' · gazı da azalt',
           r: [NH, 'Gazı yarıya çek, flapları kademe kademe aç.'],
-          k: (M, a) => a.flapT,
+          k: (M, a) => a.flap,
         }),
         GH.hold(() => UN.S(v()) + ' altına in ve orada kal', (M, a) => a.V < v() && a.agl > 60, 10, {
+          oto: { f: 1 },
           r: [NH, 'Yavaşla ama düşme. Burun yukarı, gaz az.'],
           s: (M, a) => 'Hızın ' + UN.S(a.V),
           yum: 1,
         }),
         GH.is('Flapları kapat, tam gazla hızlan', (M, a) => a.flapT < 0.1 && a.V > a.P.vs * 1.45, {
+          oto: { f: 0 },
           r: [NH, 'Çok iyi. Şimdi tam gaz, flapları topla.'],
           s: (M, a) => UN.S(a.V) + ' / ' + UN.S(a.P.vs * 1.45),
         }),
@@ -1594,6 +1629,7 @@ const GRV = [
           r: ['Kule', 'Ağır kalkış, pist senin. Rüzgâr hafif, yol açık.'],
         }),
         GH.is('İniş takımını topla', (M, a) => a.gearT < 0.5, {
+          oto: { g: 0 },
           h: () => FHUD.key('gear', TL('GEAR') + ' düğmesi'),
           r: ['İkinci pilot', 'Pozitif tırmanış, takım yukarı.'],
         }),
@@ -1758,14 +1794,16 @@ const GRV = [
         }),
         hdg(H[1]),
         GH.hold(() => UN.S(v2) + ' altına yavaşla, flapı bir kademe aç', (M, a) => a.V < v2 && a.flapT > 0.2, 2, {
+          oto: { f: 0.35 },
           r: ['Müfettiş', 'Yaklaşma için hazırlanın.'],
           s: (M, a) => 'Hızın ' + UN.S(a.V),
         }),
       ];
       L.push(
         a.P.fix
-          ? GH.is('Flapı topla', (M, a) => a.flapT < 0.1, { r: ['Müfettiş', 'Pas geçiyoruz, uçağı temizleyin.'] })
+          ? GH.is('Flapı topla', (M, a) => a.flapT < 0.1, { oto: { f: 0 }, r: ['Müfettiş', 'Pas geçiyoruz, uçağı temizleyin.'] })
           : GH.is('İniş takımını indir', (M, a) => a.gearT > 0.5 && a.gear > 0.9, {
+              oto: { g: 1 },
               h: () => FHUD.key('gear', TL('GEAR') + ' düğmesi'),
               r: ['Müfettiş', 'Ve son olarak: takım aşağı.'],
             }),
@@ -1836,7 +1874,7 @@ const GRV = [
           s: (M) => Math.max(0, 12 - Math.round(M.t - M.n.t0)) + ' sn',
           r: ['Kule', 'Pas geç, pas geç! Pistte araç var, hemen tırman!'],
         }),
-        GH.is('İniş takımını topla', (M, a) => a.gearT < 0.5, { h: () => FHUD.key('gear', TL('GEAR') + ' düğmesi') }),
+        GH.is('İniş takımını topla', (M, a) => a.gearT < 0.5, { oto: { g: 0 }, h: () => FHUD.key('gear', TL('GEAR') + ' düğmesi') }),
         GH.climb(400, {
           r: ['Kule', 'Pas geçişin görüldü. Dört yüz metreye tırman, özür dileriz.'],
           f: (M, a) => {
@@ -1933,6 +1971,40 @@ const GRV = [
         GH.climb(350, { r: ['Filo', 'Şapkalar uçtu! Şimdi yukarı.'] }),
       );
       M.son = ['Şapkalar havada', 'Pistin kenarında üç şapka ve bir çay bardağı aranıyor.'];
+    },
+  },
+  {
+    id: 'tunel',
+    ch: 4,
+    ic: 'tunel',
+    ozel: 1, // her zaman açık
+    zor: 4,
+    pay: 24000,
+    pl: 'f16',
+    al: ['f16', 'hurkus', 'c172'],
+    ap: 0,
+    gor: 1,
+    name: 'Tünel geçişi',
+    desc: 'F-16 ile iki dağ tünelinin içinden uç.',
+    h: 'Karayolları iki tünelin üst boşluğunu senin için ayırdı. Kemer 42 metre geniş, F-16’nın kanadı 10 metre. Trafik altından akmaya devam ediyor; sürücüler hâlâ bunun şaka olduğunu sanıyor.',
+    y: [
+      ['Hiç halka kaçırma', (M) => !M.kacan],
+      [() => 'Tünelleri ' + UN.S(FM.a && !FM.a.P.ab ? 60 : 180) + ' üstünde geç', (M) => M.n.hz >= (FM.a.P.ab ? 180 : 60)],
+    ],
+    ip: 'Tünele uzaktan hizalan. İçeride kolu bırak, uçak kendini düz tutar; gözün hep çıkıştaki ışıkta olsun.',
+    kur(M) {
+      const R = TN.rota(),
+        v = clamp(FM.a.P.vmax * 0.5, FM.a.P.vs * 1.6, 165);
+      M.n.hz = 1e9;
+      GK.air(M, R.s.x, R.s.z, R.h, R.s.y, v);
+      M.G.push(
+        GH.rings(M, 'Halkalarla ilk tünele hizalan', R.A, { R: 62, kac: 1, r: ['Karayolları', 'Kaptan, tünel senin. Tabelada 110 yazıyor ama ona takılma.'] }),
+        GH.tunel(R.a, { r: ['Filo', 'Kemerin ortasını tut. Nefes al, içeri gir.'] }),
+        GH.rings(M, 'İkinci tünele dön', R.B, { R: 95, kac: 1, r: ['Sürücü', 'Alo, trafik radyosu mu? Az önce arabamı bir uçak solladı.'] }),
+        GH.tunel(R.b, { r: ['Karayolları', 'İkinci tünel de boş. Bu sefer kamera kaydediyor.'] }),
+        GH.climb(Math.ceil((R.b.y - M.A.y + 450) / 100) * 100, { r: ['Filo', 'Çıktın! Şimdi gökyüzüne.'] }),
+      );
+      M.son = ['Tünelin ucundaki ışık sendin', 'Radyolar bütün akşam “tünelden geçen uçağı” konuştu.'];
     },
   },
   {
@@ -2048,7 +2120,7 @@ const GRV = [
       GK.rwy();
       M.G.push(
         GH.takeoff({ r: ['Hakem', 'Kronometre çalışıyor. Art yakıcı serbest.'] }),
-        GH.is('İniş takımını topla', (M, a) => a.gearT < 0.5, { h: () => FHUD.key('gear', TL('GEAR') + ' düğmesi') }),
+        GH.is('İniş takımını topla', (M, a) => a.gearT < 0.5, { oto: { g: 0 }, h: () => FHUD.key('gear', TL('GEAR') + ' düğmesi') }),
         GH.is(
           () => UN.H(9000) + ' yüksekliğe çık',
           (M, a) => a.p.y > 9000,
@@ -2770,6 +2842,7 @@ const GIC = {
   tono: '<path d="M4 12a8 8 0 0 1 14.500-4.600M20 12a8 8 0 0 1-14.500 4.600M19 3.500v4.300h-4.300M5 20.500v-4.300h4.300M8.500 12h7M12 10.300v3.400"/>',
   ters: '<path d="M3 5.500h18M7 13.500l5 1.500 5-1.500M12 9.500v9M9.500 18.500l2.500-1 2.500 1M5 11l7 2.200L19 11M9 5.500V3.200M15 5.500V3.200"/>',
   lup: '<circle cx="13" cy="10" r="7.500"/><path d="M1.500 20.500c5 .8 9.500-.4 11.500-3M16.500 1.700l-3.700.8 2.200 3"/>',
+  tunel: '<path d="M2.500 20.500V13a9.500 9.500 0 0 1 19 0v7.500M1 20.500h22M6 20.500v-7a6 6 0 0 1 12 0v7M12 12v5.500M8.800 15.600h6.400M10.800 17.700h2.400"/>',
   halka: '<ellipse cx="6.500" cy="15" rx="3.500" ry="5.500"/><ellipse cx="17.500" cy="9" rx="3.500" ry="5.500"/><path d="M6.500 15c4 0 7-6 11-6h4M19.500 7l2.300 2-2.300 2"/>',
   kol: '<path d="M12 3l3 6.500-3-1.200-3 1.200zM5.500 12l3 6.500-3-1.200-3 1.200zM18.500 12l3 6.500-3-1.200-3 1.200zM12 13.500v7"/>',
   seri: '<path d="M2 12c0-5 4.500-5 4.500 0S11 17 11 12s4.500-5 4.500 0 4.500 5 4.500 0M18 13.500l2 -1.700 1.700 2"/>',
@@ -2859,13 +2932,13 @@ Object.assign(GV, {
     // bölümü açmak için önceki bölümden kaç görev daha gerekli
     if (!ch || all()) return 0;
     const L = this.L(ch - 1),
-      n = L.filter((m) => !m.own).length - 2;
+      n = L.filter((m) => !m.own && !m.ozel).length - 2;
     return Math.max(this.chNeed(ch - 1), n - L.filter((m) => this.mask(m.id) & 1).length, 0);
   },
   acik(m) {
-    if (all()) return true;
+    if (all() || m.ozel) return true;
     if (this.chNeed(m.ch)) return false;
-    const L = this.L(m.ch);
+    const L = this.L(m.ch).filter((x) => !x.ozel);
     return L.indexOf(m) <= L.filter((x) => this.mask(x.id) & 1).length + 1;
   },
   nextM() {
@@ -3232,6 +3305,7 @@ Object.assign(GV, {
     const M = this.M;
     this.M = this.cur = this.oto = this.res = null;
     for (const id of ['#gv-hud', '#gv-at', '#gv-mk']) $(id).hidden = true;
+    document.body.style.removeProperty('--snt');
     if (!M) return;
     for (const f of M.fr) {
       try {
@@ -3330,6 +3404,7 @@ const GHD = {
   pasgec: () => ['Yaklaşmaya başla', '“Pas geç” emrinde tam gaz tırman', UN.H(400) + ' yüksekliğe çık'],
   tarife: () => ['Havalan ve ' + UN.H(500) + ' yüksel', 'Karşı şehre uç', 'Piste in ve dur'],
   alcak: () => ['Pist boyunca ' + UN.H(30) + ' altında uç', 'Sonunda ' + UN.H(350) + ' yüksel'],
+  tunel: () => ['İki halkayla ilk tünele hizalan', 'Dağın içinden geç', 'Halkaları izle, ikinci tünelden de geç', 'Gökyüzüne tırman'],
   dikey: () => ['Hız topla', '25 saniyede ' + UN.H(2500) + ' tırman'],
   ses: () => ['Mach 1’i geç', '20 saniye ses üstünde kal'],
   irtifa: () => ['Havalan, takımı topla', UN.H(9000) + ' yüksekliğe çık'],
@@ -3386,6 +3461,12 @@ Object.assign(GV, {
   hudInit(M) {
     $('#gv-hud').hidden = false;
     $('#gv-ht').textContent = M.m.name;
+    // roket düğmesi listenin altına iner, saati örtmez
+    if (!this.ro && window.ResizeObserver) {
+      const h = $('#gv-hud');
+      this.ro = new ResizeObserver(() => h.offsetHeight && document.body.style.setProperty('--snt', h.offsetTop + h.offsetHeight + 8 + 'px'));
+      this.ro.observe(h);
+    }
     $('#gv-hi').innerHTML = gic(M.m.ic);
     this.tx = {};
     this.mh = this.ao = this.ag = this.mo = undefined;
@@ -3592,69 +3673,25 @@ Object.assign(GV, {
   },
 });
 
-// ---------- görev ekranı: uçak sahnede, solda brifing, altta görev şeridi
+// ---------- görev ekranı: solda sade liste, sağda uçak ve UÇ düğmesi
 Object.assign(GV, {
   // rütbe rozeti: kanat ve yıldızlar
   rozet(i) {
     const on = i / (GRR.length - 1),
       w = Array.from({ length: 3 }, (_, k) => '<path d="M' + (27 - k) + ' ' + (23 + k * 4) + 'L' + (5 + k * 5) + ' ' + (17 + k * 5) + 'l3 ' + (4 - k * 0.6) + ' ' + (18 - k * 5) + ' 4z"/>').join('');
     return (
-      '<svg class="gv-rz" viewBox="0 0 64 48" aria-hidden="true"><g fill="url(#gvA)">' +
+      '<svg class="gv-rz" viewBox="0 0 64 48" aria-hidden="true"><g fill="currentColor">' +
       w +
       '<g transform="matrix(-1 0 0 1 64 0)">' +
       w +
-      '</g></g><path d="M32 6l11 4.500v11c0 9-5 14.500-11 17.500-6-3-11-8.500-11-17.500v-11z" fill="#141a28" stroke="url(#gvA)" stroke-width="2.200"/>' +
+      '</g></g><path d="M32 6l11 4.500v11c0 9-5 14.500-11 17.500-6-3-11-8.500-11-17.500v-11z" fill="none" stroke="currentColor" stroke-width="2.200"/>' +
       (i === GRR.length - 1
-        ? '<path d="M24.500 26l7.500-13 7.500 13-7.500-3.200z" fill="#c8202f" stroke="#f6e2ae" stroke-width="1"/><circle cx="32" cy="30.500" r="1.800" fill="#f6e2ae"/>'
-        : Array.from({ length: Math.min(3, Math.ceil(on * 4)) }, (_, k) => '<path d="M25 ' + (28 - k * 6) + 'l7-3.500 7 3.500" fill="none" stroke="#f6e2ae" stroke-width="2.400"/>').join('') +
-          (i > 4 || !i ? '<circle cx="32" cy="' + (i ? 12.5 : 22) + '" r="' + (i ? 1.6 : 3) + '" fill="#f6e2ae"/>' : '')) +
+        ? '<path d="M24.500 26l7.500-13 7.500 13-7.500-3.200z" fill="#c8202f" stroke="none"/>'
+        : Array.from({ length: Math.min(3, Math.ceil(on * 4)) }, (_, k) => '<path d="M25 ' + (28 - k * 6) + 'l7-3.500 7 3.500" fill="none" stroke="currentColor" stroke-width="2.400"/>').join('') +
+          (i > 4 || !i ? '<circle cx="32" cy="' + (i ? 12.5 : 22) + '" r="' + (i ? 1.6 : 3) + '" fill="currentColor"/>' : '')) +
       '</svg>'
     );
   },
-  // kart resmi: saate ve havaya göre küçük bir manzara
-  resim(m, tod) {
-    const h = [...m.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7),
-      q = (k) => ((h * (k * 37 + 11)) % 1000) / 1000,
-      dz = ['arama', 'yangin'].includes(m.id) ? (m.id === 'arama' ? 1 : 0) : 0,
-      jet = m.ch >= 4,
-      G = [
-        ['#2f7fc0', '#a8d5ea', '#f3dfae'],
-        ['#1f6f8f', '#8fd0c4', '#f4e6b0'],
-        ['#355f86', '#c79f8a', '#f0c58c'],
-        ['#27497e', '#8aa9d6', '#f0dcc8'],
-        ['#142a56', '#4a78b8', '#e0b98a'],
-        ['#3a1230', '#a8323f', '#f0b45e'],
-      ][m.ch],
-      S = { gun: G, aksam: ['#2a2350', '#a3485a', '#f2a65a'], gece: ['#05070f', '#111c38', '#26365c'] }[tod || 'gun'],
-      C = m.wx === 'firtina' ? ['#1a212c', '#3d4a58', '#77828a'] : m.wx === 'ruzgar' ? ['#4a6f8c', '#9fb6c2', '#d9d6c4'] : S,
-      id = 'g' + m.id + (tod || ''),
-      dg = (y, a, c) => {
-        let d = 'M0 90V' + y;
-        for (let i = 0; i <= 8; i++) d += 'L' + i * 20 + ' ' + (y - Math.abs(Math.sin(i * 1.7 + q(1) * 9 + y)) * a).toFixed(1);
-        return '<path d="' + d + 'V90z" fill="' + c + '"/>';
-      },
-      gc = tod === 'gece';
-    let s =
-      '<svg class="gv-art" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="' +
-      id +
-      '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' +
-      C[0] +
-      '"/><stop offset=".62" stop-color="' +
-      C[1] +
-      '"/><stop offset="1" stop-color="' +
-      C[2] +
-      '"/></linearGradient></defs><path fill="url(#' +
-      id +
-      ')" d="M0 0h160v90H0z"/>';
-    if (gc) for (let i = 0; i < 22; i++) s += '<circle cx="' + ((i * 47 + q(2) * 60) % 160).toFixed(0) + '" cy="' + ((i * 23) % 52) + '" r="' + (i % 4 ? 0.5 : 0.9) + '" fill="#fff" opacity=".8"/>';
-    s += m.wx === 'firtina' ? '<path d="M112 6l-9 20h7l-6 19 18-25h-8l8-14z" fill="#f6e2ae" opacity=".85"/>' : '<circle cx="' + (56 + q(3) * 52).toFixed(0) + '" cy="' + (tod === 'aksam' ? 52 : 20) + '" r="' + (tod === 'aksam' ? 12 : 8) + '" fill="' + (gc ? '#e6ecff' : '#fff3cf') + '" opacity=".9"/>';
-    if (jet) s += '<path d="M0 74C40 66 84 44 150 8" stroke="#fff" stroke-width="2.500" fill="none" opacity=".5"/>';
-    s += dg(66, 20, gc ? '#0b1224' : tod === 'aksam' ? '#4a2a4e' : ['#5b8a98', '#3f7f7c', '#6a5a62', '#4a6390', '#31476e', '#4c1a33'][m.ch]);
-    s += dz ? '<path d="M0 68h160v22H0z" fill="#1c4a63"/><path d="M0 73h30M44 77h40M96 72h50M20 83h60M100 85h40" stroke="#8fc0cf" stroke-width="1" opacity=".6"/>' : dg(80, 12, gc ? '#060a14' : tod === 'aksam' ? '#24152c' : ['#3a6a45', '#27584a', '#3f4a34', '#2f4450', '#1c2b44', '#240f1f'][m.ch]);
-    if (m.ch === 5) s += '<path d="M30 0l-14 90h20zM132 0l12 90h-22z" fill="#fff" opacity=".07"/><path d="M0 90C50 60 100 74 160 34" stroke="#c8202f" stroke-width="3" fill="none" opacity=".8"/><path d="M0 95C50 65 100 79 160 39" stroke="#f5f0e6" stroke-width="3" fill="none" opacity=".7"/>';
-    return s + '</svg>';
-  },
-  zorluk: (n) => '<span class="gv-zr" aria-label="Zorluk ' + n + ' / 5">' + Array.from({ length: 5 }, (_, i) => '<i' + (i < n ? ' class="y"' : '') + '></i>').join('') + '</span>',
   yildiz: (k) => '<span class="gv-st">' + [0, 1, 2].map((i) => STAR.replace('<svg', '<svg' + (k & (1 << i) ? ' class="y"' : ''))).join('') + '</span>',
   hava: (m, tod) => ({ gun: 'Gündüz', aksam: 'Gün batımı', gece: 'Gece' })[tod] + ({ ruzgar: ', rüzgârlı', firtina: ', fırtınalı' }[m.wx] || ''),
 
@@ -3688,6 +3725,7 @@ Object.assign(GV, {
   },
   // ekrandan çıkış: oyuncunun kendi uçağı geri gelir
   kapat() {
+    if (this.tab === 7) return this.sekme(0);
     clearTimeout(this.pt);
     this.sh = '';
     UI.home();
@@ -3725,10 +3763,11 @@ Object.assign(GV, {
     for (const c of document.querySelectorAll('#gv-rl .gv-c')) {
       const on = c.dataset.id === s.m.id && (c.dataset.g || '') === (s.gun == null ? '' : String(s.gun));
       c.setAttribute('aria-pressed', on);
-      if (on && kay) c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      if (on && kay) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     this.goster();
   },
+  // 0-5 bölümler, 6 günlük görevler, 7 rütbeler
   sekme(i) {
     this.tab = i;
     AU.click();
@@ -3739,191 +3778,117 @@ Object.assign(GV, {
   },
   draw() {
     const y = this.total(),
-      L = this.L(),
-      r = this.rank(y),
-      nx = GRR[r + 1],
-      s = this.S();
-    // üst bant
-    const R = $('#gv-rk');
-    R.innerHTML = this.rozet(r) + '<span><b></b><i class="gv-br"><i></i></i><em></em></span>';
-    R.querySelector('b').textContent = GRR[r].n;
-    R.querySelector('em').innerHTML = STAR + ' ' + y + ' / ' + L.length * 3;
-    R.querySelector('.gv-br i').style.transform = 'scaleX(' + (nx ? (y - GRR[r].y) / (nx.y - GRR[r].y) : 1).toFixed(3) + ')';
-    // sekmeler
-    const T = $('#gv-tb'),
+      i = this.tab,
       bd = this.badge(),
-      gn = 3 - s.d.y.filter((x) => x === 1).length;
-    T.innerHTML = '';
-    [...GRC.map((c) => c.n), 'Günlük', 'Rütbeler'].forEach((n, i) => {
-      const b = el('button', ''),
-        kl = i < 6 && this.chNeed(i) > 0,
-        K = i < 6 ? this.L(i) : null;
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', i === this.tab);
-      b.innerHTML = kl ? gic('kilit') : '';
-      b.append(el('span', '', n));
-      if (K && !kl) b.append(el('small', '', K.filter((m) => this.mask(m.id) & 1).length + '/' + K.length));
-      const bn = i === 6 ? gn : i === 7 ? bd : 0;
-      if (bn) b.append(el('u', '', String(bn)));
-      if (kl) b.classList.add('kl');
-      b.onclick = () => this.sekme(i);
-      T.append(b);
-    });
-    const sl = T.children[this.tab];
-    T.scrollLeft = Math.max(0, sl.offsetLeft - 60);
-    const S7 = this.tab === 7;
-    $('#s-gorev').classList.toggle('rt', S7);
+      R = $('#gv-rk'),
+      S7 = i === 7,
+      D = this.S().d;
+    R.innerHTML = STAR;
+    R.append(el('b', '', y + ' / ' + this.L().length * 3));
+    if (bd && !S7) R.append(el('em', 'rz', String(bd)));
+    R.setAttribute('aria-pressed', S7);
+    $('#gv-tb').hidden = $('#gv-rl').hidden = $('#gv-in1').hidden = $('#gv-go').hidden = S7;
     $('#gv-pg').hidden = !S7;
-    $('#gv-mn').hidden = $('#gv-ft').hidden = S7;
     if (S7) this.rutbe();
     else {
+      const q = i < 6 ? this.chNeed(i) : 0,
+        L = i < 6 ? this.L(i) : null;
+      $('#gv-bn').textContent = i < 6 ? GRC[i].n : 'Bugünün görevleri';
+      $('#gv-bs').textContent =
+        i === 6
+          ? D.b
+            ? 'Üçü de tamam, yarın yenileri gelir'
+            : 'Üçünü de bitir, ' + fmt(6000) + ' TL daha kazan'
+          : q
+            ? 'Açmak için ' + q + ' görev daha tamamla'
+            : L.filter((m) => this.mask(m.id) & 1).length + ' / ' + L.length + ' tamam';
       this.brief();
       this.rail();
     }
     UI.money();
   },
+  // seçili görev: adı, tek cümle hedef, ödül
   brief() {
-    const B = $('#gv-bd'),
-      s = this.sel,
+    const s = this.sel,
       m = s.m,
       G = s.gun != null ? this.gunL()[s.gun] : null,
       ac = G ? true : this.acik(m),
-      k = this.mask(m.id),
-      L = this.L(m.ch),
       tod = G ? G.tod : m.tod || 'gun',
-      n = this.nextM();
-    B.innerHTML = '';
-    B.scrollTop = 0;
-    const c = el('div', 'gv-ch');
-    c.append(el('span', 'lx-chip' + (!G && n === m && !(k & 1) ? ' al' : ''), G ? 'Günlük görev ' + (s.gun + 1) : n === m && !(k & 1) ? 'Sıradaki görev' : GRC[m.ch].n + ' ' + (L.indexOf(m) + 1) + '/' + L.length));
-    c.insertAdjacentHTML('beforeend', this.zorluk(m.zor));
-    B.append(c, el('h2', '', m.name), el('p', 'gv-hk', gT(m.h)));
-    const g = el('ol', 'gv-ad');
-    for (const t of (GHD[m.id] || (() => [gT(m.desc)]))()) g.append(el('li', '', t));
-    const w = el('div', 'gv-ik'),
-      w1 = el('div'),
-      w2 = el('div');
-    w1.append(el('h3', '', 'Hedefler'), g);
-    w2.append(el('h3', '', 'Üç yıldız için'), this.kriter(m));
-    w.append(w1, w2);
-    B.append(w);
-    // uçak ve hava
-    const u = el('div', 'gv-uc'),
-      me = this.pk[m.id] || '';
-    const cip = (id, t, sec) => {
-      const b = el('button', 'gv-p');
-      b.innerHTML = gic('ucak');
-      b.append(el('b', '', planeById(id).s || planeById(id).name), el('span', '', t));
-      b.setAttribute('aria-pressed', sec);
-      return b;
-    };
-    if (m.own) {
-      const v = hasPlane(m.pl),
-        b = cip(m.pl, v ? 'Kendi uçağın' : 'Satın al: ' + fmt(planeById(m.pl).price) + ' TL', v);
-      if (!v) {
-        b.classList.add('al');
-        b.onclick = () => {
-          UI.pv = m.pl;
-          UI.hangar('pl');
-        };
-      }
-      u.append(b);
-    } else {
-      const b = cip(m.pl, 'Görev uçağı, ödünç', !me);
-      b.onclick = () => {
-        this.pk[m.id] = '';
-        this.brief();
-        this.goster(true);
-      };
-      u.append(b);
-      for (const id of m.al)
-        if (hasPlane(id) && !(all() && !save.planes[id])) {
-          const q = cip(id, 'Kendi uçağın', me === id);
-          q.onclick = () => {
-            this.pk[m.id] = id;
-            this.brief();
-            this.goster(true);
-          };
-          u.append(q);
-        }
-    }
-    B.append(u);
-    if (m.ip) B.append(el('p', 'gv-ip', gT(m.ip)));
-    B.classList.remove('gir');
-    void B.offsetWidth;
-    B.classList.add('gir');
-    // alt bant: hava, ödül, başlat
-    const F = $('#gv-od');
-    F.innerHTML = '';
-    const h = el('span', 'gv-hv');
-    h.innerHTML = gic({ gun: 'gunes', aksam: 'aksam', gece: 'gece' }[tod]);
-    if (m.wx) h.innerHTML = gic(m.wx === 'firtina' ? 'firtina' : 'ruzgar');
-    h.append(this.hava(m, tod));
-    const p = el('b', 'gv-pr');
-    const dn = G && this.S().d.y[s.gun] === 1;
-    p.innerHTML = gic('para');
-    p.append(all() ? 'Para sınırsız' : fmt(this.pay(m) + (G && !dn ? G.pay : 0)) + ' TL');
-    F.append(h, p);
-    const st = $('#gv-go'),
-      sat = m.own && !hasPlane(m.pl);
-    st.classList.toggle('kl', !(ac && !sat));
-    st.querySelector('span').textContent = !ac ? 'Kilitli' : sat ? 'Uçağı satın al' : 'Görevi başlat';
-    st.querySelector('em').innerHTML = gic(ac && !sat ? 'oyna' : 'kilit');
+      sat = m.own && !hasPlane(m.pl),
+      dn = G && this.S().d.y[s.gun] === 1,
+      st = $('#gv-go'),
+      p = this.pk[m.id] || m.pl;
+    $('#gv-k').textContent = planeById(p).name + ' · ' + this.hava(m, tod);
+    $('#gv-h').textContent = m.name;
+    $('#gv-d').textContent = gT(m.desc);
+    $('#gv-od').textContent = all() ? '' : 'Ödül ' + fmt(this.pay(m) + (G && !dn ? G.pay : 0)) + ' TL';
+    st.classList.toggle('kl', !ac || !!sat);
+    st.setAttribute('aria-label', !ac ? 'Görev kilitli' : sat ? 'Uçağı satın al' : 'Göreve başla: ' + m.name);
     st.onclick = () => {
       if (!ac) {
         AU.deny();
         const q = this.chNeed(m.ch);
         UI.toast(q ? 'Bu bölüm için önceki bölümden ' + q + ' görev daha tamamla.' : 'Önce bu bölümden bir görev daha tamamla.');
       } else if (sat) {
+        AU.deny();
+        UI.toast('Bu görev kendi ' + planeById(m.pl).name + ' uçağınla uçulur: ' + fmt(planeById(m.pl).price) + ' TL.');
         UI.pv = m.pl;
         UI.hangar('pl');
       } else this.start(m.id, { gun: s.gun });
     };
   },
+  // ayrıntı penceresi: hikâye, hedefler, yıldız şartları, uçak seçimi
+  ayrinti(on) {
+    $('#gv-dt').classList.toggle('on', on);
+    if (!on) return;
+    const B = $('#gv-bd'),
+      m = this.sel.m;
+    $('#gv-dh').textContent = m.name;
+    B.innerHTML = '';
+    B.append(el('p', 'gv-hk', gT(m.h)));
+    const g = el('ol', 'gv-ad');
+    for (const t of (GHD[m.id] || (() => [gT(m.desc)]))()) g.append(el('li', '', t));
+    B.append(el('h3', 'lab', 'Hedefler'), g, el('h3', 'lab', 'Üç yıldız için'), this.kriter(m));
+    const O = m.own ? [] : m.al.filter((id) => hasPlane(id) && !(all() && !save.planes[id]));
+    if (O.length) {
+      const me = this.pk[m.id] || '',
+        u = UI.seg([['', 'Görev uçağı (' + planeById(m.pl).name + ')'], ...O.map((id) => [id, 'Kendi ' + planeById(id).name + ' uçağın'])], me, (id) => {
+          this.pk[m.id] = id;
+          this.brief();
+          this.goster(true);
+          this.ayrinti(true);
+        });
+      u.classList.add('gv-uc');
+      B.append(el('h3', 'lab', 'Uçak'), u);
+    }
+    if (m.ip) B.append(el('p', 'vd gv-ipc', gT(m.ip)));
+  },
   rail() {
     const R = $('#gv-rl'),
-      T = $('#gv-bt'),
-      i = this.tab,
-      G = i === 6;
+      G = this.tab === 6,
+      D = this.S().d,
+      L = G ? this.gunL() : this.L(this.tab);
     R.innerHTML = '';
-    T.innerHTML = '';
-    const q = G ? 0 : this.chNeed(i),
-      D = this.S().d;
-    T.append(el('b', '', G ? 'Bugünün görevleri' : GRC[i].n));
-    if (G) {
-      const n = D.y.filter((x) => x === 1).length;
-      T.append(el('span', '', D.b ? 'Üçü de tamam, yarın üç yeni görev var' : 'Üçünü de bitir, ' + fmt(6000) + ' TL daha kazan · ' + n + '/3'));
-    } else T.append(el('span', q ? 'kl' : '', q ? 'Açmak için önceki bölümden ' + q + ' görev daha tamamla' : GRC[i].s));
-    const L = G ? this.gunL() : this.L(i);
     L.forEach((x, j) => {
       const m = G ? x.m : x,
         k = this.mask(m.id),
         ac = G || this.acik(m),
-        c = el('button', 'gv-c' + (ac ? '' : ' kl') + ((G ? D.y[j] === 1 : k & 1) ? ' ta' : ''));
+        ta = G ? D.y[j] === 1 : k & 1,
+        c = el('button', 'gv-c' + (ac ? '' : ' kl'));
       c.dataset.id = m.id;
       if (G) c.dataset.g = j;
-      c.innerHTML =
-        this.resim(m, G ? x.tod : m.tod) +
-        '<span class="gv-ci">' +
-        gic(m.ic) +
-        '</span>' +
-        (ac ? '' : '<span class="gv-kl">' + gic('kilit') + '</span>') +
-        ((G ? D.y[j] === 1 : k & 1) ? '<span class="gv-ok">' + gic('ok') + '</span>' : '');
-      const a = el('span', 'gv-ca');
-      a.append(el('b', '', m.name));
-      const z = el('span', 'gv-cz');
-      z.innerHTML = this.yildiz(k);
-      z.append(el('em', '', G ? '+' + fmt(x.pay) + ' TL' : m.own && !hasPlane(m.pl) ? 'Kendi uçağın' : fmt(this.pay(m)) + ' TL'));
-      a.append(z);
-      c.append(a);
-      c.style.setProperty('--i', j);
+      const n = el('i', 'gv-no');
+      if (ta || !ac) n.innerHTML = gic(ta ? 'ok' : 'kilit');
+      else n.textContent = j + 1;
+      c.append(n, el('b', '', m.name));
+      c.insertAdjacentHTML('beforeend', this.yildiz(k));
       c.setAttribute('aria-pressed', this.sel.m === m && (G ? this.sel.gun === j : this.sel.gun == null));
-      c.setAttribute('aria-label', m.name + (ac ? '' : ', kilitli'));
+      c.setAttribute('aria-label', m.name + (ac ? '' : ', kilitli') + (k ? ', ' + this.stars(m.id) + ' yıldız' : ''));
       c.onclick = () => this.secim(G ? { m, gun: j } : { m }, 1);
       R.append(c);
     });
     const on = R.querySelector('[aria-pressed=true]');
-    R.scrollLeft = on ? Math.max(0, on.offsetLeft - (R.clientWidth - on.offsetWidth) / 2) : 0;
+    R.scrollTop = on ? Math.max(0, on.offsetTop - R.offsetTop - (R.clientHeight - on.offsetHeight) / 2) : 0;
   },
   // rütbe yolu ve başarımlar
   rutbe() {
@@ -3934,7 +3899,6 @@ Object.assign(GV, {
       t0 = P.scrollTop;
     P.innerHTML = '';
     const A = el('div', 'gv-yl');
-    A.style.setProperty('--n', GRR.length);
     GRR.forEach((q, i) => {
       const c = el('div', 'gv-rt' + (y >= q.y ? ' on' : '') + (i === r ? ' cu' : ''));
       c.innerHTML = this.rozet(i);
@@ -3969,7 +3933,7 @@ Object.assign(GV, {
       const v = this.bval(b),
         h = v >= b.k,
         al = !!s.b[b.id],
-        c = el('div', 'gv-bk lx-card' + (h ? ' on' : ''));
+        c = el('div', 'gv-bk' + (h ? ' on' : ''));
       c.innerHTML = gic(b.ic);
       const d = el('div');
       d.append(el('b', '', b.n), el('span', '', b.d));
@@ -3992,10 +3956,8 @@ Object.assign(GV, {
       c.append(d, q);
       B.append(c);
     }
-    P.append(el('h3', '', 'Rütbe yolu'), A, el('h3', '', 'Başarımlar'), B);
+    P.append(el('h3', 'lab', 'Rütbeler'), A, el('h3', 'lab', 'Başarımlar'), B);
     P.scrollTop = t0;
-    const cu = A.querySelector('.cu');
-    if (cu && !t0) A.scrollLeft = Math.max(0, cu.offsetLeft - A.clientWidth / 2 + 80);
   },
   // başlangıç perdesi: görev adı büyük harflerle, arkada dünya hazırlanır
   async perde(m, f) {
@@ -4074,31 +4036,7 @@ HK.on('act', (k) => {
   }
 });
 HK.on('cam', (dt, C, v2, up) => {
-  const T = GX.T,
-    a = FM.a,
-    t = GV.cv || (GV.cv = new T.Vector3());
-  // görev ekranı: uçak geniş ekranda sağda, dar ekranda üstte durur
-  if (UI.cur === 's-gorev' && FM.st === 'hangar' && !FM.eo) {
-    const w = GX.VW / GX.VH,
-      wide = w > 1,
-      d = C.position.distanceTo(v2),
-      th = Math.tan((18 * RAD * (wide ? 1 : 1.25)) );
-    t.subVectors(v2, C.position).setY(0).normalize();
-    const sx = wide ? -(GX.VH < 520 ? 0.46 : 0.36) * d * th * w : 0,
-      sy = wide ? -0.1 * d * th : -0.4 * d * th;
-    if (!wide) C.position.lerp(v2, -0.22);
-    // sağ yön = ileri × yukarı
-    const rx = -t.z * sx,
-      rz = t.x * sx;
-    C.position.x += rx;
-    C.position.z += rz;
-    v2.x += rx;
-    v2.z += rz;
-    v2.y += sy;
-    if (!wide) C.position.y += sy * 0.4;
-    C.position.y = Math.max(C.position.y, FW.ground(C.position.x, C.position.z) + 0.7);
-    return { fov: 36, near: 0.5 };
-  }
+  const a = FM.a;
   // havada biten görev: kamera uçağın çevresinde ağır ağır döner
   const o = GV.oto;
   if (o && FM.st === 'son') {
@@ -4168,7 +4106,14 @@ $('#fhud').append($('#gv-hud'), $('#gv-mk'), $('#gv-at'));
     const s = GV.sec;
     GV.open(s && s.gun == null ? s.id : undefined);
   };
-  $('#gv-rk').onclick = () => GV.sekme(7);
+  $('#gv-rk').onclick = () => GV.sekme(GV.tab === 7 ? 0 : 7);
+  $('#gv-bo').onclick = () => GV.sekme((GV.tab + 6) % 7);
+  $('#gv-bi').onclick = () => GV.sekme((GV.tab + 1) % 7);
+  $('#gv-ay').onclick = () => {
+    AU.click();
+    GV.ayrinti(true);
+  };
+  $('#gv-dt').onclick = (q) => q.target === $('#gv-dt') && GV.ayrinti(false);
   $('#gv-at').onpointerdown = (q) => {
     q.preventDefault();
     if (!GM.paused) FM.act('gv');
@@ -4177,14 +4122,18 @@ $('#fhud').append($('#gv-hud'), $('#gv-mk'), $('#gv-at'));
 addEventListener('keydown', (e) => {
   if (GV.M && FM.on && e.code === keyOf('gv')) e.preventDefault();
   if (UI.cur !== 's-gorev' || GV.busy || e.repeat) return;
+  if ($('#gv-dt').classList.contains('on')) {
+    if (e.code === 'Escape') GV.ayrinti(false);
+    return;
+  }
   if (e.code === 'Escape') GV.kapat();
   else if (e.code === 'Enter' && (document.activeElement === document.body || document.activeElement.classList.contains('gv-c'))) {
     e.preventDefault();
     if (GV.tab < 7) $('#gv-go').click();
-  } else if (GV.tab < 7 && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {
+  } else if (GV.tab < 7 && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) {
     const L = [...document.querySelectorAll('#gv-rl .gv-c')],
       i = L.findIndex((c) => c.getAttribute('aria-pressed') === 'true'),
-      n = L[clamp(i + (e.code === 'ArrowRight' ? 1 : -1), 0, L.length - 1)];
+      n = L[clamp(i + (e.code === 'ArrowDown' ? 1 : -1), 0, L.length - 1)];
     if (n) n.click();
   }
 });

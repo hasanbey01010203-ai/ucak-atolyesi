@@ -162,16 +162,16 @@ GX.mat = function (n) {
 GX.grain = function (M, n) {
   const T = this.T,
     k = {
-      i_panel: [1, 34, 0.5],
-      i_dark: [1, 30, 0.45],
+      i_panel: [1, 64, 0.16],
+      i_dark: [1, 60, 0.14],
       i_seat: [2, 60, 0.3],
       i_seat2: [2, 110, 0.15],
-      i_wall: [1, 20, 0.3],
-      i_trim: [1, 22, 0.35],
+      i_wall: [1, 34, 0.14],
+      i_trim: [1, 44, 0.14],
       i_floor: [3, 16, 1.2],
       i_head: [3, 24, 0.8],
       i_sheep: [3, 7, 2.4],
-      i_grey: [1, 30, 0.25],
+      i_grey: [1, 50, 0.12],
     }[n] || [1, 30, 0.2];
   this.grT =
     this.grT ||

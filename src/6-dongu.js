@@ -17,7 +17,7 @@ GM.tick = function (t) {
   const ms = t - (GM.lt || t),
     dt = Math.min(0.05, ms / 1000);
   GM.lt = t;
-  if (GM.paused || GM.hold) {
+  if (GM.paused || GM.hold || DU.dur) {
     if (!GM.drawn) {
       GX.render();
       GM.drawn = true;

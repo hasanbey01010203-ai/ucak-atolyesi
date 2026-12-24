@@ -42,7 +42,6 @@ const LV = {
     if(K==3){ float y0=-0.30+0.03*(3.0-P.x); c=mix(c,A,st(P.y-y0)*st(y0+0.12-P.y)); }
     if(K==2){ float d=P.y-1.05-0.55*(P.x+6.2); c=mix(c,A,st(d)); c=mix(c,B,st(d+0.14)*st(-0.06-d)); }`,
     w: [[1.78, 6, 0.72, 0.28, 0.165, 0.205, 0.16]],
-    dr: [],
     n: '#ffe2b0',
   },
   g650: {
@@ -56,7 +55,7 @@ const LV = {
     if(K==3) { c=mix(c,A,st(-0.02-(P.y-0.66)-0.05*(P.x+5.0))); }
     if(K==2){ float d=P.y-1.9-0.75*(P.x+9.6); c=mix(c,A,st(d)); c=mix(c,B,st(d+0.36)*st(-0.20-d)); }`,
     w: [[8.75, 8, 1.42, 0.42, 0.335, 0.25, 0.25]],
-    dr: [[-7.2, 0.1, 0.42, 0.36, 0.1]],
+    kc: [[1, 10.35, -0.1, 0.49, 0.92, 0.12]],
     n: '#ffe6bd',
   },
   f16: {
@@ -67,7 +66,7 @@ const LV = {
     b: '#8b949c',
     g: `
     float w=0.16*sin(P.x*1.3+0.6)+0.10*sin(P.x*2.9+P.z*1.7);
-    if(K==0){ float s=0.26+0.10*sin(P.x*0.6+1.0)+w*0.35; c=mix(c,A,smoothstep(-0.06,0.06,P.y-s)); c=mix(c,B,smoothstep(0.05,-0.05,P.y+0.40+w*0.2)*0.8); c=mix(c,vec3(0.075,0.082,0.09),st(P.x-6.28)*st(8.0-P.x)); c=mix(c,vec3(0.02),st(P.x-4.9)*st(6.25-P.x)*st(P.y-0.10)*st(0.16+0.03*(6.2-P.x)-abs(P.z))); c*=1.0-0.5*smoothstep(-4.2,-6.2,P.x); }
+    if(K==0){ float s=0.26+0.10*sin(P.x*0.6+1.0)+w*0.35; c=mix(c,A,smoothstep(-0.06,0.06,P.y-s)); c=mix(c,B,smoothstep(0.05,-0.05,P.y+0.40+w*0.2)*0.8); c=mix(c,vec3(0.135,0.145,0.158),st(P.x-5.98)*st(8.0-P.x)); c=mix(c,vec3(0.07,0.076,0.083),st(P.x-5.2)*st(5.96-P.x)*st(P.y-0.10)*st(0.20+0.05*(6.0-P.x)-abs(P.z))); c*=1.0-0.5*smoothstep(-4.2,-6.2,P.x); }
     if(K==1){ if(n.y>0.0) c=mix(c,A,smoothstep(0.08,-0.08,abs(P.z)-2.5-0.5*sin(P.x*1.1)-w)); else c=B; }
     if(K==2){ c=mix(c,A,smoothstep(0.08,-0.08,P.y-1.25-0.25*(P.x+4.0)-w*0.5)); c=mix(c,B,st(P.y-2.92)*0.7); }`,
   },
@@ -81,16 +80,17 @@ const LV = {
     if(K==0){ c=mix(c,vec3(0.50,0.53,0.56),st(-1.02-P.y+0.05*max(0.0,-6.0-P.x))); }
     if(K==0||K==2){ float q=P.y+2.0, xb=-17.6+q*1.35+0.10*q*q, d=xb-P.x; c=mix(c,A,st(d)); c=mix(c,B,st(d+1.15)*st(-0.45-d)); if(K==2){ float e=P.y-6.1-0.62*(P.x+16.6); c=mix(c,vec3(0.86),st(e)*st(0.30-e)*0.95); } }
     if(K==3){ c=mix(c,A,st(-7.0*(P.x-3.35)-(P.y+1.86)*2.4)); }`,
-    w: [[12.44, 50, 0.508, 0.42, 0.118, 0.178, 0.1]],
-    dr: [
-      [-14.6, 0.13, 0.4, 0.88, 0.14],
-      [2.1, 0.36, 0.28, 0.46, 0.09],
-      [0.95, 0.36, 0.28, 0.46, 0.09],
+    w: [
+      [12.44, 50, 0.508, 0.42, 0.118, 0.178, 0.1],
+      [-14.6, 1, 1, 0.52, 0.075, 0.12, 0.07],
     ],
-    dR: [
-      [13.3, 0.13, 0.42, 0.9, 0.14],
-      [8.7, -1.15, 0.62, 0.44, 0.08],
-      [-8.3, -1.05, 0.6, 0.42, 0.08],
+    kc: [
+      [0, 13.3, 0.13, 0.46, 0.95, 0.14],
+      [0, -14.6, 0.13, 0.4, 0.88, 0.14],
+      [0, 2.1, 0.36, 0.28, 0.46, 0.09],
+      [0, 0.95, 0.36, 0.28, 0.46, 0.09],
+      [-1, 8.7, -1.15, 0.62, 0.44, 0.08],
+      [-1, -8.3, -1.05, 0.6, 0.42, 0.08],
     ],
     n: '#ffe9c8',
   },
@@ -105,23 +105,28 @@ const LV = {
     if(K==2){ c=A; float e=P.y-7.4-0.72*(P.x+27.8); c=mix(c,B,st(e)*st(0.36-e)); c=mix(c,vec3(0.86),st(e-0.75)*st(1.95-e)); }
     if(K==3){ c=mix(c,A,st(-0.35-P.y-(abs(P.z)>16.0?1.55:2.62))); }`,
     w: [
+      [28.95, 11, 0.508, 0.76, 0.125, 0.185, 0.1],
       [21.6, 5, 0.508, 0.76, 0.125, 0.185, 0.1],
       [17.7, 13, 0.508, 0.76, 0.125, 0.185, 0.1],
       [9.4, 24, 0.508, 0.76, 0.125, 0.185, 0.1],
       [-4.7, 24, 0.508, 0.76, 0.125, 0.185, 0.1],
-      [23.6, 27, 0.508, 3.22, 0.125, 0.185, 0.1],
+      [24.6, 14, 0.508, 3.22, 0.125, 0.185, 0.1],
+      [15.4, 11, 0.508, 3.22, 0.125, 0.185, 0.1],
+      [18.65, 1, 1, 1.12, 0.085, 0.14, 0.08],
+      [10.35, 1, 1, 1.12, 0.085, 0.14, 0.08],
+      [-3.75, 1, 1, 1.12, 0.085, 0.14, 0.08],
+      [-17.9, 1, 1, 1.2, 0.085, 0.14, 0.08],
+      [16.4, 1, 1, 3.42, 0.085, 0.14, 0.08],
     ],
-    dr: [
-      [19.0 - 0.35, 0.7, 0.53, 0.97, 0.18],
-      [10.35, 0.7, 0.53, 0.97, 0.18],
-      [-3.75, 0.7, 0.53, 0.97, 0.18],
-      [-17.9, 0.78, 0.53, 0.97, 0.18],
-      [16.4, 3.05, 0.5, 0.9, 0.16],
-    ],
-    dR: [
-      [22.6, 0.7, 0.53, 0.97, 0.18],
-      [13.5, -1.75, 1.3, 0.85, 0.12],
-      [-12.5, -1.7, 1.3, 0.85, 0.12],
+    kc: [
+      [0, 22.6, 0.7, 0.56, 1.0, 0.18],
+      [0, 18.65, 0.7, 0.53, 0.97, 0.18],
+      [0, 10.35, 0.7, 0.53, 0.97, 0.18],
+      [0, -3.75, 0.7, 0.53, 0.97, 0.18],
+      [0, -17.9, 0.78, 0.53, 0.97, 0.18],
+      [0, 16.4, 3.05, 0.5, 0.9, 0.16],
+      [-1, 13.5, -1.75, 1.3, 0.85, 0.12],
+      [-1, -12.5, -1.7, 1.3, 0.85, 0.12],
     ],
     n: '#ffe9c8',
   },
@@ -280,6 +285,10 @@ FM.skin = function (m, id, K) {
         .map((q) => kut(z, q))
         .join(''),
     kap = `if(abs(oN.z)>0.35){ ${gr('B', 'P.y')} if(P.z<0.0){ ${gr('L', 'P.y')} } else { ${gr('R', 'P.y')} } } if(oN.y>0.4){ ${gr('T', '(-P.z)')} } else if(oN.y<-0.4){ ${gr('U', '(-P.z)')} }`,
+    kc =
+      K === 0 && V.kc
+        ? `if(abs(oN.z)>0.35){ float dk=9.0; ${V.kc.map(([sd, x, y, hw, hh, r]) => `${sd ? `if(P.z*${f(-sd)}>0.0)` : ''}{ vec2 q=abs(vec2(P.x,P.y)-vec2(${f(x)},${f(y)}))-vec2(${f(hw)},${f(hh)})+${f(r)}; dk=min(dk,abs(length(max(q,0.0))+min(max(q.x,q.y),0.0)-${f(r)})); }`).join('')} float fk=fwidth(P.x)+fwidth(P.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.17,0.18,0.20),(1.0-smoothstep(0.012,0.012+fk,dk))*clamp(0.03/(fk+1e-5),0.0,1.0)*0.72); }`
+        : '',
     key = 'sk' + id + K + (GX.hi ? 'h' : '');
   m.customProgramCacheKey = () => key;
   const uA = (m.userData.uA = { value: new T.Color(V.a) }),
@@ -321,6 +330,7 @@ FM.skin = function (m, id, K) {
       float a_=texture2D(kD,vec2(P.x*0.035,q_*0.45)).g, b_=texture2D(kD,vec2(P.x,q_)*0.17).g, un=smoothstep(0.1,-0.9,oN.y); float di=${f(V.d)}*(smoothstep(0.5,1.0,a_)*0.35+smoothstep(0.55,0.95,b_)*0.18+un*0.4);
       diffuseColor.rgb*=1.0-${f(V.k)}*min(g_,2.5); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.62,0.59,0.54),di); kR=di*0.3+(b_-0.5)*0.05;
       { float n_=texture2D(kD,vec2(P.x*0.11,q_*1.7)).g; is*=0.45+0.75*n_; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.030,0.028,0.026),clamp(is,0.0,1.0)*0.72); kR+=is*0.35; ${K === 0 ? 'float y_=smoothstep(0.62,0.95,texture2D(kD,vec2(P.x*1.3,P.y*0.06)).g)*step(0.5,abs(oN.z)); diffuseColor.rgb*=1.0-y_*0.05;' : ''} ${K === 1 || K === 2 ? (id === 'b350' ? 'if(hu<0.085&&hu>-0.05){ float b=st(0.075-hu); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.016),b); kR+=b*0.25; }' : 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.86+0.035,smoothstep(0.05,0.0,hu)*0.6);') : ''} }
+      ${kc}
       ${win ? `if(abs(oN.z)>0.3){ float wd=9.0,wi=0.0,wy=0.0; ${win} float w0=1.0-st(wd), fr=(1.0-st(wd-0.035))-w0; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.42,0.44,0.46),fr*0.75); float h=fract(sin(wi*12.99+sign(P.z)*3.1)*43758.5), bl=step(0.70,h)*step(1.0-2.0*fract(h*7.3),wy); vec3 gl=mix(vec3(0.012,0.016,0.021),vec3(0.40,0.41,0.41),bl*0.8); diffuseColor.rgb=mix(diffuseColor.rgb,gl,w0); kG=w0; kE=w0*(0.35+0.65*fract(h*3.7))*(1.0-bl*0.75); }` : ''}`,
       )
       .replace(
@@ -365,11 +375,11 @@ FM.paints = function (id, P, fi) {
   this.metal(t, id);
   t.cglass = hi
     ? new T.MeshPhysicalMaterial({
-        color: '#9fb4bd',
+        color: '#8398a2',
         metalness: 0,
         roughness: 0.03,
         transparent: true,
-        opacity: 0.2,
+        opacity: 0.27,
         side: T.DoubleSide,
         depthWrite: false,
         envMapIntensity: 2.4,
@@ -386,7 +396,10 @@ FM.paints = function (id, P, fi) {
         depthWrite: false,
         envMapIntensity: 2,
       });
-  if (mil) t.cglass.color.set('#a08a52');
+  if (mil) {
+    t.cglass.color.set('#b7aa86');
+    t.cglass.opacity = 0.2;
+  }
   // kanopi: kenara doğru ayna gibi parlar, ortası saydam
   t.cglass.customProgramCacheKey = () => 'cgl';
   t.cglass.onBeforeCompile = (s) => {
@@ -410,7 +423,7 @@ FM.tone = function (id, fi, t) {
   t.pn.color.set(c.pn || base);
   t.pod.color.set(c.pn || base);
   t.pw.color.set(c.pw || (c.paint ? base : P.c[2] || base));
-  t.stripe.color.set(c.a || V.a);
+  t.stripe.color.set(c.a || (id === 'c172' ? base : V.a));
   for (const k of ['paint', 'pt', 'pn', 'pw']) {
     const u = t[k].userData;
     u.uA.value.set(c.a || V.a);

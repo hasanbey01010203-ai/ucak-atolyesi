@@ -150,20 +150,22 @@ const UI = {
     K.on = true;
     if (this.cur === 's-home') {
       if (tel) {
+        const r = $('.h-pan').offsetHeight;
+        $('#s-home').style.setProperty('--rh', r + 'px');
         y0 = 66;
-        y1 = $('.h-uc').offsetTop + 10;
+        y1 = H - r - 130;
       } else {
-        x0 = W * 0.36;
-        y0 = H * 0.12;
+        x0 = $('.h-pan').offsetWidth;
+        y0 = H * 0.08;
         y1 = H * 0.86;
       }
     } else if (S) {
       if (S.offsetWidth < W * 0.95) {
         x0 = S.offsetWidth;
-        y0 = H * (this.cur === 's-hangar' ? 0.26 : 0.1);
+        y0 = H * (this.cur === 's-hangar' || this.cur === 's-gorev' ? 0.26 : 0.1);
         y1 = H * (FM.eo ? 0.8 : 0.95);
       } else {
-        y0 = this.cur === 's-hangar' ? 110 : 20;
+        y0 = this.cur === 's-hangar' || this.cur === 's-gorev' ? 110 : 20;
         y1 = H - S.offsetHeight;
       }
     } else if (this.cur !== 's-intro') K.on = false;
@@ -203,16 +205,12 @@ const UI = {
       } else say(m, save.money, (v) => fmt(v) + ' TL', 700, m._v == null || !m.offsetParent ? save.money : null);
     }
     $('#pk-n').textContent = save.nick;
-    $('#pk-r').textContent = rutbe().ad;
   },
   // ana ekrandaki görev bileti, rota kartı ve telefon: modül yoksa gizli
   kart() {
     const g = typeof GV !== 'undefined',
       h = typeof HR !== 'undefined',
-      t = typeof TEL !== 'undefined',
-      S = $('#s-home');
-    S.classList.toggle('gor', g);
-    S.classList.toggle('har', h);
+      t = typeof TEL !== 'undefined';
     $('#b-gorev').hidden = !g;
     $('#b-harita').hidden = !h;
     $('#fe-gv').hidden = !g;
@@ -221,32 +219,22 @@ const UI = {
       const n = GV.next(),
         c = GV.count(),
         d = num(c && c.done, 0),
-        T = num(c && c.total, 0);
-      $('#bl-u').textContent = n ? (d ? 'Görev yap' : 'İlk görevini yap') : 'Bütün görevler tamam';
-      $('#bl-t').textContent = n ? n.name : 'Hepsini bitirdin';
-      $('#bl-d').textContent = n ? n.desc || '' : 'Yıldızlarını üçe tamamlamak için tekrar uçabilirsin.';
-      $('#bl-ol').textContent = n ? 'ödül' : 'görevler';
-      $('#bl-o').textContent = n ? fmt(num(n.pay, 0)) + ' TL' : '';
-      $('#bl-c').textContent = d + ' / ' + T + ' görev';
-      // rozet: bekleyen ödül varsa sayısı, yoksa yanıp sönen nokta
-      const w = typeof GV.badge === 'function' ? num(GV.badge(), 0) : 0;
-      $('#bl-n').hidden = !n && !w;
+        T = num(c && c.total, 0),
+        // rozet: bekleyen ödül varsa sayısı
+        w = typeof GV.badge === 'function' ? num(GV.badge(), 0) : 0;
+      $('#bl-t').textContent = n ? 'Sırada: ' + n.name : 'Hepsini bitirdin';
+      $('#bl-n').hidden = !w;
       $('#bl-n').textContent = w || '';
       $('#bl-b').style.transform = 'scaleX(' + (T ? clamp(d / T, 0, 1) : 0) + ')';
-      $('#b-gorev').setAttribute('aria-label', n ? 'Göreve git: ' + n.name : 'Görevler');
+      $('#b-gorev').setAttribute('aria-label', n ? 'Görevler, sırada: ' + n.name : 'Görevler');
     }
     if (h) {
-      const a = HR.dep(),
-        v = HR.arr();
-      if (a && v) {
-        $('#rt-a').textContent = a.ic;
-        $('#rt-as').textContent = a.city || a.name;
-        $('#rt-v').textContent = v.ic;
-        $('#rt-vs').textContent = v.city || v.name;
-        $('#rt-k').textContent = typeof HR.km === 'function' ? fmt(HR.km()) + ' km' : '';
-        $('#b-harita').setAttribute('aria-label', 'Rota: ' + (a.city || a.name) + ' - ' + (v.city || v.name) + '. Haritayı aç');
-      }
+      const a = HR.dep();
+      if (a) $('#rt-t').textContent = (a.city || a.name) + ' pistindesin';
     }
+    $('#hn-t').textContent = PLANES.filter((p) => hasPlane(p.id)).length + ' uçağın var';
+    const m = FMODES.find((x) => x.id === (this.fm || 'serbest'));
+    $('#h-md').textContent = m.name + ', ' + ({ gun: 'gündüz', aksam: 'gün batımı', gece: 'gece' }[save.fset.tod] || 'gündüz');
     this.tel();
   },
   tel() {
@@ -376,7 +364,7 @@ const UI = {
       FM.park();
       FM.repark();
     }
-    Object.assign(FM.orb, { a: 2.2, e: 0.14, d: 1, auto: true });
+    Object.assign(FM.orb, { a: 2.2, e: 0.14, d: 1, auto: this.tab !== 'ek' });
     this.show('s-hangar');
     AU.music(true);
     this.han();
@@ -461,6 +449,7 @@ const UI = {
     for (const [k, n, ic] of [
       ['pl', 'Uçak', 'ucak'],
       ['mo', 'Motor', 'motor'],
+      ['ek', 'Ek motor', 'ekmotor'],
       ['pa', 'Parça', 'parca'],
       ['bo', 'Boya', 'boya'],
       ['ya', 'Yazı', 'yazi'],
@@ -485,6 +474,7 @@ const UI = {
           FM.engOff();
         }
         if ((k === 'pa' || k === 'mo') && !FM.eo) FM.engOn(engById(fitOf(id).eng));
+        if (k === 'ek') FM.orb.auto = false; // uçak dursun ki dokunması kolay olsun
         this.han();
       };
       G.append(b);
@@ -497,6 +487,7 @@ const UI = {
       const q = L.querySelector('.eq');
       if (q) q.scrollIntoView({ block: 'nearest' });
     }
+    EK.isaret();
     const f = fitOf(id),
       E = this.me ? engById(this.me) : engById(f.eng),
       go = $('#a-go'),
@@ -530,7 +521,7 @@ const UI = {
       $('#a-d').textContent = cm
         ? 'En küçüğü 8,3 metre, en büyüğü 70,7 metre'
         : own
-          ? engById(f.eng).n + ' · ' + regOf(id) + ' · boy ' + tr1(P.L) + ' m'
+          ? (f.ana ? engById(f.eng).n + (f.ek.length ? ' + ' + f.ek.length + ' ek motor' : '') : f.ek.length + ' ek motor') + ' · ' + regOf(id) + ' · boy ' + tr1(P.L) + ' m'
           : 'Boy ' + tr1(P.L) + ' m · kanat ' + tr1(P.W) + ' m';
     }
     this.money();
@@ -626,6 +617,9 @@ const UI = {
     }
     const g = this.perf(id);
     L.append(el('p', 'lab', planeById(id).name + ' verileri'), this.table(g), this.verdict(g, id));
+  },
+  t_ek(L, id) {
+    EK.panel.call(this, L, id);
   },
   // motor sekmesi: 30 motor, kesit görüntü, fabrika motoruyla karşılaştırma
   t_mo(L, id) {
@@ -945,7 +939,7 @@ const UI = {
   },
   t_ay(L, id, P) {
     const f = fitOf(id),
-      e = engById(f.eng).k === 'e',
+      e = !FP.rig(id, f).fu, // bütün motorlar elektrikli
       up = () => {
         this.reshow();
         this.han();
@@ -989,8 +983,9 @@ const UI = {
       T = el('table', 'ts');
     for (const [a, b] of [
       ['Boş ağırlık (motorsuz)', kgT(P.oew - engById(P.e).m * P.ne)],
-      [P.ne + ' motor' + (E.bat ? ' ve pil' : ''), kgT(g.em)],
-      ['Yakıt', kgT(e ? 0 : g.fu)],
+      [g.nt + ' motor' + (E.bat ? ' ve pil' : ''), kgT([g, ...g.gr].reduce((s, q) => s + q.em, 0))],
+      ...(g.bal > 1 ? [['Denge ağırlığı', kgT(g.bal)]] : []),
+      ['Yakıt', kgT(g.fu)],
       ['Yük', kgT((P.pl * f.load) / 100)],
       ['Kalkış ağırlığı', kgT(g.m)],
       ['Azami kalkış ağırlığı', kgT(P.mt)],
@@ -1126,7 +1121,7 @@ const UI = {
       ['Pist uzunluğu', fmt(HR.boy(this.fm)) + ' m'],
       ['Kalkış ağırlığı', kgT(g.m)],
       ['Pist', pist, 1],
-      ['Motor', (g.ne > 1 ? g.ne + ' × ' : '') + g.E.n, 1],
+      ['Motor', (g.ne > 1 ? g.ne + ' × ' : '') + g.E.n + (g.nt > g.ne ? ' + ' + (g.nt - g.ne) + ' motor' : ''), 1],
       ['Tescil', sch ? 'TC-UCK' : regOf(id), 1],
     ]) {
       const d = el('div');
@@ -1158,9 +1153,8 @@ const UI = {
         d.append(el('b', '', x.ic), el('span', '', x.city || x.name));
         return d;
       },
-      y = $('#b-harita .rt-y').cloneNode(true),
+      y = $('#rt-y').content.firstElementChild.cloneNode(true),
       b = el('button', 'btn', 'Haritadan seç');
-    y.lastElementChild.removeAttribute('id');
     y.lastElementChild.textContent = typeof HR.km === 'function' ? fmt(HR.km()) + ' km' : '';
     b.id = 'u-hr';
     b.onclick = () => {
@@ -1187,12 +1181,13 @@ const UI = {
     }
   },
   fpause(on) {
-    if (!FM.on || FM.done) return;
+    if (!FM.on || FM.done || DU.dur) return;
     GM.paused = on;
     if (on) {
       FS.off();
       this.kart();
       $('#fz-d').textContent = FM.a.P.name + ', ' + FMODES.find((m) => m.id === FM.mode).name.toLocaleLowerCase('tr');
+      $('#fz-hrt').hidden = !DU.acik();
       $('#fz-lab').textContent = 'Gösterge yazıları: ' + (LT() ? 'Türkçe' : 'Orijinal');
       $('#fz-inv').textContent = 'Kol yönü: ' + (save.fset.inv ? 'it, burun kalksın' : 'çek, burun kalksın');
       this.show('s-fpause');
@@ -1573,6 +1568,35 @@ const UI = {
       [true, 'Kendisi insin'],
       [false, 'Son 60 m bende'],
     ]);
+    fld(
+      A,
+      'Uçuş ekranı',
+      F,
+      'sade',
+      [
+        [true, 'Sade'],
+        [false, 'Bütün göstergeler'],
+      ],
+      () => {
+        if (FM.on) FHUD.reset();
+      },
+    );
+    if (!F.pro) {
+      fld(
+        A,
+        'Otomatik işler',
+        F,
+        'oto',
+        [
+          [true, 'Uçak yapsın'],
+          [false, 'Ben yapayım'],
+        ],
+        () => {
+          if (FM.on) FHUD.reset();
+        },
+      );
+      A.append(el('p', 'sm', 'Motoru çalıştırma, park freni, tekerlekler, flaplar ve ters itki. Sen sadece lövyeyi ve gazı kullanırsın.'));
+    }
     fld(A, 'Kumanda', F, 'pro', [
       [false, 'Kolay'],
       [true, 'Gerçekçi'],
@@ -1684,6 +1708,11 @@ const UI = {
       return;
     }
     this.kw = null;
+    if (this.cur === 's-gorev') {
+      if ($('#gv-dt').classList.contains('on')) GV.ayrinti(false);
+      else GV.kapat();
+      return;
+    }
     if (this.cur === 's-ucus' && this.pg === 'hangar') this.hangar();
     else this.home();
   },
@@ -1715,7 +1744,7 @@ const ENG_ROW = (E) => [
     };
   };
   for (const b of document.querySelectorAll('.back')) {
-    b.innerHTML = IKON(b.id === 'hl-x' ? 'kapat' : 'geri');
+    b.innerHTML = IKON(b.id === 'hl-x' || b.id === 'gv-dx' ? 'kapat' : 'geri');
     b.onclick = () => {
       AU.click();
       UI.back();
@@ -1750,13 +1779,7 @@ const ENG_ROW = (E) => [
   on('#in-y', () => UI.hc(true));
   on('#in-n', () => UI.hc(false));
   on('#b-han', () => UI.hangar('pl'));
-  on('#b-sch', () => {
-    UI.fm = 'okul';
-    UI.fly();
-  });
   on('#b-plan', () => UI.plan());
-  on('#b-brd', () => UI.prof('#brdbox'));
-  on('#b-code', () => UI.prof('#codebox'));
   on('#b-prof', () => UI.prof());
   on('#b-set', () => UI.sets('home'));
   on('#h-start', () => {
@@ -1822,6 +1845,11 @@ const ENG_ROW = (E) => [
   on('#f-au', () => FM.act('auto'));
   on('#f-tx', () => FM.taxi());
   on('#fz-go', () => UI.fpause(false));
+  on('#fz-hrt', () => {
+    UI.fpause(false);
+    DU.harita();
+  });
+  on('#f-nv', () => DU.acik() && DU.harita());
   on('#fz-re', () => UI.tekrar());
   on('#fz-inv', () => {
     save.fset.inv = !save.fset.inv;
@@ -1846,7 +1874,6 @@ const ENG_ROW = (E) => [
   {
     // uçuş kolu, gaz, fren, etrafa bakma
     const K = $('#f-stick'),
-      k = K.querySelector('i'),
       st = FM.stick;
     // PUBG'deki gibi kol: parmağın değdiği yer kolun ortası olur, parmak taşarsa kol parmağın peşinden gelir
     let kl = null;
@@ -1878,8 +1905,6 @@ const ENG_ROW = (E) => [
           l = 1;
         }
         K.style.transform = `translate(${(kl.x - kl.cx) / kl.s}px,${(kl.y - kl.cy) / kl.s}px)`;
-        k.style.left = 29 + x * 34 + '%';
-        k.style.top = 29 + y * 34 + '%';
         // yana iterken burun, burnu çekerken kanat oynamasın
         const ay = (u) => (l ? sstep(0.1, 0.36, Math.abs(u) / l) : 0),
           q = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.05) ** 1.35 * 1.07;
@@ -1894,13 +1919,12 @@ const ENG_ROW = (E) => [
         st.x = st.y = 0;
         K.classList.remove('tut');
         K.style.transform = '';
-        k.style.left = k.style.top = '29%';
       };
     const H = $('#f-thr');
     let on2 = false;
     const th = (e) => {
       const r = H.getBoundingClientRect();
-      let v = clamp((r.bottom - 8 - e.clientY) / (r.height - 24), 0, 1);
+      let v = clamp((r.bottom - 14 - e.clientY) / (r.height - 28), 0, 1);
       if (v > 0.95) v = 1;
       if (v < 0.04) v = 0;
       if (FM.a) FM.a.thr = v;
@@ -1950,26 +1974,60 @@ const ENG_ROW = (E) => [
     const fh = () => FM.active && (FM.on || FM.st === 'hangar');
     // ekranın solu kol (uçağın bütün yönleri), geri kalanı kamera
     const uc = () => FM.on && FM.st === 'uc' && UI.cur === 'fhud' && !SN.C;
+    // iki parmak: açınca yakınlaşır, kapatınca uzaklaşır; iki parmak birlikte kayarsa görüş de döner
+    let cf = null;
+    const cimdik = (p, e) => {
+        lk = null;
+        EK.pd = null;
+        cf = { a: { id: p.id, x: p.x, y: p.y }, b: { id: e.pointerId, x: e.clientX, y: e.clientY } };
+        cf.d = Math.max(24, Math.hypot(cf.a.x - cf.b.x, cf.a.y - cf.b.y));
+        FM.lt = true;
+      },
+      yon = (dx, dy) => {
+        if (FM.st === 'hangar') {
+          const o = FM.eo ? FM.eorb : FM.orb;
+          o.a += dx * 0.008;
+          o.e = clamp(o.e + dy * 0.005, FM.eo || UI.tab === 'ek' ? -0.12 : 0.02, 1.35);
+        } else FM.bak(dx, dy);
+      };
     const birak = () => {
       if (kl) kbirak();
+      cf = null;
       lk = null;
       FM.lt = false;
     };
     addEventListener('blur', birak);
     addEventListener('pointerdown', (e) => {
-      const T = e.target;
+      const T = e.target,
+        dok = e.pointerType !== 'mouse',
+        t = performance.now();
+      if (cf) return;
       if (uc() && (T.id === 'gl' || K.contains(T))) {
-        const dok = e.pointerType !== 'mouse',
-          sol = dok && document.body.classList.contains('touch') && e.clientX < innerWidth * (innerWidth > innerHeight ? 0.4 : 0.5) && e.clientY > innerHeight * 0.3;
+        const sol = dok && document.body.classList.contains('touch') && e.clientX < innerWidth * (innerWidth > innerHeight ? 0.4 : 0.5) && e.clientY > innerHeight * 0.3;
+        // iki parmak birbirine yakın ve aynı anda değdiyse bu kol değil, yakınlaştırma hareketidir
+        const cift = (p) => dok && (T.id === 'gl' || p === kl) && p && p.t && t - p.t < 260 && Math.hypot(p.x - e.clientX, p.y - e.clientY) < Math.max(innerWidth, innerHeight) * 0.45;
+        if (cift(kl) && Math.abs(st.x) + Math.abs(st.y) < 0.5) {
+          const p = kl;
+          kbirak();
+          return cimdik(p, e);
+        }
+        if (sol && cift(lk)) return cimdik(lk, e);
         if (K.contains(T) || sol) {
           if (e.cancelable) e.preventDefault();
-          if (!kl) kbas(e);
+          if (!kl) {
+            kbas(e);
+            if (T.id === 'gl') kl.t = t;
+          }
           return;
         }
       }
+      if (T.id === 'gl' && !lk && EK.bas(e)) {
+        EK.pd.tut = 1; // seçili motor parmakla taşınıyor, kamera durur
+        return;
+      }
       if (fh() && T.id === 'gl') {
-        if (lk) return;
-        lk = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        if (lk) return dok && lk.t ? cimdik(lk, e) : undefined;
+        lk = { id: e.pointerId, x: e.clientX, y: e.clientY, t: dok ? t : 0 };
         FM.lt = true;
         if (FM.orb) FM.orb.auto = false;
         if (FM.eo) FM.eorb.auto = false;
@@ -1986,21 +2044,35 @@ const ENG_ROW = (E) => [
         else kbirak();
         return;
       }
+      if (cf) {
+        const p = cf.a.id === e.pointerId ? cf.a : cf.b.id === e.pointerId ? cf.b : null;
+        if (!p) return;
+        yon((e.clientX - p.x) / 2, (e.clientY - p.y) / 2);
+        p.x = e.clientX;
+        p.y = e.clientY;
+        const d = Math.max(24, Math.hypot(cf.a.x - cf.b.x, cf.a.y - cf.b.y));
+        FM.yakin(cf.d / d);
+        cf.d = d;
+        return;
+      }
+      EK.cek(e);
       if (!lk || lk.id !== e.pointerId) return;
       const dx = e.clientX - lk.x,
         dy = e.clientY - lk.y;
       lk.x = e.clientX;
       lk.y = e.clientY;
-      if (FM.st === 'hangar') {
-        const o = FM.eo ? FM.eorb : FM.orb;
-        o.a += dx * 0.008;
-        o.e = clamp(o.e + dy * 0.005, FM.eo ? -0.1 : 0.02, 1.35);
-      } else {
-        FM.bak(dx, dy);
-      }
+      yon(dx, dy);
     });
     const end = (e) => {
+      if (e.type === 'pointerup') EK.birak(e);
+      else EK.pd = null;
       if (kl && kl.id === e.pointerId) kbirak();
+      if (cf && (cf.a.id === e.pointerId || cf.b.id === e.pointerId)) {
+        const p = cf.a.id === e.pointerId ? cf.b : cf.a; // kalan parmak kamerayı çevirmeye devam eder
+        cf = null;
+        lk = { id: p.id, x: p.x, y: p.y, t: 1 };
+        return;
+      }
       if (lk && lk.id === e.pointerId) {
         lk = null;
         FM.lt = false;
@@ -2012,12 +2084,10 @@ const ENG_ROW = (E) => [
       'wheel',
       (e) => {
         if (e.target.id !== 'gl') return;
-        if (FM.st === 'hangar') {
-          const o = FM.eo ? FM.eorb : FM.orb;
-          o.d = clamp(o.d + e.deltaY * 0.0008, 0.45, 1.8);
-        } else FM.zm = clamp((FM.zm || 1) + e.deltaY * 0.0007, 0.4, 1.35);
+        if (e.ctrlKey) e.preventDefault(); // dokunmatik yüzeyde iki parmak: sayfa değil oyun yakınlaşır
+        FM.yakin(Math.exp(clamp(e.deltaY, -240, 240) * (e.ctrlKey ? 0.01 : 0.0011)));
       },
-      { passive: true },
+      { passive: false },
     );
   }
   on('#cd-go', () => UI.code($('#cd-inp').value));

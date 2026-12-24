@@ -33,7 +33,9 @@ const mk = {
     return G;
   },
   // x ekseni çevresinde dönel yüzey. Önden arkaya yazılan kesit dışa bakar.
+  az: 1, // çok motor varken her biri daha az köşeyle örülür
   lathe(L, n = 28, a0 = 0, a1 = TAU) {
+    if (mk.az < 1) n = Math.max(8, Math.round(n * mk.az));
     const P = [],
       N = [],
       I = [],
@@ -1737,6 +1739,7 @@ MO.free = function (g) {
 
 // ---------- uçağa takılan motor: kaporta, askı, pervane. Ölçüler gerçek; yere değmeyecek yere konur.
 const MNT = {
+  tek: { tek: 1 }, // ek motor: tek başına, burnu orijinde
   // y,z: motor ekseni; f: gövde yarı genişliği; w: kanat üst/alt yüzeyi; r0: fabrika kaporta yarıçapı
   c172: { nose: [2.05, -0.17], nr: 0.44, cap: 0.56, top: [1.4, -3.7, 0.95, 0.95] },
   hurkus: { nose: [3.62, -0.13], nr: 0.46, cap: 0.68, top: [-2.0, -4.6, 0.72, 1.62] },
@@ -2226,7 +2229,14 @@ MO.mount = function (O, rig, lite) {
   };
   const J = E.k === 'j',
     gh = S.gh;
-  if (m.nose && !J) {
+  if (m.tek) {
+    if (J) jet(0, 0, 0);
+    else {
+      const rn = FP.kap(E);
+      cowl(0, -Math.max(E.l * 1.25, rn * 2.6), 0, 0, rn, rn * 0.42);
+      twin(0.05 + rn * 0.12 + (E.cr ? rig.R * 0.2 : 0), 0, 0, rn * 0.42);
+    }
+  } else if (m.nose && !J) {
     const [nx, nz0, ny] = m.nose;
     for (const s of ny ? [1, -1] : [1]) {
       const y = (ny || 0) * s,
@@ -2359,6 +2369,31 @@ MO.mount = function (O, rig, lite) {
       }
   }
   G.add(K.group());
+};
+// sökülen fabrika motorunun yeri kapatılır
+MO.kapat = function (O) {
+  const m = MNT[O.id],
+    K = this.kit();
+  O.jet = [];
+  O.exh = [];
+  if (m.nose) for (const s of m.nose[2] ? [1, -1] : [1]) this.nose(K, m.nose[0] + 0.04, (m.nose[2] || 0) * s, m.nose[1], m.nr * 0.55, O.tint.pod);
+  else if (O.id === 'f16')
+    K.put(
+      'black',
+      mk
+        .lathe(
+          [
+            [0, 0.45],
+            [-0.25, 0.4],
+            [-0.6, 0.2],
+            [-0.7, 0],
+          ],
+          24,
+        )
+        .translate(-6.9, 0, 0),
+    );
+  else return;
+  O.g.add(K.group());
 };
 MO.nose = function (K, x, y, z, r, pm) {
   K.put(

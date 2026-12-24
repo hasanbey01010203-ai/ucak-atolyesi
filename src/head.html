@@ -7,46 +7,43 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="artifact-thumbnail" href="thumb.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Sofia+Sans+Extra+Condensed:ital,wght@0,700;0,900;1,800;1,900&family=Sofia+Sans:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Sofia+Sans+Extra+Condensed:ital,wght@0,700;0,900;1,800;1,900&family=Sofia+Sans:wght@400;600;700;800&display=swap">
 <style>
-/* renkler: siyah, fildişi, şampanya altını, tek koyu kırmızı */
-:root{color-scheme:dark;--gece:#07090e;--cam:rgba(11,14,21,.86);--cam2:rgba(30,35,47,.82);--cizgi:rgba(224,192,128,.26);--altin:#d9b36a;--altin2:#f4deaa;--kizil:#b81827;--fil:#f6f1e7;--sis:#b4bac6;--yes:#6fdca8;
- --ds:"Marcellus","Optima","Candara","Palatino Linotype",Georgia,serif;--d:"Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif;--b:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+/* renkler: siyah, beyaz, gri; tek canlı renk kırmızı */
+:root{color-scheme:dark;--gece:#0c0d0f;--cam:rgba(12,13,15,.8);--cam2:rgba(38,40,45,.82);--cizgi:rgba(255,255,255,.2);--altin:#d9dbde;--altin2:#fff;--kizil:#e50f24;--fil:#fff;--sis:#bcc0c6;--yes:#5fe0a0;--zit:#0c0d0f;--ust:rgba(60,63,70,.9);--cukur:rgba(0,0,0,.4);
+ --ds:"Schibsted Grotesk","Helvetica Neue",Arial,system-ui,sans-serif;--d:"Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif;--b:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
  /* yazı basamakları */
- --y1:clamp(46px,6.2vw,104px);--y2:clamp(28px,3vw,46px);--y3:26px;--y4:20px;--yk:13px;
- --ince:rgba(246,241,231,.11);--plaka:linear-gradient(168deg,#f8e8bf 0,#e3c281 38%,#c99a4d 100%);--kose:14px;--ez:cubic-bezier(.2,.75,.25,1);
+ --y1:clamp(42px,5.6vw,92px);--y2:clamp(26px,2.7vw,42px);--y3:24px;--y4:19px;--yk:13px;
+ --ince:rgba(255,255,255,.12);--plaka:#fff;--kose:12px;--ez:cubic-bezier(.2,.75,.25,1);
  --kl:max(24px,3.4vw,env(safe-area-inset-left));--kr:max(24px,3.4vw,env(safe-area-inset-right));--ku:max(22px,3vh)}
 /* eski adlar aynı renklere bağlı */
-:root{--pan:var(--cam);--pan2:rgba(38,44,58,.75);--pan3:rgba(48,55,71,.9);--line:var(--ince);--ink:var(--fil);--mut:var(--sis);--amb:var(--altin);--grn:var(--yes);--red:#ff7a6c;--blk:rgba(3,4,8,.62)}
+:root{--pan:var(--cam);--pan2:rgba(46,49,55,.8);--pan3:rgba(58,62,69,.9);--line:var(--ince);--ink:var(--fil);--mut:var(--sis);--amb:var(--altin);--grn:var(--yes);--red:#ff7a6c;--blk:rgba(0,0,0,.6)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--gece);color:var(--fil);font:16px/1.42 var(--b);font-synthesis:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
-button:focus-visible,input:focus-visible{outline:2px solid var(--altin2);outline-offset:3px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--fil);outline-offset:3px}
 [hidden]{display:none!important}
-h1,h2,h3{font-family:var(--ds);font-weight:400;margin:0;line-height:1.04}
+h1,h2,h3{font-family:var(--ds);font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.08}
 .ic{width:1.5em;height:1.5em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}svg .d{fill:currentColor;stroke:none}
 /* ortak lüks parçalar (görev, harita, telefon ekranları da bunları kullanır) */
-.lx-btn,.btn{position:relative;font:700 17px/1.15 var(--b);min-height:48px;padding:10px 22px 11px;border-radius:12px;color:var(--fil);background:var(--cam2);box-shadow:inset 0 0 0 1px var(--cizgi),inset 0 1px 0 rgba(255,255,255,.07);transition:transform .16s var(--ez);overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-align:center}
-.lx-btn,.btn.go{font-weight:800;color:#1b1307;background:var(--plaka);box-shadow:inset 0 0 0 1px rgba(255,246,218,.75),inset 0 -2px 0 rgba(122,82,24,.35),0 8px 24px rgba(0,0,0,.4)}
-.lx-btn.alt{font-weight:700;color:var(--fil);background:var(--cam2);box-shadow:inset 0 0 0 1px var(--cizgi),inset 0 1px 0 rgba(255,255,255,.07)}
-.lx-btn:after,.btn.go:after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:34%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:translateX(-160%) skewX(-18deg);animation:suz 5.2s 1.2s var(--ez) infinite;pointer-events:none}.lx-btn.alt:after,.lx-btn:disabled:after,.btn:disabled:after{content:none}
-@keyframes suz{0%{transform:translateX(-160%) skewX(-18deg)}26%,100%{transform:translateX(420%) skewX(-18deg)}}
-@media(hover:hover){.lx-btn:hover:not(:disabled),.btn:hover:not(:disabled){transform:translateY(-2px)}.btn:hover:not(:disabled):not(.go){background:rgba(56,62,78,.92);box-shadow:inset 0 0 0 1px rgba(236,208,150,.62)}}
+.lx-btn,.btn{position:relative;font:700 16.5px/1.15 var(--b);min-height:46px;padding:10px 20px 11px;border-radius:10px;color:var(--fil);background:var(--cam2);transition:transform .16s var(--ez),background .16s;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-align:center}
+.lx-btn,.btn.go{font-weight:800;color:var(--zit);background:var(--plaka)}.lx-btn.alt{font-weight:700;color:var(--fil);background:var(--cam2)}
+@media(hover:hover){.lx-btn:hover:not(:disabled),.btn:hover:not(:disabled){transform:translateY(-1px)}.btn:hover:not(:disabled):not(.go){background:var(--ust)}}
 .lx-btn:active:not(:disabled),.btn:active:not(:disabled){transform:scale(.97)}.lx-btn:disabled,.btn:disabled{opacity:.42;cursor:default}
-.lx-card{background:var(--cam);border:1px solid var(--cizgi);border-radius:16px;color:var(--fil)}
-.lx-chip{display:inline-flex;gap:6px;align-items:center;padding:4px 11px;border-radius:99px;border:1px solid var(--cizgi);color:var(--altin2);font-weight:700;font-size:14px}
-.sm{font-size:14.5px;color:var(--sis)}.lab{font:400 19px/1.1 var(--ds);color:var(--altin2);margin:22px 0 10px}
-.cash{font:900 25px/1 var(--d);letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--altin2)}
+.lx-card{background:var(--cam);border:1px solid var(--cizgi);border-radius:14px;color:var(--fil)}
+.lx-chip{display:inline-flex;gap:6px;align-items:center;padding:4px 11px;border-radius:99px;border:1px solid var(--cizgi);font-weight:700;font-size:14px}
+.sm{font-size:14.5px;color:var(--sis)}.lab{font:700 17px/1.1 var(--ds);color:var(--fil);margin:22px 0 10px}
+.cash{font:900 24px/1 var(--d);letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .scr{position:fixed;inset:0;display:none;z-index:5}.scr.on{display:flex}
 @keyframes gel{from{opacity:0;transform:translateY(18px)}}@keyframes solgel{from{opacity:0;transform:translateX(-34px)}}@keyframes saggel{from{opacity:0;transform:translateX(34px)}}@keyframes belir{from{opacity:0}}
 /* yükleme: pist ışıkları sırayla yanar, uçak koşup kalkar */
-#load{position:fixed;inset:0;z-index:30;background:radial-gradient(120% 90% at 50% 112%,#2a2113 0,#12131a 38%,#07090e 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(22px,6vh,64px);padding:24px;overflow:hidden}
-.marka{display:flex;align-items:center;gap:.34em;font-size:var(--y1);line-height:1}.marka .amb{width:1.42em;height:1.42em;flex:none;overflow:visible}.marka h1{white-space:nowrap;font-size:1em;line-height:.96;letter-spacing:.01em}.marka h1 span{display:block}.marka h1 span:first-child{display:flex;align-items:center;gap:.25em;font-size:.5em;letter-spacing:.3em;line-height:1.15;color:var(--altin2)}.marka h1 span:first-child:after{content:"";flex:1;height:1px;margin-top:.05em;background:linear-gradient(90deg,var(--altin),transparent)}
+#load{position:fixed;inset:0;z-index:30;background:#0c0d0f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(22px,6vh,64px);padding:24px;overflow:hidden}
+.marka{display:flex;align-items:center;gap:.34em;font-size:var(--y1);line-height:1}.marka .amb{width:1.42em;height:1.42em;flex:none;overflow:visible}.marka h1{white-space:nowrap;font-size:1em;line-height:.98;letter-spacing:-.03em}.marka h1 span{display:block}.marka h1 span:first-child{display:flex;align-items:center;gap:.25em;font-size:.46em;letter-spacing:.02em;line-height:1.2;font-weight:600}
 #load .marka{font-size:clamp(44px,8.6vw,118px);animation:belir .9s both}
 #ld-p{position:relative;width:min(860px,86vw);height:112px}
-#ld-p .zem{position:absolute;left:0;right:0;bottom:22px;height:1px;background:linear-gradient(90deg,transparent,rgba(244,222,170,.4) 8%,rgba(244,222,170,.4) 92%,transparent)}
-#ld-l{position:absolute;left:0;right:0;bottom:19px;display:flex;justify-content:space-between}#ld-l i{width:7px;height:7px;border-radius:50%;background:#2b2a2c;position:relative}#ld-l i:after{content:"";position:absolute;inset:0;border-radius:50%;background:#ffe9b4;box-shadow:0 0 10px 2px rgba(255,214,130,.55);opacity:0;transition:opacity .25s}#ld-l i.y:after{opacity:1}#ld-l i:nth-last-child(-n+3):after{background:#ff5a5f;box-shadow:0 0 10px 2px rgba(255,70,80,.5)}
+#ld-p .zem{position:absolute;left:0;right:0;bottom:22px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4) 8%,rgba(255,255,255,.4) 92%,transparent)}
+#ld-l{position:absolute;left:0;right:0;bottom:19px;display:flex;justify-content:space-between}#ld-l i{width:7px;height:7px;border-radius:50%;background:#2b2d31;position:relative}#ld-l i:after{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;box-shadow:0 0 10px 2px rgba(255,255,255,.5);opacity:0;transition:opacity .25s}#ld-l i.y:after{opacity:1}#ld-l i:nth-last-child(-n+3):after{background:#ff5a5f;box-shadow:0 0 10px 2px rgba(255,70,80,.5)}
 #ld-u{position:absolute;left:0;bottom:24px;width:100%;transform:translateX(0);transition:transform .5s var(--ez)}#ld-u svg{width:clamp(92px,9vw,136px);display:block;margin-left:clamp(-68px,-4.5vw,-46px);color:var(--fil);transform-origin:40% 90%;transition:transform .7s var(--ez)}#ld-p.kalk #ld-u svg{transform:translateY(-26px) rotate(-13deg)}
 #load p{font-weight:600;margin:0;max-width:60ch;text-align:center;color:var(--fil)}#load .bar{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden}#load .btn{align-self:center!important;margin:0!important}
 #ld-alt{display:grid;justify-items:center;gap:18px;min-height:76px}
@@ -57,8 +54,7 @@ h1,h2,h3{font-family:var(--ds);font-weight:400;margin:0;line-height:1.04}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<linearGradient id="g-altin" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fbeec9"/><stop offset=".45" stop-color="#dcb871"/><stop offset="1" stop-color="#a87a35"/></linearGradient>
-<symbol id="amblem" viewBox="0 0 120 120"><path d="M99 85.5A46 46 0 1 1 71.5 13.6 38.5 38.5 0 1 0 99 85.5z" fill="url(#g-altin)"/><path d="M57 64.5c-4 4-12 11-24 15.5 9-8 15.5-13 20-19.500z" fill="#c8202f"/><g transform="translate(78 42) rotate(48)" fill="#f6f1e7"><path d="M0-34c1.9 5 3 10 3.4 15.500L5-9 27 11v5.500L7 12.5 5.8 21.5 12.5 27.500v3.500L0 28.5-12.5 31v-3.500L-5.8 21.5-7 12.5-27 16.500V11L-5-9l1.6-9.500C-3-24-1.9-29 0-34z"/></g></symbol>
+<symbol id="amblem" viewBox="0 0 120 120"><path d="M99 85.5A46 46 0 1 1 71.5 13.6 38.5 38.5 0 1 0 99 85.5z" fill="currentColor"/><path d="M57 64.5c-4 4-12 11-24 15.5 9-8 15.5-13 20-19.500z" fill="#e50f24"/><g transform="translate(78 42) rotate(48)" fill="currentColor"><path d="M0-34c1.9 5 3 10 3.4 15.500L5-9 27 11v5.500L7 12.5 5.8 21.5 12.5 27.500v3.500L0 28.5-12.5 31v-3.500L-5.8 21.5-7 12.5-27 16.500V11L-5-9l1.6-9.500C-3-24-1.9-29 0-34z"/></g></symbol>
 <symbol id="yandan" viewBox="0 0 120 44"><path fill="currentColor" d="M3 6.500l10 .3 13 13.7 26 .3c1-1.6 2.5-3 4.5-4.2 5-3 12-4.1 19-3.6 6.5.5 12 3.3 16 7 7 .7 14.5 2.3 20 4.7 3.5 1.5 5 3 5 4.3 0 2.5-6 4.2-14 4.900l-27 1.6-16 7.5-9-.3 7-8.5-27.5-2.200C16 30.5 9.5 27.5 8 24z"/><path d="M62 15.300c4-1.3 8.8-1.6 13-1.2 4.4.4 8.5 2 11.5 4.300L62 18z" fill="#0c0e14"/><path fill="currentColor" d="M66 35h2.400v4H66zM89 32h2.400v7H89z"/><circle cx="67" cy="40" r="3.6" fill="currentColor"/><circle cx="90" cy="40" r="3.6" fill="currentColor"/></symbol>
 </defs></svg>
 <div id="load"><div class="marka"><svg class="amb"><use href="#amblem"/></svg><h1><span>HASAN</span><span>SOLO TÜRK</span></h1></div>

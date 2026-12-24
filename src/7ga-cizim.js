@@ -150,31 +150,38 @@ const mcY = (la) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (la * RAD) / 2)) / TAU
     ['Halep', 37.16, 36.2],
     ['Beyrut', 35.5, 33.89],
   ];
+// kıyı verisi → yaylar (KA) ve ülke halkaları (KR); çizimden bağımsız, dünya kurulurken de kullanılır
+HM.oku = function () {
+  if (this.KA) return;
+  this.KA = KIYI.a.split('~').map((s) => {
+    const o = [];
+    let x = 0,
+      y = 0,
+      i = 0;
+    const n = () => {
+      let v = 0,
+        k = 0,
+        c;
+      do {
+        c = s.charCodeAt(i++) - 59;
+        v |= (c & 31) << k;
+        k += 5;
+      } while (c & 32);
+      return v & 1 ? ~(v >> 1) : v >> 1;
+    };
+    while (i < s.length) {
+      x += n();
+      y += n();
+      o.push(x / KIYI.q / 360, mcY(clamp(90 - y / KIYI.q, -85, 85.05)));
+    }
+    return o;
+  });
+  this.KR = KIYI.r.split('|').map((u) => u.split(';').map((r) => r.split(',').map((v) => (v[0] === '~' ? ~+v.slice(1) : +v))));
+};
 HM.coz = function () {
-  // kıyı verisi → ülke yolları: kaba (uzak) ve ince (yakın)
-  const A = KIYI.a.split('~').map((s) => {
-      const o = [];
-      let x = 0,
-        y = 0,
-        i = 0;
-      const n = () => {
-        let v = 0,
-          k = 0,
-          c;
-        do {
-          c = s.charCodeAt(i++) - 59;
-          v |= (c & 31) << k;
-          k += 5;
-        } while (c & 32);
-        return v & 1 ? ~(v >> 1) : v >> 1;
-      };
-      while (i < s.length) {
-        x += n();
-        y += n();
-        o.push(x / KIYI.q / 360, mcY(clamp(90 - y / KIYI.q, -85, 85.05)));
-      }
-      return o;
-    }),
+  // ülke yolları: kaba (uzak) ve ince (yakın)
+  this.oku();
+  const A = this.KA,
     say = new Uint8Array(A.length),
     kaba = (a, t) => {
       const o = [a[0], a[1]];
@@ -190,9 +197,8 @@ HM.coz = function () {
       return o;
     },
     S = [A.map((a) => kaba(a, 0.0011)), A];
-  this.U = KIYI.r.split('|').map((u, ui) => {
-    const R = u.split(';').map((r) => r.split(',').map((v) => (v[0] === '~' ? ~+v.slice(1) : +v))),
-      b = [9, 9, -9, -9],
+  this.U = this.KR.map((R, ui) => {
+    const b = [9, 9, -9, -9],
       p = S.map((D, l) => {
         const P = new Path2D();
         for (const r of R) {
@@ -286,15 +292,15 @@ HM.ciz0 = function () {
     l = w > 3600 ? 1 : 0;
   g.setTransform(pr, 0, 0, pr, 0, 0);
   const s = g.createLinearGradient(0, 0, 0, H);
-  s.addColorStop(0, '#0b1728');
-  s.addColorStop(0.55, '#0e2036');
-  s.addColorStop(1, '#0a1524');
+  s.addColorStop(0, '#e9ecef');
+  s.addColorStop(0.55, '#e6e9ec');
+  s.addColorStop(1, '#e2e6ea');
   g.fillStyle = s;
   g.fillRect(0, 0, W, H);
   // enlem ve boylam çizgileri
   const ad = w > 14000 ? 2 : w > 5000 ? 5 : 15;
   g.lineWidth = 1;
-  g.strokeStyle = 'rgba(140,170,210,.075)';
+  g.strokeStyle = 'rgba(12,13,15,.05)';
   g.beginPath();
   for (let a = -180; a < 180; a += ad) {
     const x = this.sx(mcX(a));
@@ -321,8 +327,8 @@ HM.ciz0 = function () {
     g.setTransform(e, 0, 0, e, pr * (W / 2 + (k - this.x) * w), pr * (H / 2 - this.y * w));
     // sığ su parıltısı
     for (const [q, c] of [
-      [15, 'rgba(70,130,190,.07)'],
-      [7, 'rgba(90,155,210,.1)'],
+      [15, 'rgba(255,255,255,.4)'],
+      [7, 'rgba(255,255,255,.55)'],
     ]) {
       g.lineWidth = q / w;
       g.strokeStyle = c;
@@ -331,44 +337,24 @@ HM.ciz0 = function () {
     for (const u of this.U) {
       const b = u.b;
       if (b[2] + k < x0 || b[0] + k > x1 || b[3] < y0 || b[1] > y1) continue;
-      g.fillStyle = u.tr ? '#4a3e28' : '#253045';
+      g.fillStyle = u.tr ? '#ffffff' : '#f7f8f9';
       g.fill(u.p[l], 'evenodd');
     }
     g.lineWidth = 0.8 / w;
-    g.strokeStyle = 'rgba(217,179,106,.26)';
+    g.strokeStyle = 'rgba(12,13,15,.2)';
     g.stroke(this.C[l][1]);
     g.lineWidth = 1 / w;
-    g.strokeStyle = 'rgba(190,205,228,.5)';
+    g.strokeStyle = 'rgba(12,13,15,.45)';
     g.stroke(this.C[l][0]);
     const t = this.U[KIYI.tr];
     if (t) {
       g.lineWidth = 1.5 / w;
-      g.strokeStyle = 'rgba(246,226,174,.75)';
+      g.strokeStyle = 'rgba(12,13,15,.9)';
       g.stroke(t.p[l]);
     }
   }
   g.setTransform(pr, 0, 0, pr, 0, 0);
-  this.gece(g);
   this.yazi(g);
-};
-// şu an dünyanın gece olan yarısı
-HM.gece = function (g) {
-  const n = new Date(),
-    gun = (Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()) - Date.UTC(n.getUTCFullYear(), 0, 0)) / 864e5,
-    de = -23.44 * Math.cos((TAU / 365) * (gun + 10)) || 0.1,
-    lo = (12 - n.getUTCHours() - n.getUTCMinutes() / 60) * 15,
-    { W, H, w } = this,
-    dl = Math.abs(de) < 0.6 ? 0.6 * Math.sign(de) : de;
-  g.fillStyle = 'rgba(2,4,10,.3)';
-  g.beginPath();
-  for (let x = 0; x <= W + 12; x += 12) {
-    const a = ((x - W / 2) / w + this.x - 0.5) * 360,
-      la = Math.atan(-Math.cos((a - lo) * RAD) / Math.tan(dl * RAD)) / RAD;
-    g.lineTo(x, this.sy(mcY(clamp(la, -84, 84))));
-  }
-  g.lineTo(W + 12, dl > 0 ? H : 0);
-  g.lineTo(0, dl > 0 ? H : 0);
-  g.fill();
 };
 HM.yazi = function (g) {
   const { W, H, w } = this,
@@ -393,13 +379,13 @@ HM.yazi = function (g) {
     if (B.some((b) => b[0] < x + m && b[2] > x - m && b[1] < y + h && b[3] > y - h)) return;
     B.push([x - m, y - h, x + m, y + h]);
     g.lineWidth = 3;
-    g.strokeStyle = 'rgba(9,14,24,.65)';
+    g.strokeStyle = 'rgba(255,255,255,.8)';
     g.strokeText(t, x, y);
     g.fillStyle = r;
     g.fillText(t, x, y);
   };
   for (const [t, lo, la, k] of DENIZ)
-    if (z > k + 0.7) yaz(t, lo, la, 'italic 600 ' + (k < 2 ? 16 : 14) + 'px "Sofia Sans",sans-serif', 'rgba(124,166,206,.85)', 9, 1.5);
+    if (z > k + 0.7) yaz(t, lo, la, 'italic 600 ' + (k < 2 ? 16 : 14) + 'px "Sofia Sans",sans-serif', 'rgba(96,108,120,.9)', 9, 1.5);
   for (const [t, lo, la, k] of ULKE)
     if (z > k + (k > 1 ? 1.3 : 0.6) && (k > 1 || z < 7.6))
       yaz(
@@ -407,18 +393,18 @@ HM.yazi = function (g) {
         lo,
         la,
         '700 ' + (k === 1 ? 15 : 13) + 'px "Sofia Sans",sans-serif',
-        t === 'TÜRKİYE' ? 'rgba(246,226,174,.8)' : 'rgba(178,188,206,.72)',
+        t === 'TÜRKİYE' ? 'rgba(12,13,15,.9)' : 'rgba(84,88,95,.9)',
         9,
         k === 1 ? 2 : 0.5,
       );
   if (z > 5.9) {
     for (const [t, lo, la] of SEHIR) {
       const n = B.length;
-      yaz(t, lo, la - 26 / w / 0.0036 / 1.2, '600 12.5px "Sofia Sans",sans-serif', 'rgba(188,194,206,.75)', 8, 0);
+      yaz(t, lo, la - 26 / w / 0.0036 / 1.2, '600 12.5px "Sofia Sans",sans-serif', 'rgba(84,88,95,.95)', 8, 0);
       if (B.length > n) {
         g.beginPath();
         g.arc(this.sx(mcX(lo)), this.sy(mcY(la)), 1.8, 0, TAU);
-        g.fillStyle = 'rgba(188,194,206,.75)';
+        g.fillStyle = 'rgba(84,88,95,.95)';
         g.fill();
       }
     }
@@ -427,8 +413,7 @@ HM.yazi = function (g) {
 };
 // ---------- rota: büyük daire
 HM.rota = function () {
-  const d = HR.dep(),
-    a = HR.arr(),
+  const [d, a] = this.uclar(1),
     v = (p) => [Math.cos(p.lat * RAD) * Math.cos(p.lon * RAD), Math.cos(p.lat * RAD) * Math.sin(p.lon * RAD), Math.sin(p.lat * RAD)],
     A = v(d),
     B = v(a),
@@ -505,9 +490,16 @@ HM.git = function (x, y, w, hemen) {
     up: Math.max(0, Math.log((Math.hypot(dx, y - this.y) * Math.min(w, this.w)) / this.W || 1e-9)) * 0.9,
   };
 };
+// rotanın iki ucu; uçuşta: uçağın yeri ve seçilen hedef
+HM.uclar = function (yol) {
+  if (!this.ucus) return [HR.dep(), HR.arr()];
+  const [lat, lon] = DU.ll(DU.yer(FM.a.p.x, FM.a.p.z)),
+    T = DU.hed;
+  if (!yol) return [null, T];
+  return [{ lat, lon }, T || { lat: lat + 0.01, lon }];
+};
 HM.gor = function () {
-  const d = HR.dep(),
-    a = HR.arr();
+  const [d, a] = this.uclar();
   return HR.L.filter((p) => this.fl !== 'tr' || p.tr || p === d || p === a || p === this.se);
 };
 // ---------- üst katman
@@ -515,8 +507,8 @@ HM.ciz1 = function (t) {
   const g = this.g1,
     { W, H, w, pr, R } = this,
     z = Math.log2(w / 256),
-    d = HR.dep(),
-    a = HR.arr();
+    [d, a] = this.uclar(),
+    cz = this.ucus ? !!a : HM.md !== 'serbest';
   g.setTransform(pr, 0, 0, pr, 0, 0);
   g.clearRect(0, 0, W, H);
   g.lineCap = g.lineJoin = 'round';
@@ -529,19 +521,19 @@ HM.ciz1 = function (t) {
     // tarih çizgisini aşan rotalar iki yanda da görünsün
     for (const k of w < W * 1.6 ? [-w, 0, w] : [0]) for (let i = 0; i < N; i++) i ? g.lineTo(X(i) + k, Y(i)) : g.moveTo(X(i) + k, Y(i));
   };
-  if (HM.md !== 'serbest') {
+  if (cz) {
     yol();
     g.lineWidth = 9;
-    g.strokeStyle = 'rgba(217,179,106,.16)';
+    g.strokeStyle = 'rgba(12,13,15,.12)';
     g.stroke();
     g.lineWidth = 2.4;
-    g.strokeStyle = '#d9b36a';
+    g.strokeStyle = '#0c0d0f';
     g.stroke();
     if (!this.az) {
       g.setLineDash([3, 26]);
       g.lineDashOffset = -t * 34;
       g.lineWidth = 3;
-      g.strokeStyle = '#fff6da';
+      g.strokeStyle = '#ffffff';
       g.stroke();
       g.setLineDash([]);
     }
@@ -565,11 +557,11 @@ HM.ciz1 = function (t) {
     const r = z < 3.2 ? 3.2 : 4.4;
     g.beginPath();
     g.arc(x, y, r + 2.6, 0, TAU);
-    g.fillStyle = 'rgba(8,12,20,.75)';
+    g.fillStyle = 'rgba(255,255,255,.9)';
     g.fill();
     g.beginPath();
     g.arc(x, y, r, 0, TAU);
-    g.fillStyle = p.sz > 2 ? '#f6e2ae' : '#d9b36a';
+    g.fillStyle = p.sz > 2 ? '#0c0d0f' : '#62666d';
     g.fill();
   }
   const B = [],
@@ -586,20 +578,20 @@ HM.ciz1 = function (t) {
         g.beginPath();
         g.arc(x, y, n + u * 17, 0, TAU);
         g.lineWidth = 2;
-        g.strokeStyle = 'rgba(246,226,174,' + (0.55 * (1 - u)).toFixed(3) + ')';
+        g.strokeStyle = 'rgba(12,13,15,' + (0.55 * (1 - u)).toFixed(3) + ')';
         g.stroke();
       }
       g.beginPath();
       g.arc(x, y, n, 0, TAU);
-      g.fillStyle = p === a ? '#0c1220' : '#f6e2ae';
+      g.fillStyle = p === a ? '#ffffff' : '#0c0d0f';
       g.fill();
       g.lineWidth = 3;
-      g.strokeStyle = p === a ? '#f6e2ae' : '#8a6a2c';
+      g.strokeStyle = p === a ? '#0c0d0f' : '#ffffff';
       g.stroke();
       if (p === a) {
         g.beginPath();
         g.arc(x, y, 3, 0, TAU);
-        g.fillStyle = '#f6e2ae';
+        g.fillStyle = '#0c0d0f';
         g.fill();
       }
     }
@@ -627,32 +619,42 @@ HM.ciz1 = function (t) {
     B.push([k[0], k[1] - h, k[0] + m, k[1] + h]);
     g.textAlign = 'left';
     g.lineWidth = 4;
-    g.strokeStyle = 'rgba(8,12,20,.85)';
+    g.strokeStyle = 'rgba(255,255,255,.92)';
     g.strokeText(ad, k[0] + 3, k[1]);
-    g.fillStyle = o ? '#fff3d0' : '#ece6d8';
+    g.fillStyle = o ? '#0c0d0f' : '#2c2f34';
     g.fillText(ad, k[0] + 3, k[1]);
   }
-  // rotada uçan küçük uçak
-  if (HM.md !== 'serbest') {
+  // rotada uçan küçük uçak; uçuşta uçağın gerçek yeri ve yönü
+  if (this.ucus) {
+    const F = FM.a.F,
+      q = Math.hypot(F.x, F.z) || 1,
+      [la, lo] = DU.ll(DU.yer(FM.a.p.x + (F.x / q) * 150, FM.a.p.z + (F.z / q) * 150));
+    let dx = mcX(lo) - R[0];
+    dx -= Math.round(dx);
+    this.ucakCiz(g, X(0), Y(0), Math.atan2(mcY(la) - R[1], dx), 1, 1.7);
+  } else if (cz) {
     const u = this.az ? 0.5 : (t / 9) % 1,
       e = 0.04 + 0.92 * (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u)),
       i = Math.min(N - 2, Math.floor(e * (N - 1))),
       f = e * (N - 1) - i,
       x = lerp(X(i), X(i + 1), f),
       y = lerp(Y(i), Y(i + 1), f);
-    g.save();
-    g.translate(x, y);
-    g.rotate(Math.atan2(Y(i + 1) - Y(i), X(i + 1) - X(i)) + Math.PI / 2);
-    g.globalAlpha = this.az ? 1 : Math.min(1, u * 14, (1 - u) * 14);
-    g.scale(1.25, 1.25);
-    g.translate(-12, -12);
-    g.lineWidth = 3;
-    g.strokeStyle = 'rgba(8,12,20,.9)';
-    g.stroke(this.uc);
-    g.fillStyle = '#ffffff';
-    g.fill(this.uc);
-    g.restore();
+    this.ucakCiz(g, x, y, Math.atan2(Y(i + 1) - Y(i), X(i + 1) - X(i)), this.az ? 1 : Math.min(1, u * 14, (1 - u) * 14), 1.25);
   }
+};
+HM.ucakCiz = function (g, x, y, yon, al, b) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(yon + Math.PI / 2);
+  g.globalAlpha = al;
+  g.scale(b, b);
+  g.translate(-12, -12);
+  g.lineWidth = 3;
+  g.strokeStyle = 'rgba(255,255,255,.95)';
+  g.stroke(this.uc);
+  g.fillStyle = '#e50f24';
+  g.fill(this.uc);
+  g.restore();
 };
 HM.kare = function (t) {
   if (UI.cur !== 's-harita') {
@@ -706,12 +708,13 @@ HM.sec = function (p, git) {
   C.innerHTML = '';
   for (const t of [p.ic + ' / ' + p.ia, 'Rakım ' + UN.H(p.el), 'Pist ' + fmt(p.rw) + ' m']) C.append(el('span', 'lx-chip', t));
   $('#hr-kt').textContent = (HR.T[p.ic] || '') + (p.rw < 2600 ? ' Oyunda pist ' + fmt(HR.pl(p)) + ' metreye uzatıldı.' : '');
-  const d = p === HR.dep(),
-    a = p === HR.arr();
+  const [kd, ka] = this.uclar(),
+    d = p === kd,
+    a = p === ka;
   $('#hr-kk').disabled = d;
   $('#hr-kk').textContent = d ? 'Kalkış burası' : 'Buradan kalk';
   $('#hr-kv').disabled = a;
-  $('#hr-kv').textContent = a ? 'Varış burası' : 'Buraya in';
+  $('#hr-kv').textContent = this.ucus ? (a ? 'Hedefin burası' : 'Buraya uç') : a ? 'Varış burası' : 'Buraya in';
   if (git) this.git(p.mx, p.my, Math.max(this.w, p.tr ? 9000 : 3600));
   this.kartYer();
 };
@@ -744,8 +747,7 @@ HM.liste = function () {
   const G = $('#hr-list'),
     q = duz(this.q).trim(),
     s = G.scrollTop,
-    d = HR.dep(),
-    a = HR.arr(),
+    [d, a] = this.uclar(),
     // arama bütün dünyada yapılır; kelime başı eşleşenler önde
     L = q
       ? HR.L.map((p) => {
@@ -761,7 +763,7 @@ HM.liste = function () {
     const b = el('button', 'hr-s' + (p === this.se ? ' on' : ''));
     b.append(el('b', '', p.city), el('span', '', p.tr ? p.name : p.country));
     const i = el('i', '', p.ia);
-    if (p === d || p === a) i.append(el('em', '', p === d ? 'Kalkış' : 'Varış'));
+    if (p === d || p === a) i.append(el('em', '', p === d ? 'Kalkış' : this.ucus ? 'Hedef' : 'Varış'));
     b.append(i);
     b.onclick = () => {
       AU.click();
@@ -775,10 +777,20 @@ HM.liste = function () {
 };
 const HMOD = [
   ['sefer', 'Yolculuk', (d, a) => d.city + ' pistinden kalkıp ' + a.city + ' pistine inersin. Oyunda yol kısadır: iki pist arası yaklaşık 16 km.'],
-  ['serbest', 'Serbest uçuş', (d) => d.city + ' pistinden kalkar, istediğin gibi gezersin.'],
+  ['serbest', 'Serbest uçuş', (d) => d.city + ' pistinden kalkarsın. Havadayken sağ üstteki oka dokun, istediğin ülkeyi seç.'],
   ['inis', 'Sadece iniş', (d, a) => a.city + ' pistine 5 km kala havada başlarsın. Gerisi sende.'],
 ];
 HM.panel = function () {
+  if (this.ucus) {
+    DU.panel();
+    for (const [i, k] of ['tr', 'dunya'].entries()) $('#hr-fl').children[i].setAttribute('aria-pressed', k === this.fl);
+    this.rota();
+    this.liste();
+    $('#s-harita').style.setProperty('--rh', $('#hr-rota').offsetHeight + 'px');
+    this.kir = true;
+    return;
+  }
+  $('#hr-go span').textContent = 'Uç';
   const d = HR.dep(),
     a = HR.arr(),
     km = HR.km(),
@@ -846,10 +858,20 @@ HM.kur = function () {
   });
   tik('#hr-kv', () => {
     const p = this.se;
+    if (this.ucus) {
+      DU.sec(p);
+      save.seen.ulke = 1;
+      Store.changed();
+      this.sec(null);
+      this.panel();
+      this.sigdir();
+      return;
+    }
     if (this.md === 'serbest') this.md = 'sefer';
     sec(p === HR.dep() ? HR.arr().ic : HR.dep().ic, p.ic);
   });
   tik('#hr-go', () => {
+    if (this.ucus) return this.geri();
     UI.fm = this.md;
     UI.pv = save.plane;
     UI.go();
@@ -1051,12 +1073,14 @@ HM.geri = function () {
   else UI.back();
 };
 // haritayı aç; back: geri tuşunun götüreceği yer (yoksa ana ekran)
-HR.open = function (back) {
+HR.open = function (back, ucus) {
   this.back = back || (() => UI.home());
+  HM.ucus = ucus ? 1 : 0;
+  $('#s-harita').classList.toggle('ucus', !!ucus);
   HM.az = matchMedia('(prefers-reduced-motion:reduce)').matches;
   if (!HM.c0) HM.kur();
   if (!HM.md) HM.md = 'sefer';
-  if (!HR.dep().tr || !HR.arr().tr) HM.fl = 'dunya';
+  if (ucus || !HR.dep().tr || !HR.arr().tr) HM.fl = 'dunya';
   UI.show('s-harita');
   HM.se = null;
   $('#hr-kart').hidden = true;
