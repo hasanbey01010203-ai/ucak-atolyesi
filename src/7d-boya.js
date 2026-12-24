@@ -141,7 +141,7 @@ FM.patG = (id) => {
     X = F[1].toFixed(3),
     H = ((S.hg - S.gh) * 0.5).toFixed(3),
     sp = (S.span / 2).toFixed(3),
-    y = { c172: 0.1, hurkus: 0.05, b350: 0.05, g650: 0.05, f16: 0.05, b738: 0, b744: 0.2 }[id].toFixed(2);
+    y = ({ c172: 0.1, hurkus: 0.05, b350: 0.05, g650: 0.05, f16: 0.05, b738: 0, b744: 0.2, a380: 0.3, r44: 0, gokbey: 0, atak: 0 }[id] || 0.05).toFixed(2);
   return `
   float hs(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); }
   vec3 pat(int Q,vec3 c,vec3 P,vec3 n,vec3 A,vec3 B,int K){ float L=${L}, u=(${X}-P.x)/L, hy=P.y-(${y}), az=abs(P.z), sp=${sp};
@@ -214,7 +214,17 @@ FM.metal = function (t, id) {
     for (const n of N) if (!t[n] && n !== 'ti' && n !== 'cglass') kop(n, fx);
   }
   const isi = 'vec3 h_=0.5+0.5*cos(6.2832*(oP.x*1.6+0.25*sin(atan(oP.y,oP.z)*7.0)+vec3(0.0,0.30,0.62))); diffuseColor.rgb*=mix(vec3(1.0),0.65+0.75*h_,0.34);';
-  if (id === 'f16') kop('nozz', '{ float k=clamp((-6.06-position.x)/0.86,0.0,1.0); transformed.yz*=1.0+uZ*0.36*k; }', 'float k_=smoothstep(-6.0,-6.95,oP.x); diffuseColor.rgb*=mix(vec3(0.75,0.78,0.86),vec3(1.35,1.12,0.92),k_)*(0.82+0.18*sin(atan(oP.y,oP.z)*15.0));');
+  if (JET(id)) {
+    // lüle: ekseni çevresinde açılıp kapanır (çift motorluda her iki yanda)
+    const j = S.jet[0],
+      n = (v) => v.toFixed(3),
+      cz = Math.abs(j[1]);
+    kop(
+      'nozz',
+      `{ float k=clamp((${n(j[0] + 0.84)}-position.x)/0.86,0.0,1.0); vec2 c=vec2(${n(j[2])},position.z>0.0?${n(cz)}:${n(-cz)}); transformed.yz=c+(transformed.yz-c)*(1.0+uZ*0.36*k); }`,
+      `float k_=smoothstep(${n(j[0] + 0.9)},${n(j[0] - 0.05)},oP.x); diffuseColor.rgb*=mix(vec3(0.75,0.78,0.86),vec3(1.35,1.12,0.92),k_)*(0.82+0.18*sin(atan(oP.y-${n(j[2])},abs(oP.z)-${n(cz)})*15.0));`,
+    );
+  }
   kop('ti', '', isi);
 };
 FM.skin = function (m, id, K) {
@@ -309,7 +319,7 @@ FM.skin = function (m, id, K) {
       .replace('#include <common>', '#include <common>\nvarying vec3 oP,oN,oX; uniform float uF;')
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\n oP=position; oN=normal; oX=normalize(normalMatrix*vec3(1.0,0.0,0.0)); ${{ b350: 1, g650: 1, b738: 1, b744: 1 }[id] ? `{ float t=max(0.0,(abs(position.z)-${f({ b350: 3.7, g650: 5.6, b738: 7.3, b744: 22.5 }[id])})/${f(S.span / 2 - ({ b350: 3.7, g650: 5.6, b738: 7.3, b744: 22.5 }[id] || 0))}); transformed.y+=uF*t*t; }` : ''}`,
+        `#include <begin_vertex>\n oP=position; oN=normal; oX=normalize(normalMatrix*vec3(1.0,0.0,0.0)); ${FLX[id] ? `{ float t=max(0.0,(abs(position.z)-${f(FLX[id])})/${f(S.span / 2 - FLX[id])}); transformed.y+=uF*t*t; }` : ''}`,
       );
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -340,7 +350,7 @@ FM.skin = function (m, id, K) {
       .replace(
         '#include <clearcoat_normal_fragment_begin>',
         GX.hi
-          ? `{ vec2 w_=6.2832*yk; float fd=1.0-smoothstep(0.10,0.32,max(fwidth(yk.x),fwidth(yk.y))); vec3 t_=cross(normal,oX); t_/=max(length(t_),0.02); vec2 a_=${f({ f16: 0.004, c172: 0.013, hurkus: 0.009, b350: 0.009, g650: 0.005, b738: 0.0075, b744: 0.0085 }[id])}*fd*vec2(sin(w_.x)*(0.6+0.4*cos(w_.y)),sin(w_.y)*(0.6-0.4*cos(w_.x))); normal=normalize(normal+${K === 1 || K === 2 ? 't_*a_.x+oX*a_.y' : 'oX*a_.x+t_*a_.y'}); }\n#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\n clearcoatNormal=normal;\n#endif`
+          ? `{ vec2 w_=6.2832*yk; float fd=1.0-smoothstep(0.10,0.32,max(fwidth(yk.x),fwidth(yk.y))); vec3 t_=cross(normal,oX); t_/=max(length(t_),0.02); vec2 a_=${f({ f16: 0.004, c172: 0.013, hurkus: 0.009, b350: 0.009, g650: 0.005, b738: 0.0075, b744: 0.0085, kaan: 0.003, hurjet: 0.005 }[id] || 0.008)}*fd*vec2(sin(w_.x)*(0.6+0.4*cos(w_.y)),sin(w_.y)*(0.6-0.4*cos(w_.x))); normal=normalize(normal+${K === 1 || K === 2 ? 't_*a_.x+oX*a_.y' : 'oX*a_.x+t_*a_.y'}); }\n#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\n clearcoatNormal=normal;\n#endif`
           : '#include <clearcoat_normal_fragment_begin>',
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=kW*kE*kN;');
@@ -363,7 +373,7 @@ FM.finish_ = function (m, fin, mil) {
 FM.paints = function (id, P, fi) {
   const T = GX.T,
     hi = GX.hi,
-    mil = id === 'f16',
+    mil = MIL(id),
     mk = (K) => {
       const m = hi ? new T.MeshPhysicalMaterial({ clearcoat: 0.7, clearcoatRoughness: 0.08 }) : new T.MeshStandardMaterial();
       m.envMapIntensity = 1.1;
@@ -396,7 +406,7 @@ FM.paints = function (id, P, fi) {
         depthWrite: false,
         envMapIntensity: 2,
       });
-  if (mil) {
+  if (JET(id)) {
     t.cglass.color.set('#b7aa86');
     t.cglass.opacity = 0.2;
   }
@@ -417,7 +427,7 @@ FM.tone = function (id, fi, t) {
     c = fi.col,
     base = c.paint || P.c[0],
     V = LV[id],
-    mil = id === 'f16';
+    mil = MIL(id);
   t.paint.color.set(base);
   t.pt.color.set(c.pt || base);
   t.pn.color.set(c.pn || base);
@@ -504,7 +514,7 @@ const regOf = (id) => {
   if (t) return t;
   let h = 0;
   for (const c of save.nick) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  if (id === 'f16') return '93-0' + (657 + (h % 30));
+  if (MIL(id)) return { f16: '93-0', hurjet: '24-0', kaan: '23-0', atak: '18-1' }[id] + (657 + (h % 30));
   const L = save.nick
     .toLocaleUpperCase('tr')
     .replace(/Ç/g, 'C')
@@ -570,7 +580,7 @@ FM.marks = function (g, id, P, O) {
       h * z,
     );
   };
-  const dark = id === 'f16' ? '#23272c' : id === 'hurkus' ? '#20242a' : id === 'b738' ? '#1b2f5c' : V.a,
+  const dark = MIL(id) ? '#23272c' : HELI(id) ? '#20242a' : id === 'hurkus' ? '#20242a' : id === 'b738' ? '#1b2f5c' : V.a,
     reg = O.fi.stock && id === 'c172' ? 'TC-UCK' : regOf(id);
   put('reg', reg, tx.c || (id === 'b738' ? V.a : dark));
   put('body', tx.body, tx.c || dark);
@@ -587,6 +597,8 @@ FM.marks = function (g, id, P, O) {
           ? '#ffffff'
           : id === 'hurkus'
             ? V.a
+            : id === 'atak' || id === 'kaan'
+              ? '#aab0b4'
             : '#ffffff'),
   );
   const flag = (x, w, h) => {
@@ -616,9 +628,15 @@ FM.marks = function (g, id, P, O) {
     f16: [-5.12, 2.2, 0.75, 0.5],
     b738: [-12.2, 1.35, 0.8, 0.53],
     b744: [-19.9, 2.6, 1.4, 0.93],
+    hurjet: [-4.75, 1.72, 0.6, 0.4],
+    kaan: [-5.6, 2.3, 0.8, 0.53],
+    a380: [-20.4, 2.5, 1.5, 1],
+    r44: [-2.2, 0.17, 0.2, 0.13],
+    gokbey: [-3.2, 0.62, 0.5, 0.33],
+    atak: [-3.1, 0.4, 0.5, 0.33],
   }[id];
   if (FL && tx.flag) add(this.decM(384, 256, flag), ...FL, true, 4, 3);
-  if (id === 'f16')
+  if (MIL(id))
     add(
       this.decM(256, 256, (x) => {
         for (const [r, c] of [
@@ -632,10 +650,7 @@ FM.marks = function (g, id, P, O) {
           x.fill();
         }
       }),
-      2.4,
-      -0.62,
-      0.42,
-      0.42,
+      ...({ hurjet: [-2.95, -0.28, 0.4, 0.4], kaan: [4.4, 0.05, 0.5, 0.5], atak: [-0.4, 0.45, 0.4, 0.4] }[id] || [2.4, -0.62, 0.42, 0.42]),
       false,
       6,
       6,
@@ -754,6 +769,12 @@ const PARK = [
     ['b350', 335],
     ['c172', 354],
     ['b744', 396],
+    ['a380', 484],
+    ['kaan', 214],
+    ['hurjet', 197],
+    ['gokbey', 178],
+    ['atak', 162],
+    ['r44', 147],
   ],
   PARKZ = 236;
 FM.park = function () {

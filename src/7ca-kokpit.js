@@ -782,7 +782,7 @@ class KPK extends KPY {
     super();
     this.id = id;
     this.K = K;
-    this.pxx = { c172: 0.8, hurkus: 0.78, b350: 0.86, g650: 0.86, f16: 0.84, b738: 0.94, b744: 0.94 }[id];
+    this.pxx = { c172: 0.8, hurkus: 0.78, b350: 0.86, g650: 0.86, f16: 0.84, b738: 0.94, b744: 0.94, a380: 0.94, hurjet: 0.83, kaan: 0.85, r44: 0.8, gokbey: 0.86, atak: 0.79 }[id];
   }
   // ön panonun eğik yüzü
   yuz(z, y, w, h, c, s) {
@@ -1161,7 +1161,7 @@ KP.kare = function (dt) {
   const ic = !!FM.inn && FM.view === 0 && FM.st !== 'board';
   if (ic !== this.ic) $('#fhud').classList.toggle('ick', (this.ic = ic));
   if (gor && !O.kp) this.kur(O);
-  this.uG.value = GX.night ? 0.85 : FW.key === 'aksam' ? 0.35 : 0;
+  this.uG.value = GX.night ? 0.85 : (FTHEME[FW.key] || 0).al ? 0.35 : 0;
   if (!O.kp) return;
   O.kp.g.visible = !!FM.inn;
   if (O.kp.par.cam) {

@@ -25,17 +25,34 @@ async function boot3D() {
   t.textContent = 'Uçaklar apronda diziliyor…';
   pist();
   const ok = await GX.load((n) => {
-    b.style.transform = 'scaleX(' + Math.min(0.92, n / 3.2e6) + ')';
+    const v = Math.min(0.92, n / 3.2e6);
+    b.style.transform = 'scaleX(' + v + ')';
+    $('#ld-y').textContent = '%' + Math.round(v * 100);
   });
+  $('#ld-h').hidden = ok;
   if (!ok) {
-    t.textContent = '3D açılamadı. Sebep: ' + GX.err + ' Tarayıcıda donanım hızlandırmayı açmayı ya da Chrome ile girmeyi dene.';
+    $('#ld-y').textContent = '';
+    t.textContent = GX.err;
+    const M = $('#ld-m');
+    M.innerHTML = '';
+    for (const x of GX.oneri()) M.append(el('li', '', x));
     r.hidden = false;
     r.onclick = async () => {
       await boot3D();
       if (GX.ok) UI.home();
     };
+    $('#ld-d').onclick = async () => {
+      const s = save.set;
+      s.gp = 'cdusuk';
+      s.gfx = 'low';
+      s.cz = 'hd';
+      Store.changed();
+      await boot3D();
+      if (GX.ok) UI.home();
+    };
     return;
   }
+  $('#ld-y').textContent = '%100';
   b.style.transform = 'scaleX(1)';
 }
 (async () => {
@@ -43,6 +60,7 @@ async function boot3D() {
   if (l) save = normalizeSave(l);
   else Store.fresh = true;
   $('#fps').hidden = !save.set.fps;
+  DIL.sec(save.set.dil);
   try {
     await Promise.race([
       Promise.all([
@@ -61,6 +79,7 @@ async function boot3D() {
   requestAnimationFrame((t) => GM.tick(t));
   Store.connect((r) => {
     save = r;
+    DIL.sec(save.set.dil);
     AU.applyVol();
     UI.dirty = 1;
     if (GX.ok && !FM.on) UI.home();

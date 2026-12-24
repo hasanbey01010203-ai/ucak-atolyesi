@@ -2261,17 +2261,20 @@ MO.mount = function (O, rig, lite) {
     }
   } else if (m.top) {
     const [xf, xr, z0, zc] = m.top;
-    if (id === 'f16' && J && E.d <= 1.36) {
-      O.jet.push([-6.9, 0, 0, 0.4 * clamp(E.d / 1.18, 0.4, 1.1)]);
-      O.exh.push([-6.95, 0, 0]);
-    } else if (id === 'f16' && !J) {
-      twin(-7.0, 0, 0.02, 0.5, -1);
-      O.exh.push([-6.6, 0.3, 0.3]);
+    if (JET(id) && J && E.d <= (id === 'hurjet' ? 1.1 : 1.36)) {
+      for (const [x, y, z, r] of S.jet) {
+        O.jet.push([x, y, z, r * clamp(E.d / engById(planeById(id).e).d, 0.4, 1.1)]);
+        O.exh.push([x - 0.05, y, z]);
+      }
+    } else if (JET(id) && !J) {
+      twin(S.jet[0][0] - 0.1, 0, 0.02, 0.5, -1);
+      O.exh.push([S.jet[0][0] + 0.3, 0.3, 0.3]);
     } else {
       const { R, L } = this.nac(E),
         x = Math.max(xf, xr + L),
         z = (x > xf + 0.05 ? zc : z0) + R + 0.14;
-      if (id === 'f16')
+      if (JET(id))
+        for (const [jx, jy] of S.jet)
         K.put(
           'black',
           mk
@@ -2284,7 +2287,7 @@ MO.mount = function (O, rig, lite) {
               ],
               24,
             )
-            .translate(-6.9, 0, 0),
+            .translate(jx, 0, -jy),
         );
       jet(x, 0, z);
       strut(Math.min(x - L * 0.25, xf - 0.1), Math.max(x - L * 0.75, xr + 0.3), 0, z0 - 0.12, z - R * 0.8, clamp(R * 0.3, 0.1, 0.5), 0.1);
@@ -2377,7 +2380,8 @@ MO.kapat = function (O) {
   O.jet = [];
   O.exh = [];
   if (m.nose) for (const s of m.nose[2] ? [1, -1] : [1]) this.nose(K, m.nose[0] + 0.04, (m.nose[2] || 0) * s, m.nose[1], m.nr * 0.55, O.tint.pod);
-  else if (O.id === 'f16')
+  else if (JET(O.id))
+    for (const [jx, jy] of O.S.jet)
     K.put(
       'black',
       mk
@@ -2390,7 +2394,7 @@ MO.kapat = function (O) {
           ],
           24,
         )
-        .translate(-6.9, 0, 0),
+        .translate(jx, 0, -jy),
     );
   else return;
   O.g.add(K.group());

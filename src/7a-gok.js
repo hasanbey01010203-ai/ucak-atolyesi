@@ -51,7 +51,7 @@ const PLANES = [
     tx: '',
     name: 'TUSAŞ Hürkuş',
     kind: 'Türk eğitim uçağı',
-    price: 45000,
+    price: 20000,
     L: 11.17,
     W: 9.96,
     H: 3.7,
@@ -83,7 +83,7 @@ const PLANES = [
     tx: '',
     name: 'King Air 350',
     kind: 'Çift turboprop',
-    price: 80000,
+    price: 35000,
     L: 14.22,
     W: 17.65,
     H: 4.37,
@@ -115,7 +115,7 @@ const PLANES = [
     tx: '',
     name: 'Gulfstream G650',
     kind: 'İş jeti',
-    price: 140000,
+    price: 60000,
     L: 30.41,
     W: 30.36,
     H: 7.82,
@@ -149,7 +149,7 @@ const PLANES = [
     name: 'F-16 Savaşan Şahin',
     s: 'F-16',
     kind: 'Savaş uçağı',
-    price: 220000,
+    price: 90000,
     L: 15.06,
     W: 9.96,
     H: 5.09,
@@ -158,6 +158,7 @@ const PLANES = [
     vs0: 54,
     vmax: 405,
     top: 2120,
+    mil: 1,
     T: 6.3,
     ab: 4.4,
     roll: 4.7,
@@ -182,7 +183,7 @@ const PLANES = [
     tx: 'ÇİÇEK HAVA',
     name: 'Boeing 737-800',
     kind: 'Yolcu uçağı',
-    price: 300000,
+    price: 110000,
     L: 39.5,
     W: 35.8,
     H: 12.5,
@@ -214,7 +215,7 @@ const PLANES = [
     tx: 'ÇİÇEK HAVA',
     name: 'Boeing 747-400',
     kind: 'Dev yolcu uçağı',
-    price: 450000,
+    price: 160000,
     L: 70.66,
     W: 64.44,
     H: 19.4,
@@ -232,7 +233,220 @@ const PLANES = [
     c: ['#f6f7f8', '#132a55', '#bcc2c7'],
     desc: 'Göklerin kraliçesi. Dört motor, iki kat, 18 tekerlek; kokpit üst katta.',
   },
+  {
+    id: 'hurjet',
+    e: 'f404',
+    ne: 1,
+    cap: 2300,
+    pl: 2700,
+    mt: 11000,
+    f0: 80,
+    p0: 0,
+    ty: 'HRJT',
+    oew: 6400,
+    tx: '',
+    fi: 1,
+    mil: 1,
+    name: 'TUSAŞ Hürjet',
+    kind: 'Türk jet eğitim uçağı',
+    price: 55000,
+    L: 13.6,
+    W: 9.8,
+    H: 4.1,
+    kg: 8300,
+    vs: 57,
+    vs0: 50,
+    vmax: 330,
+    top: 1500,
+    T: 5.9,
+    ab: 3.6,
+    roll: 4.2,
+    n: 8,
+    bank: 80,
+    snd: 'f',
+    pax: 1,
+    c: ['#e9ebec', '#c0141c', '#e9ebec'],
+    desc: 'Yerli jet eğitim uçağı. İki kişilik, çevik, ses hızını geçer.',
+  },
+  {
+    id: 'kaan',
+    e: 'f110',
+    ne: 2,
+    cap: 8000,
+    pl: 7000,
+    mt: 34750,
+    f0: 70,
+    p0: 0,
+    ty: 'KAAN',
+    oew: 15500,
+    tx: '',
+    fi: 1,
+    mil: 1,
+    name: 'TUSAŞ KAAN',
+    kind: 'Beşinci nesil savaş uçağı',
+    price: 130000,
+    L: 21,
+    W: 14,
+    H: 6,
+    kg: 21100,
+    vs: 62,
+    vs0: 55,
+    vmax: 400,
+    top: 1910,
+    T: 7.2,
+    ab: 5.2,
+    roll: 4.4,
+    n: 9,
+    bank: 80,
+    snd: 'f',
+    pax: 0,
+    c: ['#6d767e', '#434a51', '#6d767e'],
+    desc: 'Millî muharip uçak. İki motor, dışa yatık iki kuyruk, gizli hatlar.',
+  },
+  {
+    id: 'a380',
+    e: 'trent900',
+    ne: 4,
+    cap: 253000,
+    pl: 84000,
+    mt: 575000,
+    f0: 32,
+    p0: 52,
+    ty: 'A388',
+    oew: 277000,
+    tx: 'ÇİÇEK HAVA',
+    name: 'Airbus A380-800',
+    s: 'Airbus A380',
+    kind: 'Dünyanın en büyük yolcu uçağı',
+    price: 220000,
+    L: 72.72,
+    W: 79.75,
+    H: 24.1,
+    kg: 401000,
+    vs: 77,
+    vs0: 59,
+    vmax: 255,
+    top: 945,
+    T: 3.4,
+    roll: 0.36,
+    n: 1.9,
+    bank: 28,
+    snd: 'j',
+    pax: 525,
+    c: ['#f7f8f9', '#0e4a86', '#bcc2c7'],
+    desc: 'Baştan sona iki kat, 22 tekerlek, 525 yolcu. Göğe kalkan bir gemi.',
+  },
+  {
+    id: 'r44',
+    heli: 1,
+    e: 'io550',
+    ne: 1,
+    cap: 135,
+    pl: 300,
+    mt: 1134,
+    f0: 80,
+    p0: 40,
+    ty: 'R44',
+    oew: 660,
+    tx: '',
+    name: 'Robinson R44',
+    kind: 'Eğitim helikopteri',
+    price: 12000,
+    L: 8.9,
+    W: 10.06,
+    H: 3.28,
+    kg: 888,
+    vs: 16,
+    vs0: 12,
+    vmax: 62,
+    top: 223,
+    T: 0,
+    P: 200,
+    roll: 1.5,
+    n: 2,
+    bank: 38,
+    snd: 'p',
+    pax: 3,
+    c: ['#b3121d', '#f2f2ef', '#b3121d'],
+    fix: 1,
+    desc: 'Helikopter uçmayı öğrenmek için. İki pala, dört koltuk, kızaklı.',
+  },
+  {
+    id: 'gokbey',
+    heli: 1,
+    e: 'ts1400',
+    ne: 2,
+    cap: 900,
+    pl: 1600,
+    mt: 6050,
+    f0: 70,
+    p0: 40,
+    ty: 'T625',
+    oew: 3650,
+    tx: '',
+    name: 'TUSAŞ Gökbey',
+    kind: 'Türk genel maksat helikopteri',
+    price: 45000,
+    L: 13.4,
+    W: 13.2,
+    H: 4.35,
+    kg: 4920,
+    vs: 18,
+    vs0: 14,
+    vmax: 85,
+    top: 306,
+    T: 0,
+    P: 425,
+    roll: 1.3,
+    n: 2.4,
+    bank: 40,
+    snd: 'tp',
+    pax: 12,
+    c: ['#f4f5f5', '#b5121b', '#f4f5f5'],
+    desc: 'Yerli helikopter: iki yerli motor, beş pala, 12 yolcu.',
+  },
+  {
+    id: 'atak',
+    heli: 1,
+    mil: 1,
+    e: 'ts1400',
+    ne: 2,
+    cap: 750,
+    pl: 1200,
+    mt: 5000,
+    f0: 80,
+    p0: 0,
+    ty: 'T129',
+    oew: 2900,
+    tx: '',
+    name: 'TUSAŞ T129 ATAK',
+    s: 'T129 ATAK',
+    kind: 'Türk taarruz helikopteri',
+    price: 70000,
+    L: 12.6,
+    W: 11.9,
+    H: 3.75,
+    kg: 3500,
+    vs: 18,
+    vs0: 14,
+    vmax: 80,
+    top: 281,
+    T: 0,
+    P: 590,
+    roll: 2.2,
+    n: 3,
+    bank: 55,
+    snd: 'tp',
+    pax: 1,
+    c: ['#5d6448', '#3d4231', '#5d6448'],
+    fix: 1,
+    desc: 'İnce gövde, arka arkaya iki koltuk. Gösteri uçuşlarının en çevik helikopteri.',
+  },
 ];
+// savaş uçağı sınıfı (mat boya, kuyruk numarası, tek kişilik burun)
+const MIL = (id) => id === 'f16' || !!(PLANES.find((p) => p.id === id) || {}).mil,
+  JET = (id) => id === 'f16' || id === 'hurjet' || id === 'kaan',
+  HELI = (id) => !!(PLANES.find((p) => p.id === id) || {}).heli;
 const FTHEME = {
   gun: {
     name: 'Gündüz',
@@ -252,8 +466,28 @@ const FTHEME = {
     cloud: ['#ffffff', '#9fb2c6'],
     sea: '#1f5c7c',
   },
+  safak: {
+    name: 'Gün doğumu',
+    al: 1,
+    top: '#4a6aa6',
+    mid: '#c59aa6',
+    hor: '#ffd2a0',
+    sun: [0.88, 0.15, 0.36],
+    sunC: '#ffc48a',
+    sunI: 3.1,
+    hemi: ['#c6c2de', '#66584e', 0.95],
+    fog: ['#e6c0ac', 1700, 21000],
+    cl: 0.45,
+    exp: 0.92,
+    ground: ['#77804f', '#6a665c'],
+    smoke: [0.72, 0.64, 0.6],
+    env: 0.7,
+    cloud: ['#ffe2cc', '#8c86a6'],
+    sea: '#4c6080',
+  },
   aksam: {
     name: 'Gün batımı',
+    al: 1,
     top: '#38508c',
     mid: '#d98a78',
     hor: '#ffc488',
@@ -290,7 +524,19 @@ const FTHEME = {
     sea: '#12203a',
   },
 };
-const FW = { g: null, key: '', fc: 0 };
+// hava türleri. k: grileşme, sis: görüş payı, bu: bulut bolluğu, rz: rüzgâr m/sn, tb: türbülans,
+// yg: yağmur, kar: kar, is: ıslak zemin, bz: karlı zemin, sm: şimşek, mu: frene kalan tutunma
+const WX = {
+  acik: { n: 'Açık', k: 0, sis: 1.15, bu: 0.22, rz: 1, tb: 0 },
+  sakin: { n: 'Parçalı bulutlu', k: 0, sis: 1, bu: 0.8, rz: 1.5, tb: 0 },
+  kapali: { n: 'Kapalı', k: 0.82, sis: 0.62, bu: 1, by: 2.5, rz: 4, tb: 0.35 },
+  yagmur: { n: 'Yağmurlu', k: 0.88, sis: 0.36, bu: 1, by: 2.7, rz: 5, tb: 0.7, yg: 0.65, is: 0.85, mu: 0.78, p: 1.3 },
+  kar: { n: 'Karlı', k: 0.85, sis: 0.22, bu: 1, by: 2.4, rz: 3, tb: 0.35, kar: 1, bz: 1, mu: 0.5, ak: 1, p: 1.4 },
+  sis: { n: 'Sisli', k: 0.8, sis: 0.085, bu: 0.5, rz: 0.6, tb: 0, is: 0.35, p: 1.4 },
+  ruzgar: { n: 'Kuvvetli rüzgâr', k: 0.22, sis: 0.9, bu: 0.8, rz: 9, tb: 1.1, p: 1.25 },
+  firtina: { n: 'Fırtına', k: 0.92, sis: 0.45, bu: 1, by: 2.9, rz: 11, tb: 2, yg: 1, is: 1, sm: 1, mu: 0.72, p: 1.6 },
+};
+const FW = { g: null, key: '', fc: 0, W: WX.sakin, yag: 0 };
 // hava perspektifi: uzak yer önce mavileşir, sonra ufkun rengine karışır; güneş yönünde ışıldar
 FW.U = {
   aF: { value: null },
@@ -300,8 +546,9 @@ FW.U = {
   aR: { value: 16000 },
   aT: { value: 0 },
   aC: { value: 1 },
+  aW: { value: null }, // x: ıslaklık, y: kar örtüsü
 };
-FW.aer = `uniform vec3 aF,aB,aS,aD; uniform float aR,aT,aC; vec3 aer(vec3 c,vec3 p,vec3 e){ vec3 v=p-e; float d=length(v); v/=max(d,0.001); float f=1.0-exp(-pow(d/aR,1.3)); vec3 k=mix(aB,aF,smoothstep(0.1,0.75,f)); k+=aS*(0.28*pow(max(dot(v,aD),0.0),6.0)); return mix(c,k,f*0.985); }`;
+FW.aer = `uniform vec3 aF,aB,aS,aD; uniform float aR,aT,aC; uniform vec2 aW; vec3 aer(vec3 c,vec3 p,vec3 e){ vec3 v=p-e; float d=length(v); v/=max(d,0.001); float f=1.0-exp(-pow(d/aR,1.3)); vec3 k=mix(aB,aF,smoothstep(0.1,0.75,f)); k+=aS*(0.28*pow(max(dot(v,aD),0.0),6.0)); return mix(c,k,f*0.985); }`;
 const nzT = (() => {
   const r = mulberry32(77),
     a = new Float32Array(65536);
@@ -397,21 +644,26 @@ FW.sil = function () {
 };
 FW.set = function (k) {
   this.key = k;
-  const wx = { ruzgar: 1, firtina: 2 }[save.fset.wx] || 0;
-  this.st = wx > 1;
-  const t = (this.th = this.mood(FTHEME[k], wx));
+  const W = (this.W = WX[save.fset.wx] || WX.sakin);
+  this.st = !!W.sm;
+  const t = (this.th = this.mood(FTHEME[k], W));
   this.wx = save.fset.wx;
   const T = GX.T;
   TR.light(t);
   GX.skyM.uniforms.cl.value = 0;
+  if (W.k > 0.4) GX.skyM.uniforms.night.value = 0; // kapalı gökte yıldız görünmez
   const U = this.U;
   if (!U.aF.value) for (const n of ['aF', 'aB', 'aS']) U[n].value = new T.Color();
   U.aD.value = TR.sd;
+  if (!U.aW.value) U.aW.value = new T.Vector2();
+  U.aW.value.set(W.is || 0, W.bz || 0);
+  U.aC.value = W.k > 0.4 ? 0.15 : 1; // kapalı havada yerde bulut gölgesi seçilmez
+  this.bulut();
   U.aF.value.set(t.fog[0]);
   U.aB.value.set(t.mid).lerp(new T.Color(t.top), 0.25).multiplyScalar(0.85);
   U.aS.value.set(t.sunC).multiplyScalar(t.night ? 0.3 : 0.9);
   const q = this.seaM.uniforms;
-  const dk = t.night ? 0.08 : k === 'aksam' ? 0.3 : 0.62,
+  const dk = t.night ? 0.08 : t.al ? 0.3 : 0.62,
     D0 = (APT[0].s || APT[0].Y.su || APT[0].Y.gol ? APT[0] : APT[1]).dz,
     D1 = (APT[1].s || APT[1].Y.su || APT[1].Y.gol ? APT[1] : APT[0]).dz;
   q.deep.value.set(t.sea).lerp(new T.Color(D0[0]), dk);
@@ -428,7 +680,7 @@ FW.set = function (k) {
   u.dim.value = t.night ? 1.5 : 1;
   for (const l of this.lit) l.visible = !!(t.night || l.userData.day);
   DG.boya();
-  this.winM.emissiveIntensity = t.night ? 1.1 : k === 'aksam' ? 0.35 : 0;
+  this.winM.emissiveIntensity = t.night ? 1.1 : t.al || W.k > 0.5 ? 0.35 : 0;
   KT.boya();
   TN.boya();
   if (this.adM) this.adM.color.setScalar(t.night ? 1.25 : 0.82);
@@ -596,19 +848,19 @@ FW.terrain = function () {
           BT_,
           tn ? TN.glU() : null,
         ));
-      m.customProgramCacheKey = () => 'fw5' + far + lo + (tn ? TN.L.length : 0);
+      m.customProgramCacheKey = () => 'fw6' + far + lo + (tn ? TN.L.length : 0);
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, U, FW.U);
         s.vertexShader = s.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute float fk; varying float vfk; varying vec3 vwp; uniform vec3 cen;')
+          .replace('#include <common>', '#include <common>\nattribute float fk; varying float vfk; varying vec3 vwp; varying float vNkar; uniform vec3 cen;')
           .replace(
             '#include <begin_vertex>',
-            `#include <begin_vertex>\n vfk=fk; vwp=position; ${far ? 'vec2 q=abs(position.xz-cen.xy); if(max(q.x,q.y)<cen.z) transformed.y-=460.0;' : ''}`,
+            `#include <begin_vertex>\n vfk=fk; vwp=position; vNkar=normal.y; ${far ? 'vec2 q=abs(position.xz-cen.xy); if(max(q.x,q.y)<cen.z) transformed.y-=460.0;' : ''}`,
           );
         s.fragmentShader = s.fragmentShader
           .replace(
             '#include <common>',
-            '#include <common>\nvarying float vfk; varying vec3 vwp; uniform sampler2D ft,dt,zt; uniform vec3 fA,fB,bt;\n' +
+            '#include <common>\nvarying float vfk; varying vec3 vwp; varying float vNkar; uniform sampler2D ft,dt,zt; uniform vec3 fA,fB,bt;\n' +
               (lo ? '' : RG.head()) +
               (tn ? TN.glBas() : '') +
               FW.aer +
@@ -629,6 +881,8 @@ FW.terrain = function () {
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.02,0.78),smoothstep(0.42,0.62,w1)*0.6);
       ${lo || far ? '' : 'if(e_<260.0){ float zz=texture2D(zt,P/2.6).g*0.66+texture2D(zt,P.yx/11.7+0.37).g*0.34, zy=smoothstep(260.0,30.0,e_); diffuseColor.rgb*=mix(1.0,0.12+zz*1.75,zy*0.9); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.28,1.02,0.74),smoothstep(0.50,0.30,zz)*zy*0.55)*(1.0-0.2*smoothstep(60.0,15.0,e_)); }'}
       ${lo ? '' : RG.body()}
+      if(aW.x>0.0) diffuseColor.rgb*=1.0-0.28*aW.x;
+      if(aW.y>0.0){ float ky=smoothstep(0.55,0.8,vNkar)*(0.72+0.28*smoothstep(0.3,0.6,w2+w3*0.3)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.84,0.90)*(0.9+w4*0.12+rl*0.12),ky*aW.y*(1.0-fo*0.45)*0.94); }
       if(aC>0.0){ float cs=smoothstep(0.5,0.6,D_(P/9000.0+aT*0.0004)*0.7+D_(P/2700.0+aT*0.0009)*0.3); diffuseColor.rgb*=1.0-0.42*cs*aC; }`,
           )
           .replace('#include <opaque_fragment>', 'outgoingLight=aer(outgoingLight,vwp,cameraPosition);\n#include <opaque_fragment>')
@@ -1455,7 +1709,7 @@ FW.clouds = function () {
         a = r() < 0.7 ? en + (j % 2) * Math.PI + (r() - 0.5) * 0.7 : r() * TAU,
         d = j ? (0.3 + r() * 0.95) * 700 * s : 0,
         w = 860 * s * q;
-      L.push({ x: gx + Math.cos(a) * d, y: y + w * 0.6, z: gz + Math.sin(a) * d, w, v: Math.floor(r() * 8), f: r() < 0.5 ? 1 : -1, d: 0 });
+      L.push({ x: gx + Math.cos(a) * d, y: y + w * 0.6, z: gz + Math.sin(a) * d, w, v: Math.floor(r() * 8), f: r() < 0.5 ? 1 : -1, d: 0, c });
     }
   }
   const n = L.length,
@@ -1490,6 +1744,7 @@ FW.clouds = function () {
   this.clO.frustumCulled = false;
   this.clO.renderOrder = 6;
   this.g.add(this.clO);
+  this.clT = { L: this.clL, cl: this.cl, n: nC };
   this.cn = 0;
 };
 FW.sortClouds = function (e) {
@@ -1498,6 +1753,7 @@ FW.sortClouds = function (e) {
     A = this.cA.array,
     B = this.cB.array,
     w = (v, c) => c + ((((v - c + D * 0.5) % D) + D) % D) - D * 0.5;
+  const by = this.W.by || 1;
   for (const o of L) {
     o.X = w(o.x, e.x);
     o.Z = w(o.z, e.z);
@@ -1508,11 +1764,21 @@ FW.sortClouds = function (e) {
     A[i * 4] = o.X;
     A[i * 4 + 1] = o.y;
     A[i * 4 + 2] = o.Z;
-    A[i * 4 + 3] = o.w;
+    A[i * 4 + 3] = o.w * by;
     B[i * 2] = o.v;
     B[i * 2 + 1] = o.f;
   });
   this.cA.needsUpdate = this.cB.needsUpdate = true;
+};
+// havaya göre bulut sayısı ve genişliği
+FW.bulut = function () {
+  if (!this.clT) return;
+  const n = Math.ceil(this.clT.n * this.W.bu),
+    b = this.W.by || 1;
+  this.clL = this.clT.L.filter((o) => o.c < n);
+  this.cl = this.clT.cl.slice(0, n).map((c) => [c[0], c[1], c[2], c[3] * b]);
+  this.clO.geometry.instanceCount = this.clL.length;
+  this.cn = 0;
 };
 FW.inCloud = function (p) {
   let m = 0;

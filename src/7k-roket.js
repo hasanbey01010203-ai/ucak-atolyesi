@@ -619,7 +619,7 @@ RK.jato = function () {
       g.add(m, f);
       g.userData = { s, f };
       // kenetlenme yeri: kanadın arkası, gövdenin alt yanı
-      g.position.set(-E * (a.id === 'f16' ? 0.2 : 0.13), -S.hg * 0.06 - (i - (n - 1) / 2) * r * 2.5, s * (K[0] + r * 0.7));
+      g.position.set(-E * (JET(a.id) ? 0.2 : 0.13), -S.hg * 0.06 - (i - (n - 1) / 2) * r * 2.5, s * (K[0] + r * 0.7));
       g.userData.z = g.position.z;
       O.g.add(g);
       J.b.push(g);
@@ -752,7 +752,7 @@ RK.dstep = function (dt) {
 };
 
 // ---------- eğitim roketleri: yalnızca balonlara, ucunda konfeti var
-RK.can = () => !!FM.a && (FM.a.id === 'f16' || FM.a.id === 'hurkus');
+RK.can = () => !!FM.a && ROKETLI.includes(FM.a.id);
 RK.rk = function () {
   const m = SN.kit('erk', () => [
     SN.cy(0.1, 0.1, 2.1, 12, 0, 0, 0, '#f4f2ea', 'x'),
@@ -773,7 +773,7 @@ RK.arm2 = function () {
   if (!O || !this.can()) return;
   const T = GX.T,
     rc = new T.Raycaster(),
-    z = S.span * (FM.a.id === 'f16' ? 0.36 : 0.33);
+    z = S.span * (JET(FM.a.id) ? 0.36 : 0.33);
   this.ry = [];
   O.g.updateMatrixWorld(true);
   const ml = [];
@@ -1050,7 +1050,7 @@ HK.on('step', (dt) => {
 SN.F.push((dt) => {
   if (!RK.R) return;
   RK.step(dt);
-  const n = GX.night || FW.key === 'aksam';
+  const n = GX.night || !!(FTHEME[FW.key] || 0).al;
   for (const s of RK.lm) s.visible = n;
   RK.bc.visible = GX.time % 1.6 < 0.5;
   RK.but();

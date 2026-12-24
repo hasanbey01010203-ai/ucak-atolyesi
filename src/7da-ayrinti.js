@@ -101,7 +101,7 @@ AY.mat = function () {
         else { vec2 h=abs(L); float x=max(h.x*0.866+h.y*0.5,h.y)*1.35; sh=(0.35+hl*0.5)*(1.0-smoothstep(0.9,1.0+w,x))-0.55*smoothstep(0.88,1.05,x); }
         sh=mix(-0.34,sh,ay); if(k>1.1&&k<1.3) sh*=0.58; float al=clamp(abs(sh),0.0,0.85)*in_*vK.y; if(sh>0.0) al*=uL; gl_FragColor=vec4(sh>0.0?vec3(1.0):vec3(0.0),al); }`,
     });
-  const Y = { b350: 3.7, g650: 5.6, b738: 7.3, b744: 22.5 };
+  const Y = FLX;
   return (this.m = { mk, Y });
 };
 AY.par = function () {

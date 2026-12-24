@@ -44,7 +44,7 @@ FM.build = function (id, lite, fit) {
     if (S.canopy)
       g.traverse((m) => {
         if (m.isMesh && m.material === tint.cglass)
-          m.material = new T.MeshStandardMaterial({ color: id === 'f16' ? '#4a4326' : '#2c3438', roughness: 0.05, metalness: 0.7, envMapIntensity: 1.6 });
+          m.material = new T.MeshStandardMaterial({ color: JET(id) ? '#4a4326' : '#2c3438', roughness: 0.05, metalness: 0.7, envMapIntensity: 1.6 });
       });
     this.marks(g, id, P, O);
     return O;
@@ -110,7 +110,7 @@ FM.build = function (id, lite, fit) {
       O.can.traverse((m) => {
         if (m.isMesh && m.material === tint.cglass)
           m.material = new T.MeshStandardMaterial({
-            color: id === 'f16' ? '#4a4326' : '#2c3438',
+            color: JET(id) ? '#4a4326' : '#2c3438',
             roughness: 0.05,
             metalness: 0.7,
             envMapIntensity: 1.6,
@@ -123,8 +123,9 @@ FM.build = function (id, lite, fit) {
     O.tub = new T.Mesh(q[1], this.tubM || (this.tubM = new T.MeshStandardMaterial({ color: '#25282b', roughness: 0.9, side: T.BackSide })));
     g.add(O.tub);
   }
+  if (S.rotor) this.hrotor(O, add);
   if (S.canopy || S.cut) {
-    const L = S.canopy ? [[0, 0, 0]].concat(id === 'hurkus' ? [[-1.45, 0.16, 0]] : []) : [];
+    const L = S.canopy ? [[0, 0, 0]].concat(S.men || (id === 'hurkus' ? [[-1.45, 0.16, 0]] : [])) : [];
     O.men = L.map(([x, y, z]) => {
       const m = add('ap_pilot', [S.eye[0] + x, S.eye[1] + z, S.eye[2] + y]);
       return m;
@@ -203,7 +204,7 @@ FM.build = function (id, lite, fit) {
   });
   {
     const rc = new T.Raycaster(
-        new T.Vector3({ c172: -5.4, hurkus: -5.3, b350: -1, g650: 1, f16: -5.2, b738: 1.5, b744: 6 }[id], 40, 0.02),
+        new T.Vector3({ c172: -5.4, hurkus: -5.3, b350: -1, g650: 1, f16: -5.2, b738: 1.5, b744: 6, hurjet: -3.2, kaan: -3, a380: 6, r44: -3, gokbey: -4.4, atak: -4 }[id], 40, 0.02),
         new T.Vector3(0, -1, 0),
       ),
       H = [];
@@ -351,7 +352,7 @@ FM.build = function (id, lite, fit) {
     );
     const B = CBN[id],
       a = C.x0 + C.pitch / 2,
-      b = B.up ? 25.2 : S.eye[0] - 1.3,
+      b = B.up ? (B.up > 1 ? B.up : 25.2) : S.eye[0] - 1.3,
       aft = S.door.c[0] < C.x0,
       z0 = C.x0 - (C.n - 0.5) * C.pitch,
       z1 = aft ? S.door.c[0] - 0.75 : z0;
@@ -1019,7 +1020,7 @@ FM.enter = async function (key) {
 };
 FM.wind = null;
 FM.show = function (id, fit) {
-  FM.nU.value = FW.key === 'gece' ? 1 : FW.key === 'aksam' ? 0.35 : 0;
+  FM.nU.value = FW.key === 'gece' ? 1 : (FTHEME[FW.key] || 0).al ? 0.35 : 0;
   this.engOff();
   this.drop();
   this.ob = this.build(id, false, fit);
@@ -1069,15 +1070,26 @@ FM.start = function (mode) {
   this.view = 0;
   this.lk = { x: 0, y: 0 };
   this.ap = null;
-  FM.nU.value = FW.key === 'gece' ? 1 : FW.key === 'aksam' ? 0.35 : 0;
+  FM.nU.value = FW.key === 'gece' ? 1 : (FTHEME[FW.key] || 0).al ? 0.35 : 0;
   this.rings = null;
   this.dest = mode === 'sefer' || mode === 'inis' ? APT[1] : APT[0];
   this.done = false;
   this.ringG && FW.g.remove(this.ringG);
   this.ringG = null;
-  this.wp = { sakin: 0, ruzgar: 1, firtina: 2 }[save.fset.wx] || 0;
-  const w = [1.5, 6, 11][this.wp];
-  this.wind.set(-w * 0.75, 0, w * (this.wp ? 0.62 : 0.2));
+  // rüzgâr ve sarsıntı: havanın kendisinden gelir, uçuş planından elle de verilebilir
+  const W = FW.W,
+    fs = save.fset,
+    gv = mode === 'gorev' || mode === 'okul',
+    w = gv || fs.rk < 0 ? W.rz : fs.rk / 1.944,
+    yn = { on: [-1, 0], arka: [1, 0], sol: [0, 1], sag: [0, -1] }[gv ? '' : fs.ry];
+  this.wp = W.tb;
+  if (!gv && fs.tb !== 'oto') this.wp = { yok: 0, az: 0.6, cok: 2 }[fs.tb] || 0;
+  this.zk = gv ? (fs.pro ? 2 : 1) : fs.pro ? 2 : fs.arc ? 0 : 1; // 0 arcade, 1 normal, 2 gerçekçi
+  if (!this.zk) this.wp *= 0.25;
+  if (yn) this.wind.set(yn[0] * w, 0, yn[1] * w);
+  else this.wind.set(-w * 0.75, 0, w * (w > 2 ? 0.62 : 0.2));
+  this.a.mu = gv ? 1 : W.mu || 1;
+  this.a.zk = this.zk;
   this.gu = new T.Vector3();
   this.tut = 0;
   this.msgT = 0;
@@ -1327,6 +1339,7 @@ FM.seat = function () {
   SY.begin();
 };
 FM.taxi = function () {
+  if (this.a.P.heli) return this.lineup(); // helikopter pist aramaz, H işaretinden kalkar
   this.st = 'taksi';
   this.a.flapT = this.a.P.id === 'f16' ? 0 : 0.35;
   const P = [
@@ -1381,7 +1394,10 @@ FM.taxiStep = function (dt) {
 };
 FM.lineup = function () {
   const a = this.a;
-  FP.place(a, 130, 0, 0);
+  if (a.P.heli) {
+    const H = FP.hpad(APT[0]);
+    FP.place(a, H.x, H.z, 0);
+  } else FP.place(a, 130, 0, 0);
   a.v.set(0, 0, 0);
   a.thr = 0;
   a.sx = 0;
@@ -1391,7 +1407,7 @@ FM.lineup = function () {
   a.park = true;
   SY.airborne();
   this.fly();
-  this.radio('Kule', this.cs() + ', ' + APT[0].city + ' Kule, rüzgâr ' + this.wtxt() + ', pist 09, kalkış serbest.');
+  this.radio('Kule', this.cs() + ', ' + APT[0].city + ' Kule, rüzgâr ' + this.wtxt() + (a.P.heli ? ', H noktasından kalkış serbest.' : ', pist 09, kalkış serbest.'));
 };
 // çağrı adı: tescilin son üç harfi; rüzgâr: yön / knot
 FM.cs = function () {
@@ -1500,7 +1516,16 @@ FM.input = function (dt) {
   I.y = clamp(I.y * sn, -1, 1);
   if (K('up')) a.thr = Math.min(1, a.thr + dt * 0.55);
   if (K('dn')) a.thr = Math.max(0, a.thr - dt * 0.7);
-  a.revT = a.gnd && a.rig.E.k !== 'e' && !(a.rig.E.k === 'b') && (K('rev') || this.trv || this.otR) ? 1 : 0;
+  a.revT = a.gnd && a.rig.E.k !== 'e' && !(a.rig.E.k === 'b') && (K('rev') || this.trv || this.otR) && !a.P.heli ? 1 : 0;
+  if (a.P.heli) {
+    if (a.park && a.thr > 0.3) a.park = false;
+    if (OTO.on() && !this.ap && !a.P.fix) {
+      // tekerleri hız ve yüksekliğe göre kendisi toplar
+      if (a.agl > 35 && a.spd > 24) OTO.tek(a, 0);
+      else if (a.agl < 30 || a.spd < 18) OTO.tek(a, 1);
+    }
+    return I;
+  }
   this.inisModu(dt, I, K('up') || (gp && gp.buttons[7] && gp.buttons[7].value > 0.5 ? 1 : 0));
   if (a.revT) {
     this.rvOn = 1;
@@ -1531,17 +1556,17 @@ FM.yakin = function (f) {
     return;
   }
   if (this.st === 'board') return;
-  if (this.view === 1) this.zdT = clamp((this.zdT || 1) * f, 0.45, 3.5);
+  if (this.view === 1 || this.view === 8) this.zdT = clamp((this.zdT || 1) * f, 0.45, 3.5);
   else this.zT = clamp((this.zT || 1) * f, 0.2, 1.3);
   const e = $('#f-zm');
-  e.textContent = (1 / (this.view === 1 ? this.zdT : this.zT)).toFixed(1).replace('.', ',') + '×';
+  e.textContent = (1 / (this.view === 1 || this.view === 8 ? this.zdT : this.zT)).toFixed(1).replace('.', ',') + '×';
   e.classList.add('on');
   clearTimeout(this.zmt);
   this.zmt = setTimeout(() => e.classList.remove('on'), 900);
 };
 // kamera, normal oyunlardaki gibi: parmak ya da fare hangi yöne giderse görüş o yöne döner. Dışarıdan bakışta tam tur atar.
 FM.bak = function (dx, dy) {
-  const k = (save.set.ksens || 1) * 0.0062 * (420 / clamp(Math.min(innerWidth, innerHeight), 320, 900)) * (this.view === 1 ? 1 : Math.min(1, this.zm || 1)),
+  const k = (save.set.ksens || 1) * 0.0062 * (420 / clamp(Math.min(innerWidth, innerHeight), 320, 900)) * (this.view === 1 || this.view === 8 ? 1 : Math.min(1, this.zm || 1)),
     ic = this.st !== 'board' && (this.view === 0 || this.view === 4);
   this.lk.x += dx * k;
   this.lk.x = ic ? clamp(this.lk.x, -2.7, 2.7) : wrap(this.lk.x);
@@ -1616,7 +1641,7 @@ const OTO = {
         AU.metal(0.15);
       }
       const im = FM.im;
-      FM.otR = FM.tdA && im && !im.by && im.t > 0.7 && a.spd > 24 && a.id !== 'f16' && 'jt'.includes(a.rig.E.k) ? 1 : 0;
+      FM.otR = FM.tdA && im && !im.by && im.t > 0.7 && a.spd > 24 && !JET(a.id) && 'jt'.includes(a.rig.E.k) ? 1 : 0;
       if (a.spd < 4 && !(a.thr > 0.5)) {
         this.in = 0;
         if (a.id !== 'f16') this.flap(a, 0.35); // bir sonraki kalkış
@@ -1726,6 +1751,10 @@ FM.act = function (k) {
     }
     return;
   }
+  if (a.P.heli && /^(flap|flapu|rev)$/.test(k)) {
+    AU.deny();
+    return;
+  }
   if (k === 'gear' || k === 'park') OTO.elle(k);
   if (k === 'flap' || k === 'flapu') OTO.elle('flap');
   if (SY.act(k)) return;
@@ -1769,7 +1798,7 @@ FM.act = function (k) {
       this.ap = null;
       this.radio('Uçak', 'Autopilot disconnect');
       AU.tone('square', 740, 0, 0.05, 0.5);
-    } else if (a.agl > 60) {
+    } else if (a.agl > (a.P.heli ? 3 : 60)) {
       this.ap = { to: this.dest, alt: FP.seyir(this.dest), rz: 0, full: save.fset.al && this.mode !== 'okul' ? 1 : 0, hiz: this.mode === 'serbest' ? 1 : 0 };
       AU.click();
       UI.toast('Otopilot: ' + this.dest.ic + ' ' + this.dest.name + (this.ap.full ? ', inişi de yapacak' : ', son 60 metrede sana bırakacak'));
@@ -1780,7 +1809,7 @@ FM.act = function (k) {
   }
 };
 FM.vname = function () {
-  return ['Kokpit', 'Arkadan', 'Kanat', 'Kule', 'Yolcu koltuğu', 'Sinema'][this.view];
+  return ['Kokpit', 'Arkadan', 'Kanat', 'Kule', 'Yolcu koltuğu', 'Sinema', 'Motor', 'İniş takımı', 'Serbest kamera'][this.view];
 };
 FM.update = function (dt) {
   dt *= this.slow || 1; // ağır çekim (sinema sahneleri)
@@ -1888,7 +1917,7 @@ FM.events = function (dt) {
       FS.chirp();
       GM.shake = clamp(v * 0.35, 0.2, 2);
       SN.touch(v); // teker dumanı ve iz (7jz-yer.js)
-      this.tdA = { vs: v, x: a.p.x, z: a.p.z, bank: a.bank };
+      this.tdA = { vs: v, x: a.p.x, z: a.p.z, bank: a.bank, spd: a.spd, V: a.V, hs: a.spd, gam: Math.atan2(v, Math.max(1, a.spd)) };
       if (v < 1.1) UI.toast('Tereyağı gibi: ' + (UN.av ? Math.round(v * 197) + ' ft/dk' : v.toFixed(1).replace('.', ',') + ' m/sn'));
     }
     if (k === 'kuyruk') {
@@ -1941,6 +1970,7 @@ FM.onRwy = function (p) {
   return APT.find((A) => p.x > A.x - 40 && p.x < A.x + A.L + 40 && Math.abs(p.z - A.z) < 32);
 };
 FM.landScore = function () {
+  if (this.a.P.heli) return this.hskor();
   const t = this.tdA,
     A = this.onRwy(t);
   if (!A) return { s: 10, A: null };
@@ -1949,7 +1979,21 @@ FM.landScore = function () {
     rx = this.a.F.x > 0 ? t.x - A.x : A.x + A.L - t.x,
     zn = clamp(1 - Math.max(0, Math.abs(rx - 420) - 180) / 900, 0, 1),
     bk = clamp(1 - Math.abs(t.bank) / 0.2, 0, 1);
-  return { s: Math.round(vs * 50 + cl * 20 + zn * 20 + bk * 10), A, vs: t.vs, cl: Math.abs(t.z - A.z), rx };
+  const P = this.a.P,
+    vr = (t.V || P.vs0 * 1.2) / (P.vs0 * 1.2),
+    hz = clamp(1 - Math.max(0, Math.abs(vr - 1) - 0.12) / 0.45, 0, 1),
+    fr = clamp(1 - ((this.frM || 0) - 4.2) / 4.5, 0, 1);
+  return {
+    s: Math.round(vs * 42 + cl * 18 + zn * 17 + bk * 9 + hz * 8 + fr * 6),
+    A,
+    vs: t.vs,
+    cl: Math.abs(t.z - A.z),
+    rx,
+    spd: t.V || 0,
+    aci: (t.gam || 0) / RAD,
+    not: { vs, cl, zn, bk, hz, fr },
+    vr,
+  };
 };
 FM.task = function (dt) {
   const a = this.a,
@@ -1966,7 +2010,7 @@ FM.task = function (dt) {
         if (d < 50) {
           r.ok = 1;
           AU.coin(this.ri % 8);
-          this.pay += 220;
+          this.pay += 350;
           FHUD.say('Halka ' + (this.ri + 1) + '/' + this.rings.length);
         } else {
           AU.deny();
@@ -1976,7 +2020,7 @@ FM.task = function (dt) {
         this.ri++;
         if (this.ri === this.rings.length) {
           const n = this.rings.filter((x) => x.ok).length;
-          this.pay += n === 14 ? 2500 : 0;
+          this.pay += n === 14 ? 5000 : 0;
           this.pay += Math.max(0, Math.round((420 - this.ft) * 8));
           this.radio('Kule', 'Rota tamam, ' + n + ' halka. ' + APT[0].city + ' pist sıfır dokuza inebilirsin.');
         }
@@ -1988,8 +2032,14 @@ FM.task = function (dt) {
   }
   if (m === 'okul') this.school();
   // indi ve durdu
-  if (this.tdA && a.gnd && a.wow > 0.5 && a.spd < 4 && this.ft > 8) {
+  if (this.tdA && a.gnd && a.wow > 0.5 && a.spd < 4 && this.ft > 8 && !(a.P.heli && a.thr > 0.44)) {
     const L = this.landScore();
+    if (a.P.heli && !L.A && (m === 'serbest' || (m === 'gorev' && GV.M && GV.M.G[GV.M.i] && !GV.M.G[GV.M.i].land))) {
+      // helikopter her düzlüğe inebilir; uçuş bitmez
+      this.tdA = null;
+      FHUD.hint('ARAZİYE İNDİN', 'Yeniden kalkmak için gazı ortanın üstüne it', 5);
+      return;
+    }
     this.done = true;
     this.st = 'son';
     if (!L.A) return this.finish({ bad: 'Pist dışına indin', soft: 1, L });
@@ -2032,14 +2082,14 @@ FM.finish = function (r) {
   this.ap = null;
   if (!r.bad) {
     const q = L.s / 100;
-    pay = 500 + Math.round(q * 1500);
+    pay = 1500 + Math.round(q * 2500) + Math.round(Math.min(600, (this.dst || 0) / 1000) * 45); // iniş ve yol parası
     if (m === 'okul') {
       pay += save.seen.okul ? 0 : 6000;
       save.seen.okul = 1;
     }
-    if (m === 'inis') pay = Math.round(q * q * 3200) + this.wp * 600;
+    if (m === 'inis') pay = Math.round(q * q * 5500) + Math.round((FW.W.p || 1) * 1200 - 1200);
     if (m === 'halka') pay += this.pay;
-    if (m === 'sefer') pay = Math.round((1800 + P.pax * 95) * (0.35 + (0.35 * a.comp) / 100 + 0.3 * q) * (1 + this.wp * 0.25));
+    if (m === 'sefer') pay = Math.round((3500 + P.pax * 120) * (0.35 + (0.35 * a.comp) / 100 + 0.3 * q) * (FW.W.p || 1));
     st = L.s >= 85 ? 3 : L.s >= 65 ? 2 : L.s >= 40 ? 1 : 0;
     if (m === 'halka') {
       const n = this.rings.filter((x) => x.ok).length;
@@ -2048,20 +2098,21 @@ FM.finish = function (r) {
     }
     K.push(
       ['Dokunuş hızı', UN.av ? '−' + Math.round(L.vs * 197) + ' ft/dk' : L.vs.toFixed(1).replace('.', ',') + ' m/sn'],
-      ['Orta hattan sapma', Math.round(L.cl) + ' m'],
+      [L.h ? 'H işaretine uzaklık' : 'Orta hattan sapma', Math.round(L.cl) + ' m'],
       ['En yüksek G', (a.gp || 1).toFixed(1).replace('.', ',') + ' G'],
       ['Yakıt tüketimi', fmt(a.rig.fu - a.fu) + ' kg'],
       ['İniş puanı', L.s],
     );
     if (m === 'sefer') K.push(['Yolcu rahatlığı', '%' + Math.round(a.comp)]);
   } else if (r.soft) {
-    pay = 150;
+    pay = 600;
     K.push(['Dokunuş hızı', this.tdA.vs.toFixed(1).replace('.', ',') + ' m/sn']);
   } else if (m === 'halka') pay = Math.round(this.pay * 0.4);
   {
     const o = { pay, st, K };
+    o.L = L;
     HK.run('finish', r, o); // görevler parayı, yıldızı ve satırları değiştirebilir
-    pay = Math.round(o.pay);
+    pay = Math.round(o.pay * (m === 'okul' ? 1 : [0.85, 1, 1.3][this.zk]));
     st = o.st;
   }
   if (!save.admin) save.money += pay;
@@ -2081,6 +2132,8 @@ FM.finish = function (r) {
     F.mach = Math.max(F.mach, this.mMax || 0);
   }
   F.km += (this.dst || 0) / 1000;
+  const xp = r.bad ? 10 : Math.round(L.s + Math.min(120, (this.dst || 0) / 500) + (this.zk === 2 ? 25 : 0));
+  F.xp = (F.xp || 0) + xp;
   if (!r.bad) {
     F.land++;
     F.best = Math.max(F.best, L.s);
@@ -2091,7 +2144,7 @@ FM.finish = function (r) {
     () => {
       if (this.st !== 'son' || this.a !== a) return;
       AU[r.bad ? 'fail' : 'fanfare']();
-      UI.fend({ bad: r.bad, st, pay, K, m: mode, L });
+      UI.fend({ bad: r.bad, soft: r.soft, st, pay, K, m: mode, L, xp, sure: this.ft, comp: a.comp, yakit: Math.max(0, (this.fu0 || a.fu) - a.fu), ucak: a.id });
     },
     r.fast ? 350 : r.bad && !r.soft ? 2600 : 1300,
   );
@@ -2125,7 +2178,11 @@ FM.apply = function (dt) {
       s.m.position.y = s.z - a.flap * 0.05;
     }
   }
-  if (O.id === 'f16') AY.lule(a, dt);
+  if (JET(O.id)) AY.lule(a, dt);
+  if (O.hr) {
+    if (this.st === 'kontak') a.rr = clamp(a.eng / 0.12, 0, 1) * 0.4;
+    this.hdon(O, a, dt);
+  }
   for (const [gi, g] of O.gr.entries()) {
     g.y0 = g.y0 == null ? g.m.position.y : g.y0;
     // teker tam yere basar: amortisör yük binince kısalır, havada sarkar
@@ -2150,7 +2207,7 @@ FM.apply = function (dt) {
     else g.m.rotation.z = (g.f ? 1 : -1) * r;
   }
   {
-    const n0 = S.cb ? { b350: 0.12, g650: 0.45, b738: 0.75, b744: 1.5 }[O.id] : 0;
+    const n0 = S.cb ? { b350: 0.12, g650: 0.45, b738: 0.75, b744: 1.5, a380: 1.7 }[O.id] : 0;
     if (n0) {
       const L = a.gnd || this.st !== 'uc' ? -0.25 : clamp((a.lf || 1) - 0.25, -1, 2.6);
       O.fx = lerp(O.fx == null ? L : O.fx, L, damp(3.2, dt));
@@ -2353,7 +2410,8 @@ FM.camera = function (dt) {
     v2.applyQuaternion(a.q).add(C.position);
     up.copy(a.U);
     fov = 62 * this.zm;
-  } else {
+  } else if (this.view > 5) fov = KAM.ek(this.view, dt, C, v2, up);
+  else {
     const A = APT.reduce((x, y) => (Math.hypot(x.x + 560 - a.p.x, x.z - a.p.z) < Math.hypot(y.x + 560 - a.p.x, y.z - a.p.z) ? x : y));
     C.position.set(A.x + 560, A.y + 43, A.z + 344);
     v2.copy(a.p);

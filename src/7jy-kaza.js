@@ -299,7 +299,7 @@ SN.splash = function (x, z, s) {
 SN.eject = function (far) {
   const c = this.C,
     a = FM.a,
-    n = a.id === 'hurkus' ? 2 : 1,
+    n = a.id === 'hurkus' || FM.ob.S.men ? 2 : 1,
     S = FM.ob.S;
   if (FM.ob.can && !c.can) {
     c.can = 1;

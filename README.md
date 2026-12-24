@@ -1,6 +1,6 @@
 # Çiçek Simulator
 
-Tarayıcıda çalışan 3D uçak oyunu: 7 uçak, 30 motor, gerçekçi uçuş fiziği, 49 görev.
+Tarayıcıda çalışan 3D uçak oyunu: 13 hava aracı (10 uçak, 3 helikopter), 30 motor, havayolu kariyeri, 52 görev.
 
 ## Oyunda neler var
 
@@ -10,9 +10,17 @@ Tarayıcıda çalışan 3D uçak oyunu: 7 uçak, 30 motor, gerçekçi uçuş fiz
 - **Ülkeler arası serbest uçuş:** havadayken sağ üstteki hedefe dokun, haritadan 44 havalimanından birini seç. Kara ile deniz gerçek kıyı verisinden gelir, geçtiğin ülkenin adı yazar, bulutların arasından o ülkenin dünyasına girersin. Uzak yollar sıkıştırılır: F-16 ile İstanbul'dan Atina'ya birkaç dakika sürer. Her yeni ülkeye ilk iniş para kazandırır.
 - **Motor atölyesi:** uçağa istediğin kadar motor tak, istediğin yere koy. Ağırlık ve itki dengesi yeniden hesaplanır.
 - **Şehirler ve tüneller:** büyük, pencereli, çarpılabilen binalar; içinden uçulabilen dağ tünelleri.
-- **Kokpitler:** yedi uçağın her birinde kendi kokpiti, elle birlikte hareket eden lövye ya da kol, çalışan göstergeler.
+- **Kokpitler:** her hava aracında çalışan kokpit, elle birlikte hareket eden lövye ya da kol, çalışan göstergeler.
+- **Helikopterler:** Robinson R44, Gökbey ve ATAK; kendi uçuş modelleriyle asılı kalır, yerinde döner, her düzlüğe iner.
+- **Kariyer:** havayolunun adını ve logosunu seç, yolcu ve kargo işi al, uçaklara bakım yaptır, hangarı büyüt.
+- **Hava ve saat:** sekiz hava türü (sis, kar, fırtına, kuvvetli rüzgâr dahil), dört saat, rüzgâr yönü ve türbülans. Hepsi uçuşu etkiler.
+- **Zorluk:** Arcade, Normal, Gerçekçi.
+- **Kameralar ve tekrar:** kokpit, dış, kule, yolcu, motor, iniş takımı, serbest ve sinema kamerası; son iki dakikayı yeniden izleme.
+- **İniş karnesi:** 100 üzerinden puan, dikey hız, orta hat, frenleme ve bir dahaki iniş için öneri.
+- **Grafik ayarları:** çok düşükten sinematiğe yedi düzey.
+- **Dil:** Türkçe ve İngilizce menüler (telefon sohbetleri ve görev hikâyeleri Türkçe).
 - **Harita:** kalkış ve varış havalimanını dünya haritasından seçersin.
-- **Görevler:** ilk kalkıştan gece postasına, altı bölümde 49 görev, her birinde üç yıldız. F-16 ile tünellerin içinden geçilen özel bir görev de var.
+- **Görevler:** ilk kalkıştan gece postasına, altı bölümde 52 görev, her birinde üç yıldız. Karlı pist, sis ve helikopterle dağda kurtarma da var. F-16 ile tünellerin içinden geçilen özel bir görev de var.
 - **Ayrıntı:** her uçakta 95 binden fazla perçin, vida, etiket, dikiş ve kullanım izi (büyük uçaklarda 286 bine kadar). Yaklaştıkça görünür.
 - **Yer:** dallı ve yapraklı ağaçlar, çalılar, rüzgârda sallanan çimen ve çiçekler; pistte lastik izi ve çatlak, apronda derzli beton.
 - **Tekerler:** yere basar, uçağı taşır, hızına göre döner. Gaz açıkken iniş yapsan da uçak durur ve iniş sayılır; pas geçmek için gaza yeniden basarsın.

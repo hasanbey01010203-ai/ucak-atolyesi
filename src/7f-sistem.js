@@ -391,7 +391,7 @@ const SY = {
 // ---------- G kuvveti: kan beyinden çekilir, önce renk sonra görüş kaybolur; eksi G'de ekran kızarır
 FM.gfx = function (dt, I) {
   const a = this.a,
-    suit = a.id === 'f16' ? 7 : a.id === 'hurkus' ? 5.6 : 4.4,
+    suit = JET(a.id) ? 7 : a.id === 'hurkus' ? 5.6 : 4.4,
     n = a.g;
   if (this.bl == null) this.bl = 1;
   if (!save.fset.gfx) {
@@ -680,7 +680,7 @@ FM.engOff = function () {
 
 // ---------- uçuş göstergeleri (ekran üstü)
 const TAKLA_IPUCU = 'Kolu ne kadar itersen uçak o kadar yatar ve orada kalır. Ters yöne it, düzelsin. Basılı tut, takla atsın.';
-const ROKETLI = ['f16', 'hurkus'];
+const ROKETLI = ['f16', 'hurkus', 'hurjet', 'kaan'];
 const FHUD = {
   l: {},
   sysOn: false,
@@ -705,7 +705,8 @@ const FHUD = {
     $('#f-hint').className = '';
     $('#f-rad').className = '';
     $('#f-ge-b').hidden = !!FM.a.P.fix;
-    $('#f-rv').hidden = 'eb'.includes(FM.a.rig.E.k);
+    $('#f-rv').hidden = 'eb'.includes(FM.a.rig.E.k) || !!FM.a.P.heli;
+    $('#f-fl-b').hidden = !!FM.a.P.heli;
     this.sysOn = false;
     this.sys();
     {
@@ -734,6 +735,10 @@ const FHUD = {
     $('#f-skip').hidden = m === 'uc';
     $('#f-skip').textContent = m === 'board' ? 'Yürümeyi geç' : 'Kalkışa geç';
     $('#f-ovh').hidden = m !== 'kontak';
+    if (m === 'uc' && FM.a.P.heli) {
+      this.hint('GAZI ORTANIN ÜSTÜNE İT', 'Ortada tutunca havada durur. Lövye ileri: hızlan, geri: yavaşla' + this.key('up', '').replace('[', ' ['), 11);
+      return;
+    }
     if (m === 'uc' && FM.mode !== 'okul')
       this.hint(
         TL(FM.mode === 'inis' ? 'ILS 09: süzülüşte kal' : FM.a.park ? 'CLEARED FOR TAKEOFF' : 'Gazı aç'),

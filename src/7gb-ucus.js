@@ -617,8 +617,8 @@ HK.on('finish', (r, o) => {
     k = T && 'ulke:' + T.country;
   if (!T || save.seen[k]) return;
   save.seen[k] = 1;
-  if (T.country !== 'Türkiye') o.pay += 2500;
+  if (T.country !== 'Türkiye') o.pay += 6000;
   const n = new Set(HR.L.map((q) => q.country)).size,
     v = Object.keys(save.seen).filter((q) => q.startsWith('ulke:')).length;
-  o.K.push([T.country !== 'Türkiye' ? 'Yeni ülke: ' + T.country + ' (+2.500 TL)' : 'Gezilen ülke', v + '/' + n]);
+  o.K.push([T.country !== 'Türkiye' ? 'Yeni ülke: ' + T.country + ' (+6.000 TL)' : 'Gezilen ülke', v + '/' + n]);
 });

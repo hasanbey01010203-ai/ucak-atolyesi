@@ -195,7 +195,7 @@ HK.on('step', (dt) => {
     for (let i = PX.n(dt * 130 * vb); i > 0; i--) {
       const s = Math.random() < 0.5 ? 1 : -1,
         z = rnd(0.12, 0.42) * S.span,
-        p = SN.onPlane(SN.a3, S.len * rnd(-0.08, 0.04) - z * (a.id === 'f16' ? 0.3 : 0.12), S.hg * 0.05 + 0.25, s * z);
+        p = SN.onPlane(SN.a3, S.len * rnd(-0.08, 0.04) - z * (JET(a.id) ? 0.3 : 0.12), S.hg * 0.05 + 0.25, s * z);
       PX.e(p.x, p.y, p.z, a.v.x * 0.9, a.v.y * 0.9, a.v.z * 0.9, S.len * 0.02 + 0.2, S.len * 0.05 + 0.5, rnd(0.16, 0.34), 1, 1, 1, 0.5 * vb, 2, 0.4, 0);
     }
   const w = Math.abs(a.w.x);

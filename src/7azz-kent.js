@@ -2018,7 +2018,7 @@ KT.agac = function (c, Y, r) {
 // saat ve hava değişince
 KT.boya = function () {
   const t = FW.th,
-    ak = FW.key === 'aksam';
+    ak = !!FW.th.al;
   if (!t || !this.uI) return;
   this.uI.value = t.night ? 0.004 : ak ? 0.09 : 0.2;
   this.uE.value = t.night ? 1.15 : ak ? 0.5 : 0;

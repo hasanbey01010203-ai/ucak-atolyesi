@@ -292,15 +292,15 @@ HM.ciz0 = function () {
     l = w > 3600 ? 1 : 0;
   g.setTransform(pr, 0, 0, pr, 0, 0);
   const s = g.createLinearGradient(0, 0, 0, H);
-  s.addColorStop(0, '#e9ecef');
-  s.addColorStop(0.55, '#e6e9ec');
-  s.addColorStop(1, '#e2e6ea');
+  s.addColorStop(0, '#0a1734');
+  s.addColorStop(0.55, '#0b1a3a');
+  s.addColorStop(1, '#0d1f45');
   g.fillStyle = s;
   g.fillRect(0, 0, W, H);
   // enlem ve boylam çizgileri
   const ad = w > 14000 ? 2 : w > 5000 ? 5 : 15;
   g.lineWidth = 1;
-  g.strokeStyle = 'rgba(12,13,15,.05)';
+  g.strokeStyle = 'rgba(150,182,238,.07)';
   g.beginPath();
   for (let a = -180; a < 180; a += ad) {
     const x = this.sx(mcX(a));
@@ -327,8 +327,8 @@ HM.ciz0 = function () {
     g.setTransform(e, 0, 0, e, pr * (W / 2 + (k - this.x) * w), pr * (H / 2 - this.y * w));
     // sığ su parıltısı
     for (const [q, c] of [
-      [15, 'rgba(255,255,255,.4)'],
-      [7, 'rgba(255,255,255,.55)'],
+      [15, 'rgba(70,120,210,.10)'],
+      [7, 'rgba(70,120,210,.16)'],
     ]) {
       g.lineWidth = q / w;
       g.strokeStyle = c;
@@ -337,19 +337,19 @@ HM.ciz0 = function () {
     for (const u of this.U) {
       const b = u.b;
       if (b[2] + k < x0 || b[0] + k > x1 || b[3] < y0 || b[1] > y1) continue;
-      g.fillStyle = u.tr ? '#ffffff' : '#f7f8f9';
+      g.fillStyle = u.tr ? '#2a4a86' : '#1b3263';
       g.fill(u.p[l], 'evenodd');
     }
     g.lineWidth = 0.8 / w;
-    g.strokeStyle = 'rgba(12,13,15,.2)';
+    g.strokeStyle = 'rgba(150,182,238,.3)';
     g.stroke(this.C[l][1]);
     g.lineWidth = 1 / w;
-    g.strokeStyle = 'rgba(12,13,15,.45)';
+    g.strokeStyle = 'rgba(150,182,238,.5)';
     g.stroke(this.C[l][0]);
     const t = this.U[KIYI.tr];
     if (t) {
       g.lineWidth = 1.5 / w;
-      g.strokeStyle = 'rgba(12,13,15,.9)';
+      g.strokeStyle = 'rgba(225,236,255,.9)';
       g.stroke(t.p[l]);
     }
   }
@@ -379,13 +379,13 @@ HM.yazi = function (g) {
     if (B.some((b) => b[0] < x + m && b[2] > x - m && b[1] < y + h && b[3] > y - h)) return;
     B.push([x - m, y - h, x + m, y + h]);
     g.lineWidth = 3;
-    g.strokeStyle = 'rgba(255,255,255,.8)';
+    g.strokeStyle = 'rgba(20,48,104,.9)';
     g.strokeText(t, x, y);
     g.fillStyle = r;
     g.fillText(t, x, y);
   };
   for (const [t, lo, la, k] of DENIZ)
-    if (z > k + 0.7) yaz(t, lo, la, 'italic 600 ' + (k < 2 ? 16 : 14) + 'px "Sofia Sans",sans-serif', 'rgba(96,108,120,.9)', 9, 1.5);
+    if (z > k + 0.7) yaz(t, lo, la, 'italic 600 ' + (k < 2 ? 16 : 14) + 'px "Sofia Sans",sans-serif', 'rgba(120,150,205,.9)', 9, 1.5);
   for (const [t, lo, la, k] of ULKE)
     if (z > k + (k > 1 ? 1.3 : 0.6) && (k > 1 || z < 7.6))
       yaz(
@@ -393,18 +393,18 @@ HM.yazi = function (g) {
         lo,
         la,
         '700 ' + (k === 1 ? 15 : 13) + 'px "Sofia Sans",sans-serif',
-        t === 'TÜRKİYE' ? 'rgba(12,13,15,.9)' : 'rgba(84,88,95,.9)',
+        t === 'TÜRKİYE' ? 'rgba(238,244,255,.95)' : 'rgba(163,180,208,.9)',
         9,
         k === 1 ? 2 : 0.5,
       );
   if (z > 5.9) {
     for (const [t, lo, la] of SEHIR) {
       const n = B.length;
-      yaz(t, lo, la - 26 / w / 0.0036 / 1.2, '600 12.5px "Sofia Sans",sans-serif', 'rgba(84,88,95,.95)', 8, 0);
+      yaz(t, lo, la - 26 / w / 0.0036 / 1.2, '600 12.5px "Sofia Sans",sans-serif', 'rgba(163,180,208,.95)', 8, 0);
       if (B.length > n) {
         g.beginPath();
         g.arc(this.sx(mcX(lo)), this.sy(mcY(la)), 1.8, 0, TAU);
-        g.fillStyle = 'rgba(84,88,95,.95)';
+        g.fillStyle = 'rgba(163,180,208,.95)';
         g.fill();
       }
     }
@@ -524,10 +524,10 @@ HM.ciz1 = function (t) {
   if (cz) {
     yol();
     g.lineWidth = 9;
-    g.strokeStyle = 'rgba(12,13,15,.12)';
+    g.strokeStyle = 'rgba(150,182,238,.2)';
     g.stroke();
     g.lineWidth = 2.4;
-    g.strokeStyle = '#0c0d0f';
+    g.strokeStyle = '#e6efff';
     g.stroke();
     if (!this.az) {
       g.setLineDash([3, 26]);
@@ -557,11 +557,11 @@ HM.ciz1 = function (t) {
     const r = z < 3.2 ? 3.2 : 4.4;
     g.beginPath();
     g.arc(x, y, r + 2.6, 0, TAU);
-    g.fillStyle = 'rgba(255,255,255,.9)';
+    g.fillStyle = 'rgba(10,23,50,.9)';
     g.fill();
     g.beginPath();
     g.arc(x, y, r, 0, TAU);
-    g.fillStyle = p.sz > 2 ? '#0c0d0f' : '#62666d';
+    g.fillStyle = p.sz > 2 ? '#eef4ff' : '#a3b4d0';
     g.fill();
   }
   const B = [],
@@ -578,20 +578,20 @@ HM.ciz1 = function (t) {
         g.beginPath();
         g.arc(x, y, n + u * 17, 0, TAU);
         g.lineWidth = 2;
-        g.strokeStyle = 'rgba(12,13,15,' + (0.55 * (1 - u)).toFixed(3) + ')';
+        g.strokeStyle = 'rgba(230,239,255,' + (0.55 * (1 - u)).toFixed(3) + ')';
         g.stroke();
       }
       g.beginPath();
       g.arc(x, y, n, 0, TAU);
-      g.fillStyle = p === a ? '#ffffff' : '#0c0d0f';
+      g.fillStyle = p === a ? '#0a1732' : '#e6efff';
       g.fill();
       g.lineWidth = 3;
-      g.strokeStyle = p === a ? '#0c0d0f' : '#ffffff';
+      g.strokeStyle = p === a ? '#e6efff' : '#0a1732';
       g.stroke();
       if (p === a) {
         g.beginPath();
         g.arc(x, y, 3, 0, TAU);
-        g.fillStyle = '#0c0d0f';
+        g.fillStyle = '#e6efff';
         g.fill();
       }
     }
@@ -619,9 +619,9 @@ HM.ciz1 = function (t) {
     B.push([k[0], k[1] - h, k[0] + m, k[1] + h]);
     g.textAlign = 'left';
     g.lineWidth = 4;
-    g.strokeStyle = 'rgba(255,255,255,.92)';
+    g.strokeStyle = 'rgba(8,20,46,.92)';
     g.strokeText(ad, k[0] + 3, k[1]);
-    g.fillStyle = o ? '#0c0d0f' : '#2c2f34';
+    g.fillStyle = o ? '#ffffff' : '#c9d7f2';
     g.fillText(ad, k[0] + 3, k[1]);
   }
   // rotada uçan küçük uçak; uçuşta uçağın gerçek yeri ve yönü
@@ -650,7 +650,7 @@ HM.ucakCiz = function (g, x, y, yon, al, b) {
   g.scale(b, b);
   g.translate(-12, -12);
   g.lineWidth = 3;
-  g.strokeStyle = 'rgba(255,255,255,.95)';
+  g.strokeStyle = 'rgba(8,20,46,.95)';
   g.stroke(this.uc);
   g.fillStyle = '#e50f24';
   g.fill(this.uc);

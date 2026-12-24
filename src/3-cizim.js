@@ -27,9 +27,11 @@ GX.load = async function (prog) {
     if (L) L.loseContext();
   }
   if (!g) {
-    this.err = 'Tarayıcı 3D çizime (WebGL) izin vermiyor. Donanım hızlandırma kapalı olabilir.';
+    this.sebep = window.WebGLRenderingContext ? 'kapali' : 'yok';
+    this.err = this.sebep === 'yok' ? 'Bu tarayıcı 3D çizimi (WebGL) hiç desteklemiyor.' : 'Tarayıcı 3D çizime (WebGL) izin vermedi. Çoğunlukla donanım hızlandırma kapalıdır.';
     return false;
   }
+  this.sebep = '';
   const old = /[?&]legacy3d/.test(location.search);
   for (const url of g2 && !old ? ['./vendor/three-bundle.min.js', './vendor/three-legacy.min.js'] : ['./vendor/three-legacy.min.js']) {
     try {
@@ -44,7 +46,9 @@ GX.load = async function (prog) {
       return true;
     } catch (e) {
       console.warn('3D açılamadı', url, e);
-      this.err = String((e && e.message) || e).slice(0, 160);
+      const ms = String((e && e.message) || e);
+      this.sebep = /fetch|import|network|load|HTTP|model/i.test(ms) ? 'ag' : 'cizim';
+      this.err = this.sebep === 'ag' ? 'Oyun dosyaları indirilemedi. İnternet bağlantını denetleyip yeniden dene.' : '3D sahne kurulamadı: ' + ms.slice(0, 120);
       try {
         if (this.renderer) this.renderer.dispose();
       } catch (x) {
@@ -56,13 +60,46 @@ GX.load = async function (prog) {
   }
   return false;
 };
+// 3D açılmazsa cihaza göre ne yapılacağı
+GX.oneri = function () {
+  const u = navigator.userAgent,
+    L = [];
+  if (this.sebep === 'ag') return ['Wi-Fi ya da mobil veriyi denetle.', 'Sayfayı yenile; indirilen parçalar yeniden inmez.'];
+  if (this.sebep === 'yok') return ['Güncel Chrome, Edge, Firefox ya da Safari ile gir.', 'Uygulama içi tarayıcıdaysan bağlantıyı asıl tarayıcında aç.'];
+  if (/Android|iPhone|iPad/i.test(u)) L.push('Arkada açık oyun ve uygulamaları kapat, tarayıcıyı yeniden başlat.', 'Pil tasarrufu açıksa kapat.', 'Uygulama içi tarayıcıdaysan bağlantıyı Chrome ya da Safari’de aç.');
+  else if (/Firefox/i.test(u)) L.push('Ayarlar › Genel › Performans: “Donanım hızlandırmayı kullan” açık olsun.');
+  else L.push('Tarayıcı ayarlarında Sistem bölümünü aç: “Kullanılabilir olduğunda grafik hızlandırmayı kullan” açık olsun, sonra tarayıcıyı yeniden başlat.');
+  L.push('Ekran kartı sürücünü güncelle.', 'Olmazsa “Düşük grafikle başlat” düğmesini dene.');
+  return L;
+};
 // model paketi: düz JSON indirilir, içindeki veri bellekte çözülür (data: adresine istek atılmaz)
 GX.pack = async function (prog) {
-  const [D, u8] = await this.fetchPack('./models/planes-pack.json', prog);
+  const n = [0, 0],
+    al = (k, u) =>
+      this.fetchPack(u, (v) => {
+        n[k] = v;
+        if (prog) prog(n[0] + n[1]);
+      });
+  const [[D, a], [E, b]] = await Promise.all([al(0, './models/planes-pack.json'), al(1, './models/yeni-pack.json')]);
+  // iki paket tek paket olur: ikincinin adresleri birincinin bittiği yerden başlar
+  const o = (a.length + 3) & ~3,
+    u8 = new Uint8Array(o + b.length);
+  u8.set(a);
+  u8.set(b, o);
+  for (const k in E.m)
+    D.m[k] = E.m[k].map((q) => {
+      q = q.slice();
+      q[3] += o;
+      q[4] += o;
+      q[5] += o;
+      return q;
+    });
+  Object.assign(D.spec, E.spec);
+  for (const k in E.mats) if (!D.mats[k]) D.mats[k] = E.mats[k];
   this.D = this.D2 = D;
   this.u82 = u8;
 };
-GX.p2n = 13183642;
+GX.p2n = 22128977;
 GX.fetchPack = async function (url, prog) {
   const r = await fetch(url);
   if (!r.ok) throw new Error('Modeller indirilemedi (' + r.status + ')');
@@ -102,6 +139,16 @@ GX.geo = function (name) {
       P[i] = lo[i % 3] + q[i] * s[i % 3];
       N[i] = n8[i] / 127;
     }
+    // kanat dibindeki iniş farı camı: modelde iri ve dışarıda kalmıştı, küçülüp kanada oturur
+    const kf = mt === 'lens' && { pl_b738: [4.33, -1.46, 2.15, 0.2], pl_b744: [10.55, -2.05, 3.55, 0.33], pl_a380: [12.35, -2.42, 3.95, 0.36] }[name];
+    if (kf)
+      for (let i = 0; i < nv * 3; i += 3) {
+        const c = Math.sign(P[i + 2]) * kf[2];
+        if (Math.hypot(P[i] - kf[0], P[i + 1] - kf[1], P[i + 2] - c) > kf[3]) continue;
+        P[i] = kf[0] - 0.05 + (P[i] - kf[0]) * 0.5;
+        P[i + 1] = kf[1] + (P[i + 1] - kf[1]) * 0.5;
+        P[i + 2] = c + (P[i + 2] - c) * 0.5;
+      }
     const G = new T.BufferGeometry();
     G.setAttribute('position', new T.BufferAttribute(P, 3));
     G.setAttribute('normal', new T.BufferAttribute(N, 3));
@@ -331,7 +378,7 @@ GX.init = function () {
 GX.makeRenderer = function () {
   const T = this.T,
     O = [
-      { antialias: this.q !== 'low', powerPreference: 'high-performance' },
+      { antialias: this.q !== 'low' && !(typeof IS !== 'undefined' && Object.values(IS.fx()).some((x) => typeof x === 'number' && x)), powerPreference: 'high-performance' },
       { antialias: false },
       { antialias: false, precision: 'mediump', powerPreference: 'low-power' },
     ];
@@ -354,6 +401,7 @@ GX.makeRenderer = function () {
   r.outputColorSpace = T.SRGBColorSpace;
   r.shadowMap.enabled = this.q !== 'low';
   r.shadowMap.type = T.PCFShadowMap;
+  this.kop();
 };
 Object.defineProperty(GX, 'hi', {
   get() {
@@ -377,7 +425,7 @@ GX.resize = function () {
   const HD = GX.CZ[save.set.cz] || GX.CZ['2k'];
   let pr = save.set.cz === 'ekran' ? Math.min(devicePixelRatio || 1, 2) : Math.sqrt(HD / (this.VW * this.VH));
   if (!this.dk) this.dk = clamp(save.set.dk || 1, 0.42, 1);
-  pr *= save.set.dyn ? this.dk : 1;
+  pr *= (save.set.dyn ? this.dk : 1) * ((GPR[save.set.gp] || 0).s || 1);
   if (save.set.cz !== 'ekran') pr = Math.min(pr, Math.max(3, devicePixelRatio || 1));
   const mx = save.set.cz === '4k' ? 8.4e6 : q === 'ultra' ? 6e6 : 3.75e6;
   if (this.VW * this.VH * pr * pr > mx) pr = Math.sqrt(mx / (this.VW * this.VH));

@@ -271,7 +271,7 @@ const TEL = {
   foto(k, uc, w, h) {
     const c = this.fg.get(k);
     if (c) return c;
-    const L = { c172: 'karli', hurkus: 'karli', b350: 'balon', g650: 'gunbatimi', f16: 'sahin', b738: 'istanbul', b744: 'gunbatimi' };
+    const L = { c172: 'karli', hurkus: 'karli', b350: 'balon', g650: 'gunbatimi', f16: 'sahin', b738: 'istanbul', b744: 'gunbatimi', hurjet: 'sahin', kaan: 'sahin', a380: 'istanbul', r44: 'balon', gokbey: 'karli', atak: 'sahin' };
     return TCZ.resim(L[uc] || 'gunbatimi', w || 480, h || 600);
   },
   // ---------- uçuş kareleri: kısa video için bütün uçuştan 26 küçük kare

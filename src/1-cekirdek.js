@@ -85,7 +85,7 @@ const ENG = [
     red: 5800,
     cyl: 4,
     cc: 1.35,
-    price: 1500,
+    price: 1000,
     desc: 'Hafif spor uçakların gözdesi. Küçücük ama 5.800 devir çevirir.',
   },
   {
@@ -102,7 +102,7 @@ const ENG = [
     nb: 3,
     rpm: 2500,
     red: 2500,
-    price: 3500,
+    price: 2000,
     desc: 'Sertifika almış ilk elektrikli uçak motoru. Sessiz, ama pili kendinden ağır.',
   },
   {
@@ -120,7 +120,7 @@ const ENG = [
     red: 2700,
     cyl: 4,
     cc: 5.9,
-    price: 4000,
+    price: 2000,
     desc: "Cessna 172'nin kendi motoru. Yıllarca bozulmadan çalışmasıyla ünlü.",
   },
   {
@@ -140,7 +140,7 @@ const ENG = [
     cc: 2.1,
     tc: 0.53,
     dz: 1,
-    price: 6000,
+    price: 3000,
     desc: "Yerli turbo dizel. ANKA ve AKSUNGUR'da uçar, 6.000 metrede bile gücünü korur.",
   },
   {
@@ -158,7 +158,7 @@ const ENG = [
     red: 2700,
     cyl: 6,
     cc: 9.0,
-    price: 7500,
+    price: 4000,
     desc: 'Altı silindirli boxer. Hızlı küçük uçakların motoru.',
   },
   {
@@ -177,7 +177,7 @@ const ENG = [
     cyl: 9,
     rows: 1,
     cc: 10.2,
-    price: 9000,
+    price: 4500,
     desc: 'Gösteri uçaklarının yıldız motoru. Basınçlı havayla patlayarak çalışır.',
   },
   {
@@ -197,7 +197,7 @@ const ENG = [
     rows: 1,
     cc: 16.1,
     tc: 0.86,
-    price: 12000,
+    price: 6000,
     desc: 'Dokuz silindirli klasik yıldız. Rölantide pıt pıt atar.',
   },
   {
@@ -216,7 +216,7 @@ const ENG = [
     cyl: 12,
     cc: 27,
     tc: 0.6,
-    price: 38000,
+    price: 19000,
     desc: "Spitfire'ın V12 motoru. Sesi bir kere duyan unutmaz.",
   },
   {
@@ -236,7 +236,7 @@ const ENG = [
     rows: 2,
     cc: 46,
     tc: 0.7,
-    price: 52000,
+    price: 26000,
     desc: "İki sıra, 18 silindir. Corsair ve Thunderbolt'un canavarı.",
   },
   {
@@ -256,7 +256,7 @@ const ENG = [
     rows: 4,
     cc: 71.5,
     tc: 0.75,
-    price: 85000,
+    price: 42500,
     desc: 'Seri üretilen en büyük pistonlu uçak motoru: dört sıra, 28 silindir, 56 buji.',
   },
   {
@@ -273,7 +273,7 @@ const ENG = [
     nb: 4,
     rpm: 2000,
     red: 2300,
-    price: 28000,
+    price: 14000,
     desc: 'Yolcu uçağı uçuran elektrik motoru. Motor hafif, piller 900 kilo.',
   },
   {
@@ -291,7 +291,7 @@ const ENG = [
     red: 1700,
     cen: 1,
     st: [0, 0, 4, 1, 2],
-    price: 30000,
+    price: 15000,
     desc: "King Air 350'nin motoru. Havayı arkadan alır, egzozu önden atar.",
   },
   {
@@ -309,7 +309,7 @@ const ENG = [
     red: 2000,
     cen: 1,
     st: [0, 0, 4, 1, 2],
-    price: 42000,
+    price: 21000,
     desc: "Hürkuş'un motoru. 1.600 beygir, 260 kilo.",
   },
   {
@@ -327,7 +327,7 @@ const ENG = [
     red: 1900,
     cen: 2,
     st: [0, 0, 0, 2, 2],
-    price: 45000,
+    price: 22500,
     desc: 'Gökbey helikopteri için yapılan yerli türbin. Burada pervane çeviriyor.',
   },
   {
@@ -344,7 +344,7 @@ const ENG = [
     rpm: 1020,
     red: 1020,
     st: [0, 0, 14, 2, 2],
-    price: 95000,
+    price: 47500,
     desc: "C-130J Super Hercules'ün motoru. Altı eğri palası var.",
   },
   {
@@ -361,7 +361,7 @@ const ENG = [
     rpm: 842,
     red: 842,
     st: [0, 5, 6, 1, 4],
-    price: 160000,
+    price: 80000,
     desc: "A400M'in motoru: 11.000 beygir, sekiz pala. Batı'nın en güçlü turbopropu.",
   },
   {
@@ -379,7 +379,7 @@ const ENG = [
     rpm: 735,
     red: 735,
     st: [0, 0, 14, 2, 3],
-    price: 210000,
+    price: 105000,
     desc: 'Dünyanın en güçlü turbopropu. Ters dönen iki pervane, uçları sesten hızlı.',
   },
   {
@@ -394,7 +394,7 @@ const ENG = [
     bpr: 0,
     cen: 1,
     st: [0, 0, 0, 1, 0],
-    price: 8000,
+    price: 4000,
     desc: 'Kucağına alabileceğin jet motoru: 19,5 kilo. Planörlere takılır.',
   },
   {
@@ -409,7 +409,7 @@ const ENG = [
     bpr: 3.2,
     st: [1, 3, 0, 1, 2],
     cen: 1,
-    price: 34000,
+    price: 17000,
     desc: 'Küçük iş jetlerinin sessiz turbofanı.',
   },
   {
@@ -424,7 +424,7 @@ const ENG = [
     l: 2.9,
     bpr: 0,
     st: [0, 0, 9, 2, 0],
-    price: 40000,
+    price: 20000,
     desc: "Türk Yıldızları'nın F-5'leri bu aileyle uçar. Kendi ağırlığının yedi katı iter.",
   },
   {
@@ -438,7 +438,7 @@ const ENG = [
     l: 3.3,
     bpr: 4.4,
     st: [1, 0, 10, 2, 3],
-    price: 110000,
+    price: 55000,
     desc: "Gulfstream G650'nin motoru. 24 titanyum palalı fan.",
   },
   {
@@ -454,7 +454,7 @@ const ENG = [
     bpr: 0,
     smk: 1,
     st: [0, 0, 17, 3, 0],
-    price: 90000,
+    price: 45000,
     desc: "F-4 Phantom'un motoru. Uluyarak çalışır, arkasında kara duman bırakır.",
   },
   {
@@ -468,7 +468,7 @@ const ENG = [
     l: 2.5,
     bpr: 5.1,
     st: [1, 3, 9, 1, 4],
-    price: 140000,
+    price: 70000,
     desc: "Boeing 737-800'ün motoru. Dünyanın en çok uçan jet motoru ailesi.",
   },
   {
@@ -484,7 +484,7 @@ const ENG = [
     bpr: 0,
     smk: 0.6,
     st: [0, 7, 7, 1, 1],
-    price: 170000,
+    price: 85000,
     desc: "Concorde'u ses hızının iki katına çıkaran motor.",
   },
   {
@@ -499,8 +499,23 @@ const ENG = [
     l: 4.62,
     bpr: 0.76,
     st: [3, 0, 9, 1, 2],
-    price: 185000,
+    price: 92500,
     desc: "F-16'nın motoru; Eskişehir'de TEI de üretti. Art yakıcısı gece mavi mor yanar.",
+  },
+  {
+    id: 'f404',
+    n: 'GE F404-102',
+    mk: 'ABD',
+    k: 'j',
+    kN: 48.9,
+    ab: 78.7,
+    m: 1036,
+    d: 0.89,
+    l: 3.91,
+    bpr: 0.34,
+    st: [3, 0, 7, 1, 1],
+    price: 60000,
+    desc: "Hürjet'in motoru. Küçük, hafif, art yakıcılı.",
   },
   {
     id: 'ej200',
@@ -514,7 +529,7 @@ const ENG = [
     l: 3.99,
     bpr: 0.4,
     st: [3, 0, 5, 1, 1],
-    price: 190000,
+    price: 95000,
     desc: "Eurofighter Typhoon'un motoru. Hafifliğine göre çok sert iter.",
   },
   {
@@ -528,7 +543,7 @@ const ENG = [
     l: 4.09,
     bpr: 5.1,
     st: [1, 4, 14, 2, 5],
-    price: 200000,
+    price: 100000,
     desc: "Boeing 747-400'ün motoru. Uçak dört tanesiyle kalkar.",
   },
   {
@@ -543,8 +558,22 @@ const ENG = [
     l: 5.16,
     bpr: 0.3,
     st: [3, 0, 6, 1, 1],
-    price: 260000,
+    price: 130000,
     desc: "F-22 Raptor'un motoru. Art yakıcı açmadan ses hızını geçirir.",
+  },
+  {
+    id: 'trent900',
+    n: 'Rolls-Royce Trent 900',
+    mk: 'İngiltere',
+    k: 'j',
+    kN: 340,
+    m: 6246,
+    d: 2.95,
+    l: 5.48,
+    bpr: 8.6,
+    st: [1, 8, 6, 1, 5],
+    price: 120000,
+    desc: "Airbus A380'in motoru. Dört tanesi 570 tonu kaldırır.",
   },
   {
     id: 'xwb',
@@ -557,7 +586,7 @@ const ENG = [
     l: 5.81,
     bpr: 9.6,
     st: [1, 8, 6, 1, 8],
-    price: 300000,
+    price: 150000,
     desc: "Airbus A350-1000'in motoru. Fanı üç metre.",
   },
   {
@@ -571,7 +600,7 @@ const ENG = [
     l: 7.29,
     bpr: 9,
     st: [1, 4, 9, 2, 6],
-    price: 380000,
+    price: 190000,
     desc: "Boeing 777'nin motoru: 52 ton itki. Tek başına bir Cessna sürüsünü kaldırır.",
   },
 ];
@@ -616,8 +645,8 @@ const modsOf = (id) => obj(save.mods[id]);
 
 // ---------- kayıt
 const SAVE_KEY = 'yanik-lastik-v1'; // eski anahtar korunur, kayıtlar kaybolmaz
-const START = 10000,
-  BONUS = 5000;
+const START = 25000,
+  BONUS = 10000;
 function defaultSave() {
   return {
     v: 2,
@@ -636,22 +665,27 @@ function defaultSave() {
     eng: {},
     mods: {},
     fits: {},
+    dep: {},
     keys: {},
-    fset: { inv: false, pro: false, sade: true, oto: true, gfx: true, wx: 'sakin', tod: 'gun', mouse: false, al: true, dep: '', arr: '' },
+    fset: { inv: false, pro: false, sade: true, oto: true, arc: false, rk: -1, ry: 'oto', tb: 'oto', gfx: true, wx: 'sakin', tod: 'gun', mouse: false, al: true, dep: '', arr: '' },
     gorev: {},
     tel: {},
-    fstat: { time: 0, land: 0, best: 0, top: 0, topN: '', alt: 0, altN: '', gmax: 0, mach: 0, km: 0, takla: 0, loop: 0 },
+    sir: {},
+    fstat: { time: 0, land: 0, best: 0, top: 0, topN: '', alt: 0, altN: '', gmax: 0, mach: 0, km: 0, takla: 0, loop: 0, xp: 0 },
   };
 }
 function defaultSet() {
   const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   return {
+    gp: touch ? 'orta' : 'yuksek',
     gfx: touch ? 'medium' : 'high',
+    fx: { ao: 0, bl: 0, hz: 0, sh: 0, cn: 0 },
     cz: '2k',
     dyn: true,
     fps: false,
     cap: 0,
     unit: 'av',
+    dil: 'tr',
     lab: 'or',
     msens: 1,
     ksens: 1,
@@ -678,7 +712,7 @@ function normalizeSave(r) {
   s.money = Math.max(old ? START : 0, num(r.money, START));
   s.hc = old ? 0 : clamp(num(r.hc, 0) | 0, 0, 2);
   if (typeof r.nick === 'string' && r.nick.trim()) s.nick = cleanNick(r.nick).replace(/^Sürücü/, 'Pilot');
-  for (const k of ['seen', 'planes'].concat(old ? [] : ['eng', 'mods', 'fits', 'keys', 'gorev', 'tel'])) s[k] = Object.assign(s[k], obj(r[k]));
+  for (const k of ['seen', 'planes'].concat(old ? [] : ['eng', 'mods', 'fits', 'dep', 'keys', 'gorev', 'tel', 'sir'])) s[k] = Object.assign(s[k], obj(r[k]));
   s.planes.c172 = true;
   if (Array.isArray(r.codes)) s.codes = r.codes.filter((x) => typeof x === 'string').slice(0, 40);
   for (const k in s.fstat) {
@@ -701,6 +735,9 @@ function normalizeSave(r) {
     t = s.set;
   for (const k in t) if (typeof q[k] === typeof t[k]) t[k] = q[k];
   if (!['ultra', 'high', 'medium', 'low'].includes(t.gfx)) t.gfx = 'medium';
+  // eski kayıtta yalnız dört ayar vardı; adı yeni listeye çevrilir
+  if (typeof q.gp !== 'string' || !GPR[t.gp]) t.gp = { low: 'dusuk', medium: 'orta', high: 'yuksek', ultra: 'ultra' }[t.gfx];
+  for (const k of ['ao', 'bl', 'hz', 'sh', 'cn']) t.fx[k] = num(obj(q.fx)[k], 0) ? 1 : 0;
   return s;
 }
 function cleanNick(s) {
@@ -735,6 +772,7 @@ function fitOf(id) {
     eng: ENG.some((e) => e.id === f.eng) ? f.eng : P.e,
     pw: clamp(num(f.pw, 100), 10, save.admin ? 300 : 100),
     fuel: clamp(num(f.fuel, P.f0), 5, 100),
+    dep: clamp(num(f.dep, 0) | 0, 0, save.admin ? DEPO.length : clamp(num(save.dep[id], 0) | 0, 0, DEPO.length)),
     load: clamp(num(f.load, P.p0), 0, 100),
     sens: clamp(num(f.sens, 100), 50, 150),
     col: obj(f.col),
@@ -749,6 +787,15 @@ function setFit(id, k, v) {
   f[k] = v;
   Store.changed();
 }
+// ek yakıt depoları: k fabrika deposuna oranla ek yakıt
+const DEPO = [
+  { n: 'Küçük ek depo', d: 'Menzil yaklaşık üçte bir uzar.', k: 0.35, p: 0.1 },
+  { n: 'Orta ek depo', d: 'Uzun yol için ideal.', k: 0.7, p: 0.16 },
+  { n: 'Büyük ek depo', d: 'Yakıtı iki katından fazlaya çıkarır, kıtalar arası uçulur.', k: 1.2, p: 0.24 },
+];
+const depoP = (P, i) => Math.round((800 + P.price * DEPO[i].p) / 100) * 100;
+const capOf = (P, f) => P.cap * (1 + (f.dep ? DEPO[f.dep - 1].k : 0));
+const depoM = (P, f) => (f.dep ? P.cap * DEPO[f.dep - 1].k * 0.055 : 0); // boş deponun ağırlığı
 const factory = (id) => ({
   eng: planeById(id).e,
   pw: 100,
@@ -857,6 +904,9 @@ const KEYS = [
       ['v3', 'Kanat', 'Digit3'],
       ['v4', 'Kule', 'Digit4'],
       ['v5', 'Yolcu koltuğu', 'Digit5'],
+      ['v7', 'Motor kamerası', 'Numpad7'],
+      ['v8', 'İniş takımı kamerası', 'Numpad8'],
+      ['v9', 'Serbest kamera', 'Numpad9'],
       ['tw', 'Zamanı hızlandır', 'KeyX'],
       ['hrt', 'Dünya haritası (serbest uçuş)', 'Enter'],
       ['help', 'Tuş listesi', 'KeyH'],

@@ -390,7 +390,7 @@ DG.servi = function (sd, h) {
 };
 // ---------- ortak ışık: yakın ağaç ile uzak resmi aynı boyanır
 DG.isik = `uniform vec3 uG,uK,uY; // güneş, gök, yer
-  vec3 bitki(vec3 a,vec3 n,float ao,vec3 v){ float d=clamp(dot(n,aD)*0.72+0.28,0.0,1.0); float tl=pow(max(-dot(v,aD),0.0),3.0)*0.55; vec3 c=a*(uG*(d*mix(0.45,1.0,ao)+tl*ao*vec3(0.95,1.0,0.35))+mix(uY,uK,n.y*0.5+0.5)*mix(0.35,1.0,ao)); return c; }`;
+  vec3 bitki(vec3 a,vec3 n,float ao,vec3 v){ if(aW.y>0.0) a=mix(a,vec3(0.78,0.82,0.88),aW.y*smoothstep(-0.1,0.65,n.y)*(0.4+0.45*ao)); float d=clamp(dot(n,aD)*0.72+0.28,0.0,1.0); float tl=pow(max(-dot(v,aD),0.0),3.0)*0.55; vec3 c=a*(uG*(d*mix(0.45,1.0,ao)+tl*ao*vec3(0.95,1.0,0.35))+mix(uY,uK,n.y*0.5+0.5)*mix(0.35,1.0,ao)); return c; }`;
 DG.kur = function () {
   const T = GX.T,
     q = (this.q = this.N[GX.q] || this.N.high),
@@ -545,9 +545,9 @@ DG.kur = function () {
 // saat ve hava değişince ışık renkleri
 DG.boya = function () {
   const t = FW.th;
-  if (t && this.cp) this.cp.emissiveIntensity = t.night ? 0.9 : FW.key === 'aksam' ? 0.4 : 0.03;
+  if (t && this.cp) this.cp.emissiveIntensity = t.night ? 0.9 : t.al ? 0.4 : 0.03;
   if (!t || !this.uG) return;
-  if (this.gm) this.gm.material.uniforms.uN.value = (t.night ? 0.35 : 1) * (FW.wx === 'firtina' ? 0.4 : 1);
+  if (this.gm) this.gm.material.uniforms.uN.value = (t.night ? 0.35 : 1) * (1 - FW.W.k * 0.75);
   this.uG.value.set(t.sunC).multiplyScalar((t.sunI / Math.PI) * 1.05);
   this.uK.value.set(t.hemi[0]).multiplyScalar((t.hemi[2] / Math.PI) * 1.5);
   this.uY.value.set(t.hemi[1]).multiplyScalar((t.hemi[2] / Math.PI) * 0.95);
@@ -792,7 +792,7 @@ DG.cimenKur = function (U) {
     uniforms: { ...U, ...this.cu },
     vertexShader: `${DG.yuk} uniform vec3 ap[2]; uniform float aT; uniform vec2 rz; varying vec2 u; varying vec3 w,gc; varying float h_;
       float hs(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-      bool kap(vec2 p){ for(int k=0;k<2;k++){ vec2 q=p-ap[k].xy; float L=ap[k].z; if(q.x<-60.4||q.x>L+60.4||q.y<-30.4||q.y>330.4) continue; if(q.y<30.4) return true; if(q.y>97.7&&q.y<122.3&&q.x>19.7&&q.x<L-19.7) return true; if(q.y>149.7&&q.x>19.7&&q.x<980.3) return true; if(q.y<152.3&&(abs(q.x-60.0)<13.3||abs(q.x-900.0)<13.3||abs(q.x-1750.0)<13.3||abs(q.x-L+60.0)<13.3)) return true; } return false; }
+      bool kap(vec2 p){ for(int k=0;k<2;k++){ vec2 q=p-ap[k].xy; float L=ap[k].z; if(distance(q,vec2(${HPAD.x.toFixed(1)},${HPAD.z.toFixed(1)}))<${(HPAD.r + 0.3).toFixed(1)}) return true; if(q.x<-60.4||q.x>L+60.4||q.y<-30.4||q.y>330.4) continue; if(q.y<30.4) return true; if(q.y>97.7&&q.y<122.3&&q.x>19.7&&q.x<L-19.7) return true; if(q.y>149.7&&q.x>19.7&&q.x<980.3) return true; if(q.y<152.3&&(abs(q.x-60.0)<13.3||abs(q.x-900.0)<13.3||abs(q.x-1750.0)<13.3||abs(q.x-L+60.0)<13.3)) return true; } return false; }
       void main(){ gl_Position=vec4(2.0,2.0,2.0,1.0); const int n=${n}; const float cs=${cs.toFixed(5)}; vec2 ce=floor(cameraPosition.xz/cs)+vec2(float(gl_InstanceID%n),float(gl_InstanceID/n))-float(n/2); vec2 id=mod(ce,4096.0); float r1=hs(id),r2=hs(id+17.3),r3=hs(id+41.7); vec2 p=(ce+vec2(r1,r2))*cs;
       float d=distance(p,cameraPosition.xz), f=1.0-smoothstep(${(R * 0.62).toFixed(1)},${(R * 0.98).toFixed(1)},d); u=vec2(0.0); w=gc=vec3(0.0); h_=0.0; if(f<=r3*0.55||kap(p)) return;
       vec4 v=yuk(p); if(v.a<1.2||v.r>0.5) return; gc=v.rgb;
@@ -829,7 +829,7 @@ HK.on('frame', () => {
   if (DG.is) DG.adim(5);
   if (DG.ne.length && (!DG.yk || Math.hypot(DG.yk.x - c.x, DG.yk.z - c.z) > 12)) DG.yakin(c);
   if (DG.cm) DG.cm.visible = !TN.agiz(c) && c.y - DG.yer(c.x, c.z) < 34;
-  DG.rz.value.x = 1 + (FW.wx === 'firtina' ? 1.6 : FW.wx === 'ruzgar' ? 0.8 : 0);
+  DG.rz.value.x = 1 + Math.min(1.8, FW.W.rz * 0.13);
 });
 
 // ---------- kaplama dokuları: agregalı asfalt ve derzli beton (1 cm'lik nokta), zeminde çimen ve toprak
@@ -985,13 +985,14 @@ DG.zemin = function () {
 };
 // kaplamada büyük ölçekli yıpranma: teker lastiği izleri, yama tonları, yağ yolu
 DG.kaplama = function (m, k, L, dt) {
-  m.customProgramCacheKey = () => 'kpl' + k;
+  m.customProgramCacheKey = () => 'kpl2' + k;
   m.onBeforeCompile = (s) => {
     s.uniforms.kd = { value: dt };
     s.uniforms.kL = { value: L };
+    s.uniforms.aW = FW.U.aW;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 kp; uniform float kL;').replace('#include <begin_vertex>', '#include <begin_vertex>\n { vec4 q=modelMatrix*vec4(position,1.0); kp=q.xz; }');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 kp; uniform sampler2D kd; uniform float kL; float kR_=0.0;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 kp; uniform sampler2D kd; uniform float kL; uniform vec2 aW; float kR_=0.0; float kS_=0.0;')
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -1002,9 +1003,11 @@ DG.kaplama = function (m, k, L, dt) {
                float iz=(exp(-pow((y-3.0)/1.5,2.0))+0.8*exp(-pow((y-5.6)/1.2,2.0)))*smoothstep(0.34,0.62,sr); float yol=exp(-pow(y/7.5,2.0))*0.18; diffuseColor.rgb*=1.0-clamp(iz*bt*0.78+yol*smoothstep(0.3,0.6,sr),0.0,0.8); kR_=-iz*bt*0.2;
                float ek=abs(fract(q.y/7.5+0.5)-0.5)*7.5; diffuseColor.rgb*=1.0-0.35*(1.0-smoothstep(0.03,0.03+fwidth(q.y)*1.5,ek))*clamp(0.06/(fwidth(q.y)+1e-4),0.0,1.0); }`
             : k==='apr' ? `{ float y1=smoothstep(0.60,0.74,texture2D(kd,kp/31.0+0.61).g)*smoothstep(0.45,0.6,texture2D(kd,kp/7.3).g); diffuseColor.rgb*=1.0-0.34*y1; vec2 ka=floor(kp/6.0); diffuseColor.rgb*=0.94+0.12*fract(sin(dot(ka,vec2(12.98,78.23)))*43758.5); }` : ''
-        }`,
+        }
+        if(aW.x>0.0){ float su=smoothstep(0.50,0.62,k2*0.6+k1*0.4); kS_=aW.x*(0.62+0.38*su); diffuseColor.rgb*=1.0-0.42*kS_; }
+        if(aW.y>0.0){ float ks=smoothstep(0.42,0.66,k2*0.55+k3*0.25+k1*0.2); diffuseColor.rgb=mix(diffuseColor.rgb*0.8,vec3(0.78,0.82,0.88),aW.y*(0.16+0.66*ks)); }`,
       )
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+kR_,0.3,1.0);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(clamp(roughnessFactor+kR_,0.3,1.0),0.09,kS_*0.92);');
     if (k === 'pist') {
       s.vertexShader = s.vertexShader.replace('varying vec2 kp;', 'varying vec2 kp,vPst;').replace('kp=q.xz; }', 'kp=q.xz; vPst=vec2(position.x+kL*0.5,position.y); }');
       s.fragmentShader = s.fragmentShader.replace('varying vec2 kp;', 'varying vec2 kp,vPst;');

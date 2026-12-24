@@ -508,18 +508,25 @@ FW.lifeStep = function (p, wind) {
   if (F.beam && night) F.beam.rotation.y = t * 0.9;
   // fırtına: yağmur ve şimşek
   const st = this.st && FM.on ? 1 : 0,
-    R = F.rain;
-  R.visible = !!st && GX.cam.position.y < 1500;
+    R = F.rain,
+    W = this.W,
+    al = GX.cam.position.y < 1500 + APT[0].y,
+    ys = FM.on && al && !TN.k ? W.yg || W.kar || 0 : 0;
+  // yağış yavaşça başlar, bulutun üstüne çıkınca kesilir
+  this.yag = lerp(this.yag, W.yg ? ys : 0, damp(1, dt));
+  R.visible = ys > 0;
   if (R.visible) {
     const v = FM.a.v,
       u = R.material.uniforms;
-    P.set(wind.x * 0.6 - v.x, -13 - v.y, wind.z * 0.6 - v.z);
+    const ka = W.kar ? 1 : 0;
+    P.set(wind.x * 0.6 - v.x, (ka ? -1.7 : -13) - v.y, wind.z * 0.6 - v.z);
     F.rt.addScaledVector(P, dt);
     for (const k of ['x', 'z']) F.rt[k] %= 6000;
     F.rt.y %= 4000;
     u.t.value.copy(F.rt);
-    u.v.value.copy(P).multiplyScalar(0.035).clampLength(0.3, 3.2);
-    u.a.value = night ? 0.25 : 0.5;
+    u.v.value.copy(P).multiplyScalar(ka ? 0.02 : 0.035).clampLength(ka ? 0.07 : 0.3, ka ? 1.4 : 3.2);
+    u.c.value.set(ka ? '#ffffff' : '#cfdbe4');
+    u.a.value = (night ? 0.25 : 0.5) * (ka ? 1.7 : ys);
   }
   if (st) {
     this.lt = (this.lt == null ? 6 : this.lt) - dt;
@@ -540,20 +547,22 @@ FW.lifeStep = function (p, wind) {
   }
 };
 // havaya göre ışık: fırtınada gök kurşuni, görüş kısa
-FW.mood = function (t, w) {
-  if (w < 1) return t;
+FW.mood = function (t, W) {
+  if (!W.k) return W.sis === 1 ? t : Object.assign({}, t, { fog: [t.fog[0], t.fog[1], t.fog[2] * W.sis] });
   const T = GX.T,
-    k = w > 1 ? 0.78 : 0.22,
+    k = W.k,
+    A = W.ak ? 0.5 : 0, // karda gök açık gri
+    al = (c) => (A ? '#' + new T.Color(c).lerp(new T.Color('#d8dee3'), A).getHexString() : c),
     mix = (c, g) => '#' + new T.Color(c).lerp(new T.Color(g), k).getHexString(),
     N = t.night,
     o = Object.assign({}, t, {
-      top: mix(t.top, N ? '#0a0d14' : '#525e69'),
-      mid: mix(t.mid, N ? '#151a22' : '#7c8890'),
-      hor: mix(t.hor, N ? '#232a33' : '#a3adb2'),
+      top: mix(t.top, N ? '#0a0d14' : al('#525e69')),
+      mid: mix(t.mid, N ? '#151a22' : al('#7c8890')),
+      hor: mix(t.hor, N ? '#232a33' : al('#a3adb2')),
       sunC: mix(t.sunC, '#dfe5ea'),
       sunI: t.sunI * (1 - 0.72 * k),
       hemi: [mix(t.hemi[0], '#aab4bc'), t.hemi[1], t.hemi[2] * (1 + 0.3 * k)],
-      fog: [mix(t.fog[0], N ? '#1e252e' : '#98a3a9'), t.fog[1] * (1 - 0.5 * k), t.fog[2] * (1 - 0.52 * k)],
+      fog: [mix(t.fog[0], N ? '#1e252e' : al('#98a3a9')), t.fog[1] * Math.min(1, W.sis), t.fog[2] * W.sis],
       cloud: [mix(t.cloud[0], N ? '#3c424c' : '#a4acb2'), mix(t.cloud[1], N ? '#1c2028' : '#5d676f')],
       sea: mix(t.sea, '#3c4c54'),
     });

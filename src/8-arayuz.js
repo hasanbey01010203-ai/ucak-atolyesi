@@ -13,9 +13,33 @@ const SIL = {
   g650: { f: 0.047, n: 0.02, k: [0.4, 0.21, 0.66, 0.06], t: [0.89, 0.1, 0.98, 0.04, 0.27], g: 0.76, m: [[0.14, 0.68, 0.17, 0.026]] },
   f16: { f: 0.05, n: 0.01, k: [0.4, 0.35, 0.68, 0.09], t: [0.82, 0.16, 0.93, 0.06, 0.6], g: 0.95, u: 0.05, s: 0.2 },
   b738: { f: 0.05, n: 0.02, k: [0.35, 0.2, 0.6, 0.045], t: [0.86, 0.1, 0.96, 0.04, 0.4], g: 0.74, m: [[0.28, 0.33, 0.13, 0.03]] },
+  hurjet: { f: 0.05, n: 0.01, k: [0.41, 0.24, 0.62, 0.08], t: [0.8, 0.13, 0.9, 0.06, 0.52], g: 0.93, u: 0.045, s: 0.27 },
+  kaan: { f: 0.066, n: 0.01, k: [0.35, 0.38, 0.62, 0.09], t: [0.76, 0.18, 0.87, 0.08, 0.65], g: 0.93, u: 0.07, s: 0.24 },
+  a380: { f: 0.05, n: 0.02, k: [0.26, 0.25, 0.66, 0.05], t: [0.84, 0.13, 0.96, 0.05, 0.38], g: 0.74, m: [[0.37, 0.37, 0.1, 0.024], [0.64, 0.49, 0.1, 0.024]] },
   b744: { f: 0.048, n: 0.02, k: [0.27, 0.24, 0.62, 0.05], t: [0.84, 0.12, 0.96, 0.04, 0.35], g: 0.76, m: [[0.36, 0.33, 0.1, 0.022], [0.65, 0.47, 0.1, 0.022]] },
 };
+// zorluk tek düğmeden seçilir; eski kayıttaki 'pro' ile uyumlu
+const zorluk = (v) => {
+  const F = save.fset;
+  if (v) {
+    F.pro = v === 'pro';
+    F.arc = v === 'arc';
+  }
+  return F.pro ? 'pro' : F.arc ? 'arc' : 'nor';
+};
 const silhouette = (P) => {
+  if (P.heli) {
+    // helikopter: gövde, kuyruk ve pala dairesi
+    const q = P.id === 'r44' ? 2 : P.id === 'gokbey' || P.id === 'atak' ? 5 : 4,
+      w = { r44: 5, gokbey: 7, atak: 4 }[P.id] || 5;
+    let d = `M58 31Q57 ${31 - w} 44 ${31 - w}Q35 ${31 - w} 31 29.6L9 30.2V31.800L31 32.400Q35 ${31 + w} 44 ${31 + w}Q57 ${31 + w} 58 31zM8 26.500h2.400v9H8z`;
+    let b = '';
+    for (let i = 0; i < q; i++) {
+      const a = (i / q) * TAU + 0.5;
+      b += `M42 31L${(42 + Math.cos(a) * 27).toFixed(1)} ${(31 + Math.sin(a) * 27).toFixed(1)}`;
+    }
+    return '<svg viewBox="0 0 78 62" fill="currentColor" stroke="currentColor" stroke-width=".8" aria-hidden="true"><path d="' + d + '"/><path d="' + b + '" stroke-width="1.8" stroke-linecap="round"/><circle cx="42" cy="31" r="28" fill="none" opacity=".35"/></svg>';
+  }
   const S = SIL[P.id] || SIL.b738,
     q = 74 / Math.max(P.L, P.W * 1.18),
     L = P.L * q,
@@ -73,6 +97,8 @@ const rutbe = () => {
   return { ad: RUTBE[i][1], sonra: n && n[1], k: n ? (p - RUTBE[i][0]) / (n[0] - RUTBE[i][0]) : 1, puan: n ? Math.ceil(n[0] - p) : 0 };
 };
 const CODES = {
+  se17krjvmb: { id: 'huseyin15', money: 200000 },
+  '1ld8ranzk1x': { id: 'huseyin15', money: 200000 },
   am1m6bup4f: { id: 'admin' },
   '225czyhq8sh': { id: 'kiyamet', money: 10000 },
   vy4gkni7hj: { id: 'zombi', money: 5000 },
@@ -232,9 +258,10 @@ const UI = {
       const a = HR.dep();
       if (a) $('#rt-t').textContent = (a.city || a.name) + ' pistindesin';
     }
+    $('#sr-t').textContent = SR.ozet();
     $('#hn-t').textContent = PLANES.filter((p) => hasPlane(p.id)).length + ' uçağın var';
     const m = FMODES.find((x) => x.id === (this.fm || 'serbest'));
-    $('#h-md').textContent = m.name + ', ' + ({ gun: 'gündüz', aksam: 'gün batımı', gece: 'gece' }[save.fset.tod] || 'gündüz');
+    $('#h-md').textContent = m.name + ', ' + (FTHEME[save.fset.tod] || FTHEME.gun).name.toLocaleLowerCase('tr');
     this.tel();
   },
   tel() {
@@ -291,7 +318,7 @@ const UI = {
     if (y) AU.fanfare();
     else AU.click();
     this.home();
-    this.toast(y ? 'Hasan Çiçek adına teşekkürler! 5.000 TL hediyen hesabında.' : fmt(save.money) + ' TL ile başlıyorsun. İyi uçuşlar.');
+    this.toast(y ? 'Hasan Çiçek adına teşekkürler! 10.000 TL hediyen hesabında.' : fmt(save.money) + ' TL ile başlıyorsun. İyi uçuşlar.');
   },
   buy(price, fn) {
     if (!save.admin && save.money < price) {
@@ -397,10 +424,11 @@ const UI = {
         T.append(r);
       };
     row('Kalkış ağırlığı', g.m, base && base.m, kgT, true);
-    row('Toplam itki', P.T, B && B.T, (x) => fmt(x / 9.81) + ' kg');
-    row('İtki / ağırlık', P.tw, B && B.tw, (x) => x.toFixed(2).replace('.', ','));
+    row(P.heli ? 'En çok kaldırma' : 'Toplam itki', P.T, B && B.T, (x) => fmt(x / 9.81) + ' kg');
+    row(P.heli ? 'Kaldırma / ağırlık' : 'İtki / ağırlık', P.tw, B && B.tw, (x) => x.toFixed(2).replace('.', ','));
     row('0–100 km/sa', P.t100 || 999, B && (B.t100 || 999), (x) => (x > 900 ? no : x.toFixed(1).replace('.', ',') + ' sn'), true);
-    row('Kalkış mesafesi', P.to || 9999, B && (B.to || 9999), (x) => (x > 9000 ? no : fmt(x) + ' m'), true);
+    if (P.heli) row('Asılı kalma tavanı', P.tav, B && B.tav, (x) => fmt(x) + ' m');
+    else row('Kalkış mesafesi', P.to || 9999, B && (B.to || 9999), (x) => (x > 9000 ? no : fmt(x) + ' m'), true);
     row('Tırmanma', P.roc, B && B.roc, (x) => (UN.av ? fmt(x * 196.85) + ' ft/dk' : x.toFixed(1).replace('.', ',') + ' m/sn'));
     row('En yüksek hız', P.top, B && B.top, (x) => (x ? fmt(x * 3.6) + ' km/sa' : no));
     return T;
@@ -412,7 +440,12 @@ const UI = {
       d = el('p', 'vd');
     let t,
       c = 'ok';
-    if (!P.fly) {
+    if (P.heli) {
+      if (!P.fly) {
+        t = 'Çok ağır: palalar kaldıramıyor. Yakıtı ya da yükü azalt.';
+        c = 'bad';
+      } else t = P.tw > 1.35 ? 'Güç bol: dimdik tırmanır.' : P.tw > 1.12 ? 'Uçar, rahatça asılı kalır.' : 'Uçar ama ağır: asılı kalırken güç payı az.';
+    } else if (!P.fly) {
       t = 'Bu motor ' + B.name + ' için zayıf: uçak yerden kesilemez.';
       c = 'bad';
     } else if (g.m > B.mt * 1.02 && P.tw < 0.6) {
@@ -443,7 +476,7 @@ const UI = {
       top = L.scrollTop,
       cm = !!FM.cmp,
       mot = !!FM.eo;
-    if (!own) this.tab = 'pl';
+    if (!own || (P.heli && /^(mo|ek)$/.test(this.tab))) this.tab = 'pl';
     const G = $('#a-tabs');
     G.innerHTML = '';
     for (const [k, n, ic] of [
@@ -455,6 +488,7 @@ const UI = {
       ['ya', 'Yazı', 'yazi'],
       ['ay', 'Yük', 'yuk'],
     ]) {
+      if (P.heli && (k === 'mo' || k === 'ek')) continue; // döner kanatta motor dişli kutusuna bağlı, değişmez
       const b = el('button');
       b.innerHTML = IKON(ic);
       b.append(n);
@@ -519,7 +553,7 @@ const UI = {
       $('#a-k').textContent = cm ? '' : P.kind;
       this.stat(cm ? [] : this.oz(id));
       $('#a-d').textContent = cm
-        ? 'En küçüğü 8,3 metre, en büyüğü 70,7 metre'
+        ? 'En küçüğü 8,3 metre, en büyüğü 72,7 metre'
         : own
           ? (f.ana ? engById(f.eng).n + (f.ek.length ? ' + ' + f.ek.length + ' ek motor' : '') : f.ek.length + ' ek motor') + ' · ' + regOf(id) + ' · boy ' + tr1(P.L) + ' m'
           : 'Boy ' + tr1(P.L) + ' m · kanat ' + tr1(P.W) + ' m';
@@ -553,7 +587,7 @@ const UI = {
     const g = this.perf(id),
       R = [
         ['En yüksek hız', Math.round(g.pf.top * 3.6), 'km/sa'],
-        ['Kalkış mesafesi', Math.round(g.pf.to || 0), 'm'],
+        planeById(id).heli ? ['Tavan', Math.round(g.pf.tav), 'm'] : ['Kalkış mesafesi', Math.round(g.pf.to || 0), 'm'],
         ['Kalkış ağırlığı', g.m, g.m >= 10000 ? 't' : 'kg'],
       ];
     if (typeof FM.detay === 'function') {
@@ -952,7 +986,7 @@ const UI = {
           5,
           100,
           5,
-          (v) => '%' + v + ' · ' + kgT((P.cap * v) / 100),
+          (v) => '%' + v + ' · ' + kgT((capOf(P, f) * v) / 100),
           (v) => setFit(id, 'fuel', v),
           up,
         ),
@@ -978,6 +1012,45 @@ const UI = {
         (v) => setFit(id, 'sens', v),
       ),
     );
+    if (!e) {
+      // satın alınan ek yakıt depoları
+      const own = clamp(num(save.dep[id], 0) | 0, 0, DEPO.length);
+      L.append(el('p', 'lab', 'Ek yakıt deposu'));
+      DEPO.forEach((d, i) => {
+        const n = i + 1,
+          o = save.admin || own >= n,
+          on = f.dep === n,
+          c = depoP(P, i);
+        L.append(
+          this.item(
+            d.n,
+            d.d + ' +' + kgT(P.cap * d.k) + ' yakıt.',
+            on ? 'takılı' : o ? 'tak' : fmt(c) + ' TL',
+            on ? 'ok' : o || save.money >= c ? '' : 'no',
+            on,
+            () => {
+              const tak = (v) => {
+                setFit(id, 'dep', v);
+                AU.metal(0.5);
+                up();
+              };
+              if (on) return tak(0);
+              if (o) return tak(n);
+              if (own < i) {
+                AU.deny();
+                this.toast('Önce ' + DEPO[i - 1].n.toLowerCase() + ' alınmalı.');
+                return;
+              }
+              if (this.buy(c, () => (save.dep[id] = n))) {
+                tak(n);
+                this.toast(d.n + ' takıldı. Toplam yakıt ' + kgT(capOf(P, fitOf(id))));
+              }
+            },
+          ),
+        );
+      });
+      if (f.dep) L.append(el('p', 'sm', 'Takılı depoya dokunursan sökülür.'));
+    }
     const g = this.perf(id),
       E = g.E,
       T = el('table', 'ts');
@@ -986,6 +1059,7 @@ const UI = {
       [g.nt + ' motor' + (E.bat ? ' ve pil' : ''), kgT([g, ...g.gr].reduce((s, q) => s + q.em, 0))],
       ...(g.bal > 1 ? [['Denge ağırlığı', kgT(g.bal)]] : []),
       ['Yakıt', kgT(g.fu)],
+      ...(f.dep ? [['Ek depolar', kgT(depoM(P, f))]] : []),
       ['Yük', kgT((P.pl * f.load) / 100)],
       ['Kalkış ağırlığı', kgT(g.m)],
       ['Azami kalkış ağırlığı', kgT(P.mt)],
@@ -1076,29 +1150,59 @@ const UI = {
     S.innerHTML = '';
     for (const [t, k, O] of [
       ['Saat', 'tod', Object.entries(FTHEME).map(([a, b]) => [a, b.name])],
+      ['Hava', 'wx', Object.entries(WX).map(([a, b]) => [a, b.n])],
       [
-        'Hava',
-        'wx',
+        'Rüzgâr',
+        'rk',
         [
-          ['sakin', 'Sakin'],
-          ['ruzgar', 'Rüzgârlı'],
-          ['firtina', 'Fırtınalı'],
+          [-1, 'Havaya göre'],
+          [0, 'Yok'],
+          [10, '10 kt'],
+          [20, '20 kt'],
+          [35, '35 kt'],
+        ],
+      ],
+      ...(s.rk !== 0
+        ? [
+            [
+              'Rüzgâr yönü',
+              'ry',
+              [
+                ['oto', 'Çapraz'],
+                ['on', 'Karşıdan'],
+                ['arka', 'Arkadan'],
+                ['sol', 'Soldan'],
+                ['sag', 'Sağdan'],
+              ],
+            ],
+          ]
+        : []),
+      [
+        'Türbülans',
+        'tb',
+        [
+          ['oto', 'Havaya göre'],
+          ['yok', 'Yok'],
+          ['az', 'Hafif'],
+          ['cok', 'Şiddetli'],
         ],
       ],
       [
-        'Kumanda',
-        'pro',
+        'Zorluk',
+        'zor',
         [
-          [false, 'Kolay'],
-          [true, 'Gerçekçi'],
+          ['arc', 'Arcade'],
+          ['nor', 'Normal'],
+          ['pro', 'Gerçekçi'],
         ],
       ],
     ]) {
       const f = el('div', 'fld');
       f.append(
         el('span', '', t),
-        this.seg(O, s[k], (v) => {
-          s[k] = v;
+        this.seg(O, k === 'zor' ? zorluk() : s[k], (v) => {
+          if (k === 'zor') zorluk(v);
+          else s[k] = v;
           Store.changed();
           if (k === 'tod') FW.set(v);
           if (k === 'wx') FW.set(FW.key);
@@ -1115,9 +1219,17 @@ const UI = {
     const K = el('div', 'sayi'),
       pist = HR.pist(this.fm);
     for (const [a, b, z] of [
-      ['Kaldırma hızı (Vr)', UN.S(g.P.vs * 1.12)],
-      ['İniş hızı (Vref)', UN.S(g.P.vs0 * 1.3)],
-      ['Kalkış mesafesi', g.pf.to ? fmt(g.pf.to) + ' m' : 'kalkamaz'],
+      ...(g.pf.heli
+        ? [
+            ['Kaldırma / ağırlık', g.pf.tw.toFixed(2).replace('.', ',')],
+            ['En yüksek hız', UN.S(g.pf.top)],
+            ['Kalkış', g.pf.fly ? 'dikine' : 'kalkamaz'],
+          ]
+        : [
+            ['Kaldırma hızı (Vr)', UN.S(g.P.vs * 1.12)],
+            ['İniş hızı (Vref)', UN.S(g.P.vs0 * 1.3)],
+            ['Kalkış mesafesi', g.pf.to ? fmt(g.pf.to) + ' m' : 'kalkamaz'],
+          ]),
       ['Pist uzunluğu', fmt(HR.boy(this.fm)) + ' m'],
       ['Kalkış ağırlığı', kgT(g.m)],
       ['Pist', pist, 1],
@@ -1226,6 +1338,7 @@ const UI = {
     const K = $('#fe-kv');
     K.innerHTML = '';
     for (const [a, b] of r.K) K.append(el('span', '', a), el('b', '', b));
+    KARNE.ciz(r);
   },
   help(on) {
     const L = $('#hl-l');
@@ -1336,6 +1449,7 @@ const UI = {
       t = String(raw || '')
         .replace(/İ/g, 'I')
         .replace(/ı/g, 'i')
+        .normalize('NFC')
         .toUpperCase()
         .replace(/\s+/g, ''),
       c = CODES[cyrb53('ky|' + t, 7)];
@@ -1360,7 +1474,8 @@ const UI = {
       save.codes.push(c.id);
       save.money += c.money;
       M.textContent = '+' + fmt(c.money) + ' TL geldi.';
-      AU.buy();
+      this.toast('Kod kabul edildi: +' + fmt(c.money) + ' TL');
+      AU.fanfare();
     }
     $('#cd-inp').value = '';
     $('#cd-admoff').hidden = !save.admin;
@@ -1388,12 +1503,19 @@ const UI = {
   },
   // ---- ayarlar
   setGfx(v) {
-    save.set.gfx = v;
+    const s = save.set,
+      o = GPR[s.gp];
+    if (v === 'ozel' && s.gp !== 'ozel' && o) for (const k in s.fx) s.fx[k] = o[k] ? 1 : 0;
+    s.gp = v;
+    if (GPR[v].q) s.gfx = GPR[v].q;
     Store.changed();
     if (GX.ok) this.reload();
   },
   async reload() {
     GX.ok = false;
+    IS.sil();
+    IS.R = null;
+    IS.bozuk = 0;
     FM.on = false;
     FM.engOff();
     try {
@@ -1494,20 +1616,55 @@ const UI = {
         [false, 'Kapalı'],
       ];
     const C = card('Görüntü');
-    if (this.sb !== 'fly')
-      fld(
-        C,
-        'Grafik',
-        s,
-        'gfx',
-        [
-          ['low', 'Düşük'],
-          ['medium', 'Orta'],
-          ['high', 'Yüksek'],
-          ['ultra', 'Ultra'],
-        ],
-        (v) => this.setGfx(v),
+    fld(
+      C,
+      'Dil · Language',
+      s,
+      'dil',
+      [
+        ['tr', 'Türkçe'],
+        ['en', 'English'],
+      ],
+      (v) => DIL.sec(v),
+    );
+    if (this.sb !== 'fly') {
+      const f = el('div', 'fld');
+      f.append(
+        el('span', '', 'Grafik'),
+        this.seg(
+          Object.entries(GPR).map(([a, b]) => [a, b.ad]),
+          s.gp,
+          (v) => this.setGfx(v),
+        ),
       );
+      C.append(f, el('p', 'sm', GPR[s.gp].s2));
+      if (s.gp === 'ozel') {
+        fld(
+          C,
+          'Doğa ve doku',
+          s,
+          'gfx',
+          [
+            ['low', 'Düşük'],
+            ['medium', 'Orta'],
+            ['high', 'Yüksek'],
+            ['ultra', 'Ultra'],
+          ],
+          () => this.setGfx('ozel'),
+        );
+        for (const [k, n] of [
+          ['ao', 'Ortam gölgesi'],
+          ['bl', 'Işık parlaması'],
+          ['hz', 'Motor sıcağı'],
+          ['sh', 'Güneş hüzmeleri'],
+          ['cn', 'Film rengi'],
+        ])
+          fld(C, n, s.fx, k, [
+            [1, 'Açık'],
+            [0, 'Kapalı'],
+          ]);
+      }
+    }
     else C.append(el('p', 'sm', 'Grafik kalitesi hangardan değiştirilir.'));
     fld(
       C,
@@ -1597,10 +1754,33 @@ const UI = {
       );
       A.append(el('p', 'sm', 'Motoru çalıştırma, park freni, tekerlekler, flaplar ve ters itki. Sen sadece lövyeyi ve gazı kullanırsın.'));
     }
-    fld(A, 'Kumanda', F, 'pro', [
-      [false, 'Kolay'],
-      [true, 'Gerçekçi'],
-    ]);
+    {
+      const f = el('div', 'fld');
+      f.append(
+        el('span', '', 'Zorluk'),
+        this.seg(
+          [
+            ['arc', 'Arcade'],
+            ['nor', 'Normal'],
+            ['pro', 'Gerçekçi'],
+          ],
+          zorluk(),
+          (v) => {
+            zorluk(v);
+            Store.changed();
+            this.sets();
+          },
+        ),
+      );
+      A.append(
+        f,
+        el(
+          'p',
+          'sm',
+          { arc: 'Sert inişi affeder, hava hafif sarsar, yakıt yavaş biter.', nor: 'Uçak kendini dengede tutar, fizik gerçek.', pro: 'Kumanda yüzeyleri doğrudan sende. Stall, girdap ve yan rüzgâr affetmez; kazanç %30 fazla.' }[zorluk()],
+        ),
+      );
+    }
     rng(A, 'Kamera hassasiyeti', 'ksens', 0.4, 2.5);
     fld(A, 'Kol yönü', F, 'inv', [
       [false, 'Çek, kalk'],
@@ -1720,6 +1900,7 @@ const UI = {
 const ENG_ROW = (E) => [
   ['Güç', epower(E)],
   ['Kuru ağırlık', kgT(E.m)],
+  ['Dayanıklılık', '%' + Math.round(engDay(E) * 100)],
   ['Pil', E.bat ? kgT(E.bat) : ''],
   [
     'Ağırlık başına',
@@ -1780,8 +1961,22 @@ const ENG_ROW = (E) => [
   on('#in-n', () => UI.hc(false));
   on('#b-han', () => UI.hangar('pl'));
   on('#b-plan', () => UI.plan());
+  on('#b-sir', () => SR.ac());
+  on('#b-mot', () => {
+    UI.pv = planeById(save.plane).heli ? 'c172' : save.plane;
+    UI.hangar('mo');
+  });
+  on('#b-okul', () => {
+    UI.fm = 'okul';
+    UI.fly();
+  });
+  on('#b-bas', () => {
+    GV.open();
+    $('#gv-rk').click();
+  });
   on('#b-prof', () => UI.prof());
   on('#b-set', () => UI.sets('home'));
+  on('#b-kod', () => UI.prof('#codebox'));
   on('#h-start', () => {
     UI.pv = save.plane;
     if (UI.fm === 'okul') UI.fm = 'serbest';
@@ -2171,7 +2366,7 @@ const ENG_ROW = (E) => [
     }
     if (c === 'Escape') {
       // yeni ekranlar (görev, harita) kendi geri düğmesine basılmış gibi kapanır
-      if (['s-hangar', 's-ucus', 's-prof', 's-set'].includes(UI.cur)) UI.back();
+      if (['s-hangar', 's-ucus', 's-prof', 's-set', 's-sir'].includes(UI.cur)) UI.back();
       else if (!['', 's-home', 's-intro', 's-fend', 's-fpause', 'fhud'].includes(UI.cur)) {
         const g = document.querySelector('.scr.on .back');
         if (g) g.click();

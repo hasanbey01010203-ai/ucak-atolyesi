@@ -878,8 +878,12 @@ HK.on('act', (k) => {
     return true;
   }
   if (k === 'cam') {
-    const L = FM.ob.S.cb ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 5];
+    const L = KAM.liste();
     SN.setView(L[(L.indexOf(FM.view) + 1) % L.length]);
+    return true;
+  }
+  if (k === 'v7' || k === 'v8' || k === 'v9') {
+    SN.setView(+k[1] - 1);
     return true;
   }
   if (k === 'v6') {
