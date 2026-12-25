@@ -1,6 +1,14 @@
 # Geliştirme raporu
 
-## Son güncelleme: savaş
+## Son güncelleme: yeni menü ve logo
+
+- **Kaldırılanlar:** pilot telefonu, roketli kalkış, eğitim roketi ve uzay roketi. İki roket görevi de kalktı (52 → 50). Oyun dosyası yaklaşık 460 KB küçüldü. Savaş modundaki güdümlü füze duruyor.
+- **Ana menü:** soldaki koyu panel yerine bütün ekran uçak ve manzara; altta fotoğraflı kutular ve büyük kırmızı UÇ. Bütün paneller beyaz ve gök mavisi.
+- **Logo:** kırmızı çiçek, içinde kalkan uçak. Yükleme ekranı ve kapak resmi de yenilendi.
+- **Görüntü:** kara ve deniz ufukta gökyüzüne çizgisiz karışır; uzaklık pusu, tarla ve kıyı renkleri gerçeğe yaklaştı.
+- **Uçuş:** serbest uçuşta yamaç rüzgârı ve sıcak hava yükselmesi. Ses üstünde sürtünme gerçekteki gibi düşer: F-16 yüksekte 1.770 yerine 2.100 km/sa yapar.
+
+## Bir önceki güncelleme: savaş
 
 - **15 yeni savaş uçağı:** P-51D, Spitfire, Bf 109, Yak-3, A6M5 Zero, F-86, MiG-15, Hunter, F-104, MiG-21, F-4, MiG-29, F-15, Typhoon, Su-27. Modeller Blender betiğiyle üretildi (`blender/savas3d.py`); her birinin kendi motoru, boyası, yazıları ve uçuş sayıları var.
 - **Uçak savaşı:** takım savaşı, düello, dalga ve ülke savaşı. Top, güdümlü füze, ısı tuzağı, öne nişan noktası, parça parça hasar, yangın ve onarım. Vurulan pilot paraşütle atlar.
@@ -20,7 +28,7 @@
 - **Ekonomi:** ucuz uçaklar, artan kazanç, ek yakıt deposu, kod ekranı.
 - **Kameralar:** motor, iniş takımı, serbest; son 120 saniyenin tekrarı.
 - **İniş karnesi:** 100 üzerinden puan ve öneri.
-- **Menü:** lacivert cam görünüm, motor atölyesi, uçuş okulu ve başarımlar kısayolu.
+- **Menü:** motor atölyesi, uçuş okulu ve başarımlar kısayolu.
 - **Dil:** Türkçe ve İngilizce.
 - **Görevler:** karlı pist, sis ve helikopterle kurtarma (49 → 52).
 
@@ -37,11 +45,11 @@ Testler ekran kartı olmayan bir sunucuda, Chromium ile yapıldı.
 
 | Test | Sonuç |
 | --- | --- |
-| Görevler, deneme pilotuyla baştan sona | 52 / 52 tamam |
+| Görevler, deneme pilotuyla baştan sona | 50 / 50 tamam |
 | 15 yeni uçak: kalkış, hız, yatış, dönüş | 15 / 15 tamam |
 | Savaş: takım, düello, dalga; altı farklı uçakla | hata yok |
 | Savaşta duraklatma, yeniden başlama, çıkış, kokpit | tamam |
-| Savaş ekranları ve menüler: 1366×768, 844×390 | taşma yok |
+| Savaş ekranları ve menüler: 1366×768, 844×390, 390×844 | taşma yok |
 | Kariyer: 737 işi | tamam |
 | Eski kaydı açma | tamam |
 
@@ -51,7 +59,7 @@ Testler ekran kartı olmayan bir sunucuda, Chromium ile yapıldı.
 - Hareketli silecek ve yüksekte yoğuşma izi yok. Bulutlar gerçek hacimsel değil, katmanlı görüntülerdir.
 - Savaş, tek kişilik oynanır; rakipler ve takım arkadaşları bilgisayardır. Oyun kolu gerçek bir kolla denenmedi.
 - Uçuş modeli sertifikalı bir simülatörün verilerini kullanmaz.
-- İngilizcede telefon sohbetleri, telsiz konuşmaları, görev hikâyeleri ve haritadaki ülke adları Türkçe kalır.
+- İngilizcede telsiz konuşmaları, görev hikâyeleri ve haritadaki ülke adları Türkçe kalır.
 - `avgeek.com.tr` adresine buradan erişilemedi; sitede denenmedi ve siteye hiçbir şey yüklenmedi.
 
 ## Siteye koymak

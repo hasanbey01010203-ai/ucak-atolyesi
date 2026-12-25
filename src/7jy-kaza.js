@@ -604,7 +604,6 @@ SN.crash = function (why) {
   a.on = false;
   FM.pw = 0;
   a.thr = a.ab = 0;
-  a.jt = 0;
   AU.scrape(0);
   c.vk = a.spd;
   c.bn = a.bn || null;

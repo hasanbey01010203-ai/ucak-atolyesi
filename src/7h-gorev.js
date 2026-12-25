@@ -650,7 +650,6 @@ const GH = {
 const inBox = (M, a) => Math.hypot(a.p.x - M.A.x - M.A.L / 2, a.p.z - M.A.z) < 3800;
 const hdOff = (a, d) => Math.abs(wrap(a.hdg - (d - 90) * RAD));
 const vsT = (v) => (UN.av ? Math.round(v * 197) + ' ft/dk' : v.toFixed(1).replace('.', ',') + ' m/sn');
-const hasRK = (k) => typeof RK !== 'undefined' && !!RK && typeof RK[k] === 'function';
 // takla ve lup sayan hedef: key R sağ, L sol, N her iki yan, P lup
 GH.trick = (t, key, n, o) => {
   const g = Object.assign({ t, n, v: 0, nb: n > 1 ? 1 : 0, key }, o);
@@ -2261,19 +2260,15 @@ const GRV = [
     ap: 0,
     gor: 1,
     name: 'Balon avı',
-    desc: () => (hasRK('fire') && hasRK('targets') ? 'Eğitim roketleriyle altı hedef balonunu vur.' : 'Altı kırmızı hedef balonunu kanatla patlat.'),
-    h: () =>
-      hasRK('fire') && hasRK('targets')
-        ? 'Atış sahası boş, hedefler yalnızca renkli balonlar. Burnunu balona çevir, düz tut, roketi ateşle. Acele atan ıskalar.'
-        : 'Atış sahası boş, hedefler yalnızca kırmızı balonlar. Tam ortalarından geç; kanat değince patlarlar.',
+    desc: 'Altı kırmızı hedef balonunu kanatla patlat.',
+    h: 'Atış sahası boş, hedefler yalnızca kırmızı balonlar. Tam ortalarından geç; kanat değince patlarlar.',
     y: [
       ['Üç dakikada bitir', (M) => M.t < 180],
       ['İki dakikada bitir', (M) => M.t < 120],
     ],
     ip: 'Uzaktan hizalan, son anda dönme. Kaçırırsan geniş bir tur at.',
     kur(M) {
-      const rk = hasRK('fire') && hasRK('targets'),
-        P = GK.path(M, [
+      const P = GK.path(M, [
           [2200, 1500, 330],
           [3500, 1650, 350],
           [4800, 1500, 370],
@@ -2282,18 +2277,7 @@ const GRV = [
           [7200, 3900, 370],
         ]);
       GK.air(M, P[0].x - 2600, P[0].z, 0, Math.max(P[0].y, GK.top(P[0].x - 1300, P[0].z, 1400) + 110), 95);
-      let L = null;
-      if (rk) {
-        L = RK.targets(6);
-        if (!Array.isArray(L) || !L.length) L = null;
-        else M.fr.push(() => hasRK('clear') && RK.clear());
-      }
-      const kendi = !L;
-      if (kendi)
-        L = P.map((p) => {
-          const b = GK.ballon(M, p, '#c8202f', '#e8402f', 1.5);
-          return b;
-        });
+      const L = P.map((p) => GK.ballon(M, p, '#c8202f', '#e8402f', 1.5));
       const pat = (q) => {
         q.ok = 1;
         AU.boom();
@@ -2304,16 +2288,14 @@ const GRV = [
       };
       M.G.push(
         GH.near(
-          rk && !kendi ? 'Hedef balonlarını vur' : 'Hedef balonlarını patlat',
+          'Hedef balonlarını patlat',
           L,
           (M, a, q, d) => {
-            if (kendi) {
-              if (d < 24 + a.S.span * 0.5) pat(q);
-            } else if (q.hit) q.ok = 1;
+            if (d < 24 + a.S.span * 0.5) pat(q);
           },
           {
-            r: ['Atış sahası', 'Saha temiz. Ateş serbest, yalnızca balonlara.'],
-            s: () => (rk && !kendi ? 'Burnunu hedefe tut, ateşle' : 'Balonun tam ortasından geç'),
+            r: ['Atış sahası', 'Saha temiz. Balonlar senin.'],
+            s: () => 'Balonun tam ortasından geç',
           },
         ),
       );
@@ -2361,84 +2343,6 @@ const GRV = [
         GH.rock({ p: () => o.p, r: ['Harekât', 'Seni görüyor olmalı. Kanatlarını salla.'] }),
       );
       M.son = ['Telsiz bozukmuş', 'Pilot camdan bir kâğıt gösterdi: “ÖZÜR DİLERİZ, TELSİZ ARIZALI.” Birlikte eve döndünüz.'];
-    },
-  },
-  {
-    id: 'jato',
-    ch: 4,
-    ic: 'jato',
-    zor: 3,
-    pay: 18000,
-    pl: 'hurkus',
-    al: ['c172', 'hurkus', 'b350'],
-    ap: 0,
-    gor: 1,
-    var: () => typeof RK !== 'undefined' && !!RK,
-    name: 'Roketli kalkış',
-    desc: 'Kalkış koşusunda roketleri ateşle, göğe fırla.',
-    h: 'Gövdenin iki yanına kalkış roketleri takıldı. Gaz tam, fren bırakıldı, sonra roketler: koltuk seni ileri iter, pist bir anda biter.',
-    y: [
-      ['600 metreden kısa koşuyla havalan', (M) => M.n.kx < 600],
-      ['35 saniyede 300 metreye çık', (M) => M.t < 35],
-    ],
-    ip: 'Roketleri uçak hareket eder etmez ateşle.',
-    kur(M) {
-      GK.rwy();
-      M.n.kx = 1e9;
-      M.W.push(() => {
-        if (M.n.kx > 1e8 && !FM.a.gnd && FM.a.agl > 2) M.n.kx = FM.a.p.x - M.A.x - 130;
-      });
-      M.G.push(
-        GH.is('Tam gaz ver, kalkış roketlerini ateşle', (M) => M.n.jato, {
-          h: () => GV.jatoKey(),
-          r: ['Yer', 'Roketler takılı, emniyet pimleri çekildi. Arkan boş.'],
-        }),
-        GH.is('Havalan', (M, a) => !a.gnd && a.agl > 8),
-        GH.climb(300, { r: ['Yer', 'Vay canına! Duman dağılmadan sen gittin.'] }),
-      );
-      M.son = ['Barut kokusu', 'Pistte iki siyah iz var. Bahçıvan bunu konuşmak istiyor.'];
-    },
-  },
-  {
-    id: 'uzay',
-    ch: 4,
-    ic: 'roket',
-    zor: 4,
-    pay: 24000,
-    pl: 'g650',
-    al: ['hurkus', 'b350', 'g650', 'f16', 'hurjet', 'kaan'],
-    gor: 1,
-    var: () => hasRK('launch') && !!RK.pad,
-    name: 'Uzaya uğurlama',
-    desc: 'Roket kalkarken gökyüzünde nöbet tut.',
-    h: 'Rampada bir roket nefes alıyor. Senin görevin hava sahasını beklemek: rampaya yaklaş, geri sayımı duy, roket yükselirken güvenli uzaklıkta kal. Bu manzarayı ömründe bir kez görürsün.',
-    y: [
-      ['Kalkışı 5 kilometreden yakından izle', (M) => M.n.ky < 5000],
-      ['Dört dakikada tamamla', (M) => M.t < 240],
-    ],
-    ip: 'Rampanın çevresinde geniş bir daire çiz, tam üstünden geçme.',
-    kur(M) {
-      const P = RK.pad,
-        c = new GX.T.Vector3(P.x, P.y, P.z),
-        f = GK.from(c, 5600, 700);
-      GK.air(M, f.x, f.z, f.hd, Math.max(f.y, P.y + 700));
-      M.n.ky = 1e9;
-      M.fr.push(() => hasRK('clear') && RK.clear());
-      const d = (a) => Math.hypot(a.p.x - P.x, a.p.z - P.z);
-      M.G.push(
-        GH.is('Rampaya yaklaş', (M, a) => d(a) < 3600, { p: () => c, r: ['Fırlatma merkezi', 'Hava sahası sende. Yerini alınca geri sayımı başlatıyoruz.'] }),
-        GH.is(
-          'Roket kalkana kadar bölgede kal',
-          (M, a) => {
-            if (M.n.rk === 'kalkti') M.n.ky = Math.min(M.n.ky, d(a));
-            return M.n.rk === 'kalkti' || M.n.rk === 'uzay';
-          },
-          { on: () => RK.launch(), p: () => c, s: (M, a) => 'Rampa ' + UN.D(d(a)) + ' uzakta', r: ['Fırlatma merkezi', 'Geri sayım başladı. Uzaklığını koru.'] },
-        ),
-        GH.is('Roketi uzaya uğurla', (M, a) => M.n.rk === 'uzay' || (M.n.bk = (M.n.bk || 0) + 1 / 60) > 45, { s: () => 'Yukarı bak', r: ['Fırlatma merkezi', 'Kalktı! Gökyüzü yanıyor!'] }),
-      );
-      M.F.push(() => (M.i > 0 && d(FM.a) > 11000 ? 'Bölgeden çok uzaklaştın' : ''));
-      M.son = ['Bir yıldız daha', 'Roketin adı sır ama burnunda küçük bir uçak çizimi vardı.'];
     },
   },
   {
@@ -2922,8 +2826,6 @@ const GIC = {
   rekor: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 13.500l3.500-3.700M10 2.500h4M12 2.500V6M18 7l1.500-1.500M12 8.600v.9M7 13.500h.9M16.200 13.500h.9"/>',
   hedef: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.600"/><path d="M12 1.500v5M12 17.500v5M1.500 12h5M17.500 12h5"/>',
   onleme: '<path d="M3 8l5-1 8 .3 2 .7-2 .7-8 .3zM8 16l5-1 6 .3 2 .7-2 .7-6 .3zM8 7L6 3.500M8 9l-2 3M13 15l-2-3M13 17l-2 4"/>',
-  jato: '<path d="M4 9h12c2.500 0 4.500 1.500 5 3-.5 1.500-2.500 3-5 3H4zM8 9L5.500 4H9l4 5M8 15l-2.500 5H9l4-5M4 10.500L1 9.500M4 12H.8M4 13.500l-3 1"/>',
-  roket: '<path d="M12 1.800c3 2.700 4 6.200 4 9.700 0 2-.4 3.700-1 5H9c-.6-1.300-1-3-1-5 0-3.500 1-7 4-9.700zM8.200 11L5 14.500V19l3.700-2.500M15.800 11l3.200 3.500V19l-3.700-2.500M10.500 19l1.500 3.500 1.500-3.500"/><circle cx="12" cy="9" r="1.700"/>',
   rozet: '<path d="M12 2.500l7.500 3v6c0 5-3.200 8.300-7.500 10-4.300-1.700-7.500-5-7.500-10v-6zM7.500 11.500l4.500-1.300 4.500 1.300-3.300.6.7 3.700-1.900-1-1.900 1 .7-3.700z"/>',
   tono: '<path d="M4 12a8 8 0 0 1 14.500-4.600M20 12a8 8 0 0 1-14.500 4.600M19 3.500v4.300h-4.300M5 20.500v-4.300h4.300M8.500 12h7M12 10.300v3.400"/>',
   ters: '<path d="M3 5.500h18M7 13.500l5 1.500 5-1.500M12 9.500v9M9.500 18.500l2.500-1 2.500 1M5 11l7 2.200L19 11M9 5.500V3.200M15 5.500V3.200"/>',
@@ -3391,7 +3293,6 @@ Object.assign(GV, {
     const M = this.M;
     this.M = this.cur = this.oto = this.res = null;
     for (const id of ['#gv-hud', '#gv-at', '#gv-mk']) $(id).hidden = true;
-    document.body.style.removeProperty('--snt');
     if (!M) return;
     for (const f of M.fr) {
       try {
@@ -3428,7 +3329,6 @@ Object.assign(GV, {
       setTimeout(() => HR.apply(), 0);
     }
   },
-  jatoKey: () => (KDEF.jato ? FHUD.key('jato', 'ROKET düğmesi') : 'ROKET düğmesine bas'),
   // gösteri müziği: marş gibi kısa bir tema
   muzik(M, dt) {
     if (!save.set.music || !AU.ctx) return;
@@ -3500,8 +3400,6 @@ const GHD = {
   hiz: () => [UN.S(1500 / 3.6) + ' hıza ulaş', 'Hızlanabildiğin kadar hızlan'],
   hedef: () => ['Altı hedef balonunu bitir'],
   onleme: () => ['Sessiz uçağa yetiş', 'Sekiz saniye yanında uç', 'Kanat salla'],
-  jato: () => ['Tam gaz ver, roketleri ateşle', UN.H(300) + ' yüksekliğe tırman'],
-  uzay: () => ['Rampaya yaklaş', 'Geri sayımda bölgede kal', 'Roketi uğurla'],
   sahip: () => ['Mach 1,45’e ulaş', UN.H(11000) + ' yüksekliğe çık'],
   tono: () => ['Sağa tam takla', 'Sola tam takla', 'Kanatları düzelt'],
   ters: () => ['Ters dön, sekiz saniye kal', 'Yarım tur daha at ve düzel'],
@@ -3550,12 +3448,6 @@ Object.assign(GV, {
   hudInit(M) {
     $('#gv-hud').hidden = false;
     $('#gv-ht').textContent = M.m.name;
-    // roket düğmesi listenin altına iner, saati örtmez
-    if (!this.ro && window.ResizeObserver) {
-      const h = $('#gv-hud');
-      this.ro = new ResizeObserver(() => h.offsetHeight && document.body.style.setProperty('--snt', h.offsetTop + h.offsetHeight + 8 + 'px'));
-      this.ro.observe(h);
-    }
     $('#gv-hi').innerHTML = gic(M.m.ic);
     this.tx = {};
     this.mh = this.ao = this.ag = this.mo = undefined;
@@ -4099,12 +3991,6 @@ HK.on('frame', (dt) => GV.M && GV.hud(dt));
 HK.on('finish', (r, o) => GV.finish(r, o));
 HK.on('takla', (s) => GV.trick(s > 0 ? 'R' : 'L', s));
 HK.on('loop', () => GV.trick('P'));
-HK.on('jato', () => {
-  if (GV.M) GV.M.n.jato = 1;
-});
-HK.on('roket', (f) => {
-  if (GV.M) GV.M.n.rk = f;
-});
 HK.on('td', (v) => {
   const M = GV.M;
   if (!M || M.bit) return;

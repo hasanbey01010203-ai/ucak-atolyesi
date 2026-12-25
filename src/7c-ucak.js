@@ -1905,12 +1905,41 @@ FM.update = function (dt) {
   FHUD.frame(dt);
   HK.run('frame', dt);
 };
+// yaşayan hava: rüzgâr yere yakın yavaşlar, yamaca çarpınca yükselir, güneşin ısıttığı karanın üstünde sıcak hava kabarcıkları olur
+FM.hava = function (dt) {
+  const a = this.a,
+    w = this.wind,
+    H = this.hv || (this.hv = { v: new GX.T.Vector3(), y: 0, t: 0 }),
+    f = save.fset;
+  if (this.mode === 'gorev' || this.mode === 'okul' || !this.zk || SV.on || f.tb === 'yok' || a.gnd) {
+    H.y = 0;
+    return H.v.copy(w);
+  }
+  if ((H.t -= dt) <= 0) {
+    H.t = 0.1;
+    const { x, z } = a.p,
+      e = 60,
+      h = FW.h(x, z),
+      ex = (FW.h(x + e, z) - FW.h(x - e, z)) / (2 * e),
+      ez = (FW.h(x, z + e) - FW.h(x, z - e)) / (2 * e),
+      yam = clamp(w.x * ex + w.z * ez, -5, 6) * Math.exp(-Math.max(0, a.agl) / 260),
+      gunes = h > 2 && !FTHEME[FW.key].night && FW.W.k < 0.4 ? (FTHEME[FW.key].al ? 0.5 : 1) : 0,
+      n = nz(x / 420 + GX.time * 0.004, z / 420),
+      isi = gunes * (4.2 * sstep(0.62, 0.9, n) - 0.5) * sstep(30, 250, a.agl) * (1 - sstep(1100, 1900, a.agl));
+    H.h = yam + isi;
+  }
+  H.y += ((H.h || 0) - H.y) * damp(1.6, dt);
+  H.v.copy(w).multiplyScalar(0.6 + 0.4 * sstep(0, 70, a.agl) + 0.25 * sstep(300, 1800, a.agl));
+  H.v.y = w.y + H.y;
+  return H.v;
+};
 FM.step = function (dt, I, gu) {
   const a = this.a;
+  const W_ = this.hava(dt);
   let r = dt;
   while (r > 1e-5 && !a.crash) {
     const q = Math.min(r, 1 / 120);
-    FP.step(a, q, I, a.gnd && a.spd < 6 ? this.w0 || (this.w0 = new GX.T.Vector3()) : this.wind, !save.fset.pro || !!this.ap || SV.on, a.gnd ? null : gu);
+    FP.step(a, q, I, a.gnd && a.spd < 6 ? this.w0 || (this.w0 = new GX.T.Vector3()) : W_, !save.fset.pro || !!this.ap || SV.on, a.gnd ? null : gu);
     r -= q;
   }
 };
@@ -2414,7 +2443,7 @@ FM.camera = function (dt) {
     const us = this.us || (this.us = new T.Vector3(0, 1, 0));
     us.lerp(a.U, damp(5, dt));
     up.lerp(us, 0.25).normalize();
-    fov = (58 + clamp(a.V / a.P.vmax, 0, 1) * 12 + a.ab * 6 + this.rk * 7 + (a.jt ? 7 : 0));
+    fov = (58 + clamp(a.V / a.P.vmax, 0, 1) * 12 + a.ab * 6 + this.rk * 7);
   } else if (this.view === 2) {
     v1.set(-L * 0.3, L * 0.1 + 0.6, S.span * 0.42)
       .applyQuaternion(a.q)

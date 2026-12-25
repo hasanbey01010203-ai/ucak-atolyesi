@@ -457,7 +457,7 @@ const FTHEME = {
     sunC: '#fff4e2',
     sunI: 4.1,
     hemi: ['#dfe8f2', '#9c9686', 1.3],
-    fog: ['#bcd0de', 900, 27000],
+    fog: ['#c3d5e2', 1500, 27000],
     cl: 0.5,
     exp: 0.8,
     ground: ['#7f9a55', '#74756a'],
@@ -548,7 +548,7 @@ FW.U = {
   aC: { value: 1 },
   aW: { value: null }, // x: ıslaklık, y: kar örtüsü
 };
-FW.aer = `uniform vec3 aF,aB,aS,aD; uniform float aR,aT,aC; uniform vec2 aW; vec3 aer(vec3 c,vec3 p,vec3 e){ vec3 v=p-e; float d=length(v); v/=max(d,0.001); float f=1.0-exp(-pow(d/aR,1.3)); vec3 k=mix(aB,aF,smoothstep(0.1,0.75,f)); k+=aS*(0.28*pow(max(dot(v,aD),0.0),6.0)); return mix(c,k,f*0.985); }`;
+FW.aer = `uniform vec3 aF,aB,aS,aD; uniform float aR,aT,aC; uniform vec2 aW; vec3 aer(vec3 c,vec3 p,vec3 e){ vec3 v=p-e; float d=length(v); v/=max(d,0.001); float f=1.0-exp(-pow(d/aR,1.65)); vec3 k=mix(aB,aF,smoothstep(0.1,0.75,f)); k+=aS*(0.28*pow(max(dot(v,aD),0.0),6.0)); return mix(c,k,f*0.985); }`;
 const nzT = (() => {
   const r = mulberry32(77),
     a = new Float32Array(65536);
@@ -642,6 +642,24 @@ FW.sil = function () {
   FM.map = null;
   FM.rings = FM.ringG = null;
 };
+// ufuk rengi: gökyüzü renk eğrisinden geçmeden çizilir, yer geçer. Yerin sonu göğe dikişsiz karışsın diye eğrinin tersi alınır.
+FW.ufuk = function (t) {
+  const C = this.uC || (this.uC = new GX.T.Color()),
+    k = t.hor + t.fog[0] + t.exp;
+  if (this.uK === k) return C;
+  this.uK = k;
+  C.set(t.hor).lerp(new GX.T.Color(t.fog[0]), 0.3);
+  // ACES eğrisi (üç renk karışmadan): hedefe yaklaşa yaklaşa tersi bulunur
+  const e = t.exp / 0.6,
+    ac = (x) => ((x *= e), (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081));
+  for (const c of ['r', 'g', 'b']) {
+    const h = Math.min(0.93, C[c]);
+    let x = h;
+    for (let i = 0; i < 24; i++) x *= Math.sqrt(h / Math.max(1e-4, ac(x)));
+    C[c] = x;
+  }
+  return C;
+};
 FW.set = function (k) {
   this.key = k;
   const W = (this.W = WX[save.fset.wx] || WX.sakin);
@@ -659,7 +677,7 @@ FW.set = function (k) {
   U.aW.value.set(W.is || 0, W.bz || 0);
   U.aC.value = W.k > 0.4 ? 0.15 : 1; // kapalı havada yerde bulut gölgesi seçilmez
   this.bulut();
-  U.aF.value.set(t.fog[0]);
+  U.aF.value.copy(this.ufuk(t));
   U.aB.value.set(t.mid).lerp(new T.Color(t.top), 0.25).multiplyScalar(0.85);
   U.aS.value.set(t.sunC).multiplyScalar(t.night ? 0.3 : 0.9);
   const q = this.seaM.uniforms;
@@ -848,7 +866,7 @@ FW.terrain = function () {
           BT_,
           tn ? TN.glU() : null,
         ));
-      m.customProgramCacheKey = () => 'fw6' + far + lo + (tn ? TN.L.length : 0);
+      m.customProgramCacheKey = () => 'fw7' + far + lo + (tn ? TN.L.length : 0);
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, U, FW.U);
         s.vertexShader = s.vertexShader
@@ -877,8 +895,8 @@ FW.terrain = function () {
       if(fi>0.004){ vec3 f_=texture2D(ft,(P+(w2-0.5)*22.0)/2300.0).rgb; f_=mix(vec3(dot(f_,vec3(0.33))),f_,0.8); f_*=mix(fA,fB,smoothstep(0.2,0.8,dot(P,bt.xy)-bt.z)); diffuseColor.rgb=mix(diffuseColor.rgb,f_*0.62,fi*0.88); }
       // orman örtüsü: taç taç kabarık, güneş tarafı açık
       if(fo>0.004){ float t0=1.0,t1=1.0; if(nk>0.0){ t0=mix(1.0,D_(P/64.0)+D_(P/29.0+0.4),nk); t1=mix(1.0,D_((P+so*5.0)/64.0)+D_((P+so*3.0)/29.0+0.4),nk); } diffuseColor.rgb*=mix(1.0,clamp(0.55+(t0-t1)*3.4+t0*0.42,0.22,1.7),fo*(0.35+0.65*n1)); }
-      float rl=0.0; if(n1>0.0) rl=(w3-D_((P+so*7.0)/118.0))*1.7*n1; if(n0>0.0){ rl+=(w4-D_((P+so*1.6)/23.0))*1.3*n0; diffuseColor.rgb*=1.0+(D_(P/3.1)-0.5)*0.7*n0; } diffuseColor.rgb*=(0.52+w1*0.42+w2*0.3+w3*0.24)*(1.0+rl);
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.02,0.78),smoothstep(0.42,0.62,w1)*0.6);
+      float rl=0.0; if(n1>0.0) rl=(w3-D_((P+so*7.0)/118.0))*(0.75+0.95*fo)*n1; if(n0>0.0){ rl+=(w4-D_((P+so*1.6)/23.0))*1.3*n0; diffuseColor.rgb*=1.0+(D_(P/3.1)-0.5)*0.7*n0; } diffuseColor.rgb*=(0.52+w1*0.42+w2*0.3+w3*0.24)*(1.0+rl);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.24,1.03,0.74),smoothstep(0.40,0.60,w1)*0.75); diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(0.3,0.59,0.11))),diffuseColor.rgb,0.80)*vec3(1.05,1.0,0.95);
       ${lo || far ? '' : 'if(e_<260.0){ float zz=texture2D(zt,P/2.6).g*0.66+texture2D(zt,P.yx/11.7+0.37).g*0.34, zy=smoothstep(260.0,30.0,e_); diffuseColor.rgb*=mix(1.0,0.12+zz*1.75,zy*0.9); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.28,1.02,0.74),smoothstep(0.50,0.30,zz)*zy*0.55)*(1.0-0.2*smoothstep(60.0,15.0,e_)); }'}
       ${lo ? '' : RG.body()}
       if(aW.x>0.0) diffuseColor.rgb*=1.0-0.28*aW.x;
@@ -1289,7 +1307,7 @@ FW.sea = function () {
       vec3 N=normalize(vec3(n.x*0.42,1.0,n.y*0.42)); float c=max(dot(N,v),0.0), fr=0.02+0.98*pow(1.0-c,5.0)*mix(0.95,0.62,smoothstep(300.0,6000.0,d)); vec3 R=reflect(-v,N); R.y=abs(R.y); vec3 sk=mix(hor,mid,smoothstep(0.0,0.24,R.y)); sk=mix(sk,top,smoothstep(0.15,0.75,R.y));
       float gu=texture2D(nm,p/5200.0+t*0.0006).r; vec3 b=mix(mix(shal,sha2,bk),mix(deep,dee2,bk),smoothstep(-20.0,420.0,s+gu*120.0))*(0.75+gu*0.4); b=mix(b,vec3(0.62,0.58,0.44)*sc*0.7,smoothstep(26.0,-14.0,s)*0.7);
       vec3 o=mix(b,sk*0.92,fr); float g=max(dot(R,aD),0.0), sp=pow(g,mix(700.0,70.0,smoothstep(100.0,9000.0,d)))*mix(9.0,1.1,smoothstep(100.0,9000.0,d)); o+=sc*(sp+pow(g,14.0)*0.1);
-      float br=texture2D(nm,p/53.0+vec2(0.0,-t*0.02)).g, wv=sin(s*0.16+t*0.9+br*5.0+texture2D(nm,p/260.0).r*6.0); o=mix(o,vec3(0.85)*(0.25+sc*0.7),smoothstep(0.55,0.95,wv+br*0.35)*smoothstep(75.0,5.0,s)*0.75+smoothstep(9.0,0.0,s+br*8.0)*0.6);
+      float br=texture2D(nm,p/53.0+vec2(0.0,-t*0.02)).g, wv=sin(s*0.16+t*0.9+br*5.0+texture2D(nm,p/260.0).r*6.0); o=mix(o,vec3(0.85)*(0.25+sc*0.7),smoothstep(0.55,0.95,wv+br*0.35)*smoothstep(75.0,5.0,s)*0.7*exp(-d/650.0)+smoothstep(9.0,0.0,s+br*8.0)*(0.12+0.5*exp(-d/1500.0)));
       float wc=smoothstep(0.80,0.9,texture2D(nm,p/71.0+t*0.004).r*0.6+texture2D(nm,p/530.0).g*0.55); o=mix(o,vec3(0.8)*sc,wc*0.5*exp(-d/2500.0));
       gl_FragColor=vec4(aer(o,w,cameraPosition),1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
@@ -1807,7 +1825,8 @@ FW.frame = function (p, wind) {
   GX.scene.fog.near = lerp(t.fog[1], 5, f);
   GX.scene.fog.far = lerp(t.fog[2], 700, f);
   this.U.aR.value = lerp(t.fog[2] * 0.62, 260, Math.sqrt(f));
-  GX.scene.fog.color.set(t.fog[0]).lerp(this.tc || (this.tc = new GX.T.Color()), 0);
+  this.tc || (this.tc = new GX.T.Color());
+  GX.scene.fog.color.copy(this.ufuk(t));
   if (f > 0.01) GX.scene.fog.color.lerp(this.tc.set(t.cloud[0]).multiplyScalar(t.night ? 0.6 : 0.85), f * 0.8);
   this.U.aF.value.copy(GX.scene.fog.color);
   for (const A of APT) {

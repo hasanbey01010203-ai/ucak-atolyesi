@@ -772,7 +772,6 @@ SV.sonuc = () => SVE.sonuc();
     $('#fz-tk').hidden = s;
     $('#fz-re').hidden = s && SV.cfg.hx != null;
     $('#fz-out').lastChild.textContent = s ? 'Savaştan çık' : 'Hangara dön';
-    if (s) $('#fz-tel').hidden = true;
   };
 }
 SVE.bagla = () => {

@@ -1,4 +1,4 @@
-// ---------- İngilizce: ekrandaki yazılar değiştikçe çevrilir. Hikâye metinleri, telsiz konuşması ve telefon Türkçe kalır.
+// ---------- İngilizce: ekrandaki yazılar değiştikçe çevrilir. Hikâye metinleri ve telsiz konuşması Türkçe kalır.
 const DIL = { on: false, M: new Map(), T: null, F: [], C: new Map() };
 {
   const HARF = 'A-Za-zÇĞİÖŞÜçğıöşüâîû0-9’\'';
@@ -45,7 +45,7 @@ const DIL = { on: false, M: new Map(), T: null, F: [], C: new Map() };
     this.C.set(s, r);
     return r;
   };
-  const DIS = '#tel,#tel-ban,#f-rad,#gv-ov,input,textarea,script,style,#p-nick,.cy';
+  const DIS = '#f-rad,#gv-ov,input,textarea,script,style,#p-nick,.cy';
   DIL.dugum = function (n) {
     if (n.nodeType === 3) {
       if (n._en === n.data) return;

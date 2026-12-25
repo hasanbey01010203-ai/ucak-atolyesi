@@ -172,7 +172,6 @@ FP.heli = function (a, dt, I, wind, easy, gust) {
   acc.addScaledVector(R, -kd * 5 * cg * vz * Math.abs(vz) - 0.12 * vz * (0.4 + V / 40));
   acc.addScaledVector(U, -0.035 * sg * vy * Math.abs(vy) * 0.6);
   acc.y -= g;
-  if (a.jt) acc.addScaledVector(F, a.jt * 0.4);
   a.lf = Tn / g;
   // ---- duruş: gövde palanın altında sarkaç gibi, ikinci mertebeden yumuşak
   const sn = gust && !a.gnd ? 1 : 0,

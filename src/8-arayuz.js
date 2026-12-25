@@ -181,16 +181,8 @@ const UI = {
       y1 = H;
     K.on = true;
     if (this.cur === 's-home') {
-      if (tel) {
-        const r = $('.h-pan').offsetHeight;
-        $('#s-home').style.setProperty('--rh', r + 'px');
-        y0 = 66;
-        y1 = H - r - 130;
-      } else {
-        x0 = $('.h-pan').offsetWidth;
-        y0 = H * 0.08;
-        y1 = H * 0.86;
-      }
+      y0 = $('.h-ust').offsetHeight + (tel ? 4 : 14);
+      y1 = H - $('.h-alt').offsetHeight - (tel ? 6 : 0);
     } else if (S) {
       if (S.offsetWidth < W * 0.95) {
         x0 = S.offsetWidth;
@@ -203,7 +195,7 @@ const UI = {
     } else if (this.cur !== 's-intro') K.on = false;
     K.x = W / 2 - (x0 + x1) / 2;
     K.y = H / 2 - (y0 + y1) / 2;
-    K.z = clamp(Math.min(((x1 - x0) * 0.96) / B, ((y1 - y0) * 1.02) / (B * 0.5)), 0.5, 1.25);
+    K.z = clamp(Math.min(((x1 - x0) * 0.96) / B, ((y1 - y0) * (tel && this.cur === 's-home' ? 0.76 : 1.02)) / (B * 0.5)), 0.5, 1.25);
   },
   kare(dt) {
     const C = GX.cam,
@@ -238,15 +230,13 @@ const UI = {
     }
     $('#pk-n').textContent = save.nick;
   },
-  // ana ekrandaki görev bileti, rota kartı ve telefon: modül yoksa gizli
+  // ana ekrandaki görev bileti ve rota kartı: modül yoksa gizli
   kart() {
     const g = typeof GV !== 'undefined',
-      h = typeof HR !== 'undefined',
-      t = typeof TEL !== 'undefined';
+      h = typeof HR !== 'undefined';
     $('#b-gorev').hidden = !g;
     $('#b-harita').hidden = !h;
     $('#fe-gv').hidden = !g;
-    $('#b-tel').hidden = $('#fz-tel').hidden = !t;
     if (g) {
       const n = GV.next(),
         c = GV.count(),
@@ -269,15 +259,6 @@ const UI = {
     $('#hn-t').textContent = PLANES.filter((p) => hasPlane(p.id)).length + ' uçağın var';
     const m = FMODES.find((x) => x.id === (this.fm || 'serbest'));
     $('#h-md').textContent = m.name + ', ' + (FTHEME[save.fset.tod] || FTHEME.gun).name.toLocaleLowerCase('tr');
-    this.tel();
-  },
-  tel() {
-    const n = typeof TEL !== 'undefined' ? num(TEL.unread(), 0) : 0;
-    for (const id of ['#b-tel-r', '#fz-tel-r']) {
-      $(id).hidden = !n;
-      $(id).textContent = n > 9 ? '9+' : n;
-    }
-    FHUD.tel();
   },
   rot() {
     const p = FM.on && !this.rotX && innerHeight > innerWidth * 1.05;
@@ -1993,14 +1974,6 @@ const ENG_ROW = (E) => [
   on('#b-gorev', () => GV.open());
   on('#fe-gv', () => GV.open());
   on('#b-harita', () => HR.open('s-home'));
-  on('#b-tel', () => TEL.open());
-  on('#f-tel', () => TEL.open());
-  on('#fz-tel', () => TEL.open());
-  on('#f-rk', () => {
-    const k = FHUD.rocket();
-    if (k === 'jato') RK.jato();
-    else if (k === 'ates') RK.fire();
-  });
   on('#a-pv', () => UI.gecUcak(-1));
   on('#a-nx', () => UI.gecUcak(1));
   HK.on('frame', (dt) => UI.kare(dt));
@@ -2008,7 +1981,6 @@ const ENG_ROW = (E) => [
     UI.kart();
     if (UI.cur === 's-ucus') UI.rota();
   });
-  HK.on('tel', () => UI.tel());
   HK.on('start', () => {
     UI.gvS = null;
   });
@@ -2398,10 +2370,6 @@ const ENG_ROW = (E) => [
       return;
     }
     if (e.ctrlKey || e.metaKey || e.defaultPrevented) return;
-    if (typeof TEL !== 'undefined' && TEL.on) {
-      if (e.code === 'Escape') TEL.close();
-      return;
-    }
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.code) && FM.on)
       e.preventDefault();
     if (e.repeat) return;

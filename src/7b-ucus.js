@@ -326,7 +326,9 @@ FP.itki = function (g, V, sg, M, thr, ab) {
     hs = 1 - 0.9 * sstep(0.68, 0.95, M);
   return g.ne * Math.min(7000 * g.disc * sg, T0 / Math.pow(1 + (T0 / Tv) ** 4, 0.25)) * ls * hs;
 };
-FP.wave = (id, M) => (planeById(id).ab ? 1 + 0.9 * sstep(0.92, 1.04, M) : 1 + Math.min(60, 550 * Math.max(0, M - FA[id].Md) ** 2));
+// ses duvarında sürtünme sıçrar; ses üstünde şok dalgaları geriye yatınca katsayı yeniden düşer (gerçek F-16 yüksekte Mach 2'ye böyle çıkar)
+const SUPER = { f16: 0.52, kaan: 0.58, f104: 0.5, mig21: 0.68, f4: 0.52, mig29: 0.52, f15: 0.6, typh: 0.44, su27: 0.62 };
+FP.wave = (id, M) => (planeById(id).ab ? (1 + 0.9 * sstep(0.92, 1.04, M)) * (1 - (SUPER[id] || 0) * sstep(1.2, 2, M)) : 1 + Math.min(60, 550 * Math.max(0, M - FA[id].Md) ** 2));
 // yakıt akışı (kg/sn): pistonlu 0,28, turboprop 0,33 kg/kWh; jette özgül tüketim baypasla düşer
 FP.flow = function (g, thr, ab) {
   let q = 0;
@@ -580,7 +582,6 @@ FP.step = function (a, dt, I, wind, easy, gust) {
     g * Q * (((cl * cl * A.CL) / (Math.PI * C.AR * 0.78)) * ge + (deep * 1.6 * Math.sin(al) ** 2) / A.CL + 0.55 * be * be);
   t2.copy(t1).multiplyScalar(-D / V);
   acc.copy(t2).addScaledVector(F, th);
-  if (a.jt) acc.addScaledVector(F, a.jt); // JATO kalkış roketi
   t2.copy(R)
     .cross(t1)
     .multiplyScalar(Lc / V);

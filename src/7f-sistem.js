@@ -680,7 +680,6 @@ FM.engOff = function () {
 
 // ---------- uçuş göstergeleri (ekran üstü)
 const TAKLA_IPUCU = 'Kolu ne kadar itersen uçak o kadar yatar ve orada kalır. Ters yöne it, düzelsin. Basılı tut, takla atsın.';
-const ROKETLI = ['f16', 'hurkus', 'hurjet', 'kaan'];
 const FHUD = {
   l: {},
   sysOn: false,
@@ -730,7 +729,6 @@ const FHUD = {
     $('#f-ful').textContent = TL(k === 'e' ? 'INV °C' : 'FUEL kg');
     $('#fhud').classList.toggle('trl', LT());
     for (const e of document.querySelectorAll('#fhud [data-l]')) e.textContent = TL(e.dataset.l);
-    this.tel();
     this.tip = 0;
     if (FM.st === 'kontak') this.panel();
   },
@@ -761,22 +759,6 @@ const FHUD = {
   ses() {
     $('#f-ses').textContent = save.set.sound ? 'Ses açık' : 'Ses kapalı';
     $('#f-ses').setAttribute('aria-pressed', !save.set.sound);
-  },
-  // telefon düğmesi ve okunmamış mesaj sayısı
-  tel() {
-    const v = typeof TEL !== 'undefined',
-      n = v ? TEL.unread() : 0;
-    $('#f-tel').hidden = !v;
-    $('#f-tel-r').hidden = !n;
-    $('#f-tel-r').textContent = n > 9 ? '9+' : n;
-  },
-  // roket düğmesi: yerde roketli kalkış, havada (roket taşıyan uçakta) eğitim roketi
-  rocket() {
-    if (typeof RK === 'undefined' || $('#sn-b')) return ''; // sinema modülü kendi roket düğmelerini getirdiyse ikincisi olmaz
-    const a = FM.a;
-    if (a.crash || FM.st !== 'uc') return '';
-    if (a.gnd) return a.on && a.spd < a.P.vs * 1.2 && typeof RK.jato === 'function' ? 'jato' : '';
-    return typeof RK.fire === 'function' && ROKETLI.includes(a.id) ? 'ates' : '';
   },
   // tepe panel: sıradaki şalter parlar
   panel() {
@@ -1044,14 +1026,6 @@ const FHUD = {
       this.cls('f-dr', 'on', !!s);
     }
     this.cls('f-rv', 'red', a.revT);
-    {
-      const k = this.rocket();
-      if (this.l.rok !== k) {
-        this.l.rok = k;
-        $('#f-rk').hidden = !k;
-        $('#f-rkl').textContent = k === 'jato' ? 'Hızlı kalkış' : 'Roket';
-      }
-    }
     // yatış bilgisi: ilk uçuşta bir kere, güvenli yükseklikte
     if (!SV.on && !save.seen.takla && !this.tip && !a.gnd && a.agl > 150 && FM.st === 'uc' && FM.mode !== 'okul' && !FM.ap && !this.l.h && !(typeof GV !== 'undefined' && GV.cur)) {
       this.tip = 1;

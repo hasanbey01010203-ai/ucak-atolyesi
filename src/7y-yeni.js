@@ -127,13 +127,5 @@ Object.assign(MNT, {
   gokbey: { top: [1, -2.4, 1.1, 1.7] },
   atak: { top: [0.6, -2.4, 0.9, 1.5] },
 });
-Object.assign(TELD.IGY, {
-  hurjet: [['kanat', 'Hürjet yakışmış kaptan. Yerli ve jet!'], ['efe', 'Kalkarken masadaki bardak titredi, gerçekten.']],
-  kaan: [['kc', 'BU GERÇEK Mİ YOKSA UZAY GEMİSİ Mİ'], ['kanat', 'KAAN. Başka söze gerek yok.']],
-  a380: [['dede', 'BUNA MAHALLE SIĞAR'], ['oc', '525 yolcu = 525 yemek. bayılacağım']],
-  r44: [['nazli', 'Çatıya inersen kızarım.'], ['bc', 'baba beni okula bununla bırak']],
-  gokbey: [['kanat', 'Gökbey! Motoru da bizden, palası da.'], ['kemal', 'Pala bakımı bende, merak etme.']],
-  atak: [['kc', 'HELİKOPTERİN GÖZLÜĞÜ VAR'], ['motor', 'Pala sesi mahalleden duyuldu.']],
-});
 KP.ucak.hurjet = KP.ucak.kaan = KP.ucak.atak = (Y, K) => KP.ucak.f16(Y, K);
 KP.ucak.a380 = (Y, K) => KP.jet(Y, K, { c: '#4b5a68', ck: '#46545f', yb: '#5a6b78', mcp: 0.66, rf: 0.5, kol: [-42, -14, 14, 42], ak: 1, ad: 'A380', kart: ['FLAPS .......... 2', 'STAB TRIM ..... SET', 'BODY GEAR STEER', 'V1 · VR · V2 .... SET', 'CABIN ....... READY'] });

@@ -115,23 +115,6 @@ Object.assign(MNT, {
   typh: { top: [1.6, -0.9, 0.95, 1.55] },
   su27: { top: [2, -3.4, 1.05, 1.85] },
 });
-Object.assign(TELD.IGY, {
-  p51: [['dede', 'Bunun sesini rahmetli dedemden dinlerdim.'], ['kanat', 'Mustang! Yanına kovboy şapkası da lazım.']],
-  spit: [['dede', 'Bizde de vardı bunlardan evladım.'], ['kc', 'KANATLARI YUVARLAK COK TATLI']],
-  bf109: [['motor', 'Ters V12. Motorcu olarak saygı duyarım.'], ['kanat', 'İnişi zordur, dikkat et.']],
-  yak3: [['kanat', 'Küçük ama ısırır.'], ['oc', 'Bu uçağa ikimiz sığmayız.']],
-  a6m: [['kc', 'COK HAFIFMIS RUZGAR GOTURMESIN'], ['kanat', 'Dönüşü efsane.']],
-  f86: [['dede', '1955. Aynısını tören geçişinde görmüştüm.'], ['kanat', 'İlk jetin hayırlı olsun.']],
-  mig15: [['kanat', 'Burnunda kocaman delik var, kuş girmesin.'], ['kc', 'BURNU YOK BUNUN']],
-  hunter: [['nazli', 'Bu uçak çok zarif.'], ['motor', 'Avon motoru, temiz iş.']],
-  f104: [['kanat', 'Kanat nerede kaptan?'], ['kc', 'BU UCAK DEGIL KALEM']],
-  mig21: [['motor', 'Kalkarken bütün mahalle uyandı.'], ['kanat', 'Üçgen kanat, düz karakter.']],
-  f4: [['dede', 'Fantom! Camlar hâlâ titriyor.'], ['kanat', 'Baba uçak geldi.']],
-  mig29: [['kanat', 'Yakın dövüşte bununla uğraşılmaz.'], ['kc', 'IKI KUYRUGU VAR']],
-  f15: [['kanat', 'Eagle. Sıfır kayıp. Baskı yok.'], ['bc', 'baba bana da kartal al']],
-  typh: [['kanat', 'Ön kanadı var, ördek gibi ama hızlı ördek.'], ['nazli', 'Çok modern duruyor.']],
-  su27: [['kc', 'BU KADAR BUYUK UCAK NASIL DONUYOR'], ['kanat', 'Kobra hareketi yok, söz ver.']],
-});
 SV.SIL = {
   p51: { f: 0.049, n: 0.01, k: [0.15, 0.33, 0.26, 0.14], t: [0.8, 0.14, 0.83, 0.09, 0.35], g: 0.5 },
   spit: { f: 0.048, n: 0.01, k: [0.19, 0.29, 0.25, 0.09], t: [0.77, 0.16, 0.79, 0.09, 0.33], g: 0.5 },

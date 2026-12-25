@@ -39,7 +39,6 @@ Kazandığın para|Money earned
 Tekrar uç|Fly again
 Durdur|Pause
 Kamera|Camera
-Telefon|Phone
 Tuşlar|Keys
 Yatış ve takla:|Bank and roll:
 Kolu ne kadar itersen uçak o kadar yatar, bırakınca o açıda kalır. Düzeltmek için ters yöne it. Basılı tutarsan takla atar.|The further you push the stick, the more the aircraft banks; let go and it holds that angle. Push the other way to level out. Hold it to roll.
@@ -465,9 +464,6 @@ Sistem paneli|Systems panel
 Görüş ve oyun|View and game
 Kamera değiştir|Change camera
 Sinema kamerası|Cinematic camera
-Kalkış roketi (JATO)|Takeoff rocket (JATO)
-Eğitim roketi at|Fire training rocket
-Uzay roketi: fırlat / izle|Space rocket: launch / watch
 Kokpit|Cockpit
 Dış kamera|External camera
 Kule|Tower
@@ -542,7 +538,6 @@ Binaya çarptın|You hit a building
 Takım kapalı yere çarptın|You hit the ground with the gear up
 Yere çarptın|You hit the ground
 Denize çarptın|You hit the sea
-Roket rampasına çarptın|You hit the launch pad
 Yapı sınırı aşıldı|Structural limit exceeded
 ÇALIŞTIRMA SIRASI|START SEQUENCE
 Parlayan şaltere bas ·|Press the glowing switch ·
@@ -652,9 +647,6 @@ Pilot can salında, durumu iyi|The pilot is in the life raft and fine
 Yolcular alkışlıyor!|The passengers are applauding!
 Sahneyi geç|Skip scene
 Uçağa dön|Back to aircraft
-Roketler hazır!|Rockets ready!
-Roketler ayrıldı|Rockets separated
-Eğitim roketi havada atılır.|Training rockets are fired in the air.
 Bütün hedefler tamam!|All targets hit!
 İsabet!|Hit!
 İzle|Watch
@@ -738,13 +730,9 @@ Pistten 9.000 metreye, dört dakikadan önce.|From the runway to 9,000 m in unde
 Hız rekoru|Speed record
 Balon avı|Balloon hunt
 Altı kırmızı hedef balonunu kanatla patlat.|Pop six red target balloons.
-Eğitim roketleriyle altı hedef balonunu vur.|Hit six target balloons with training rockets.
 Sessiz uçak|Silent aircraft
 Telsize cevap vermeyen jete yetiş, yanında uç.|Catch the jet that does not answer and fly beside it.
-Roketli kalkış|Rocket takeoff
-Kalkış koşusunda roketleri ateşle, göğe fırla.|Fire the rockets on the takeoff run.
 Uzaya uğurlama|Space send-off
-Roket kalkarken gökyüzünde nöbet tut.|Keep watch in the sky as the rocket launches.
 Kendi Şahin’inle|Your own Falcon
 İlk takla|First roll
 Bir sağa, bir sola: tam tur.|One right, one left: full turns.
@@ -904,10 +892,7 @@ Hedef balonlarını vur|Hit the target balloons
 Hedef balonlarını patlat|Pop the target balloons
 Sessiz uçağa yetiş|Catch the silent aircraft
 Yanında uç, 300 metreden yakın kal|Fly beside it, within 300 metres
-Tam gaz ver, kalkış roketlerini ateşle|Full throttle, fire the takeoff rockets
 Rampaya yaklaş|Approach the pad
-Roket kalkana kadar bölgede kal|Stay in the area until launch
-Roketi uzaya uğurla|See the rocket off
 Sağa tam bir takla at|One full roll right
 Sola tam bir takla at|One full roll left
 Kanatları düzelt|Level the wings

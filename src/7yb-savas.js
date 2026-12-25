@@ -1600,10 +1600,6 @@ HK.on('step', (dt) => {
 HK.on('act', (k) => {
   if (!SV.on) return;
   if (SV.gpS) return true; // oyun kolunun savaş düğmeleri kumandada okunur
-  if (k === 'roket') {
-    SV.fuzem();
-    return true;
-  }
   if (k === 'mouse') {
     const s = SV.S();
     s.fare = s.fare === 0 ? 1 : 0;

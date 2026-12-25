@@ -1,10 +1,8 @@
-/* sinema: siyah bantlar, alt yazı, geç düğmesi, uçuştaki roket düğmeleri */
+/* sinema: siyah bantlar, alt yazı, geç düğmesi */
 #sn-film{position:fixed;inset:0;z-index:4;pointer-events:none}#sn-film::before,#sn-film::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#050608;transition:transform .6s cubic-bezier(.2,.8,.2,1)}#sn-film::before{top:0;transform:translateY(-101%)}#sn-film::after{bottom:0;transform:translateY(101%)}#sn-film.on::before,#sn-film.on::after{transform:none}
 #sn-cap{position:absolute;left:50%;bottom:calc(9vh + 14px);transform:translate(-50%,8px);width:max-content;max-width:86vw;text-align:center;font:800 26px/1.1 var(--ds);color:var(--fil);text-shadow:0 2px 12px rgba(0,0,0,.85);opacity:0;transition:opacity .35s,transform .35s;z-index:1}#sn-film.on #sn-cap.on{opacity:1;transform:translate(-50%,0)}
 #sn-cap.sayi{font-size:76px;color:var(--altin2)}
 #sn-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(9vh + 12px);pointer-events:auto;min-height:44px;padding:8px 18px 10px;border-radius:10px;font:800 19px/1 var(--ds);color:var(--fil);background:rgba(9,12,19,.62);border:1px solid var(--cizgi);z-index:2}
 #fhud.film>:not(#f-g1):not(#f-g2):not(#f-fade){visibility:hidden!important}
-#sn-b{position:fixed;right:max(12px,env(safe-area-inset-right));top:52px;z-index:4;display:none;gap:7px}#sn-b.on{display:flex}
-#sn-b button{min-width:64px;min-height:44px;padding:5px 11px 6px;border-radius:10px;background:rgba(13,16,19,.66);border:1px solid var(--cizgi);color:var(--altin2);font:800 17px/1 var(--ds);display:flex;gap:7px;align-items:center;transition:background .15s,opacity .2s}#sn-b button:active{background:rgba(255,255,255,.3)}#sn-b button svg{width:18px;height:18px;flex:none;fill:currentColor}#sn-b button.on{background:var(--kizil);color:#fff;border-color:#ff8a80}#sn-b button.dim{opacity:.5}
-@media(max-height:460px){#sn-cap{font-size:20px}#sn-b button{padding:4px 9px 5px;min-width:54px;font-size:15px}}
+@media(max-height:460px){#sn-cap{font-size:20px}}
 @media(orientation:portrait) and (max-width:760px){#sn-skip{bottom:calc(9vh + 74px)}#sn-cap{font-size:22px}}
