@@ -204,7 +204,7 @@ FM.build = function (id, lite, fit) {
   });
   {
     const rc = new T.Raycaster(
-        new T.Vector3({ c172: -5.4, hurkus: -5.3, b350: -1, g650: 1, f16: -5.2, b738: 1.5, b744: 6, hurjet: -3.2, kaan: -3, a380: 6, r44: -3, gokbey: -4.4, atak: -4 }[id], 40, 0.02),
+        new T.Vector3({ c172: -5.4, hurkus: -5.3, b350: -1, g650: 1, f16: -5.2, b738: 1.5, b744: 6, hurjet: -3.2, kaan: -3, a380: 6, r44: -3, gokbey: -4.4, atak: -4 }[id] || -S.len * 0.12, 40, 0.02),
         new T.Vector3(0, -1, 0),
       ),
       H = [];
@@ -1740,7 +1740,7 @@ FM.act = function (k) {
     const n = this.ob.S.cb ? 5 : 4;
     this.view = (this.view + 1) % n;
     this.lk = { x: 0, y: 0 };
-    UI.toast(this.vname());
+    this.gorYaz();
     return;
   }
   if (/^v\d/.test(k)) {
@@ -1807,6 +1807,10 @@ FM.act = function (k) {
       UI.toast('Otopilot ' + UN.H(60) + ' üstünde açılır.');
     }
   }
+};
+// görünüşün adı: üstteki kamera düğmeleri zaten gösteriyorsa ayrıca yazılmaz
+FM.gorYaz = function () {
+  if (![0, 1, 3, 5].includes(this.view) || $('#fhud').classList.contains('off')) UI.toast(this.vname());
 };
 FM.vname = function () {
   return ['Kokpit', 'Arkadan', 'Kanat', 'Kule', 'Yolcu koltuğu', 'Sinema', 'Motor', 'İniş takımı', 'Serbest kamera'][this.view];
@@ -1906,7 +1910,7 @@ FM.step = function (dt, I, gu) {
   let r = dt;
   while (r > 1e-5 && !a.crash) {
     const q = Math.min(r, 1 / 120);
-    FP.step(a, q, I, a.gnd && a.spd < 6 ? this.w0 || (this.w0 = new GX.T.Vector3()) : this.wind, !save.fset.pro || !!this.ap, a.gnd ? null : gu);
+    FP.step(a, q, I, a.gnd && a.spd < 6 ? this.w0 || (this.w0 = new GX.T.Vector3()) : this.wind, !save.fset.pro || !!this.ap || SV.on, a.gnd ? null : gu);
     r -= q;
   }
 };
@@ -2155,6 +2159,22 @@ FM.apply = function (dt) {
     S = O.S;
   O.g.position.copy(a.p);
   O.g.quaternion.copy(a.q);
+  if (S.tw) {
+    // kuyruk tekerlekli uçak yerde kuyruğunun üstünde oturur, hızlanınca kuyruğunu kaldırır
+    const k = a.crash ? 0 : a.gnd || this.st !== 'uc' ? 1 - sstep(a.P.vs * 0.32, a.P.vs * 0.62, a.spd) : 0;
+    a.kk = this.st === 'hangar' ? k : lerp(a.kk == null ? k : a.kk, k, damp(a.gnd ? 3 : 2, dt));
+    const e = Math.max(0, S.tw[1] * RAD * a.kk - Math.max(0, a.pitch));
+    if (e > 1e-4) {
+      const q = this.tq || (this.tq = new GX.T.Quaternion()),
+        c = Math.cos(e),
+        s = Math.sin(e),
+        x = S.tw[0],
+        y = -S.gh;
+      // ana tekerlerin yere bastığı nokta yerinde kalır
+      O.g.position.add((this.tv || (this.tv = new GX.T.Vector3())).set(x - (x * c - y * s), y - (x * s + y * c), 0).applyQuaternion(a.q));
+      O.g.quaternion.multiply(q.setFromAxisAngle(this.tz || (this.tz = new GX.T.Vector3(0, 0, 1)), e));
+    }
+  }
   const I = this.I || { x: 0, y: 0, rud: 0 },
     ex = this.st === 'uc' ? 1 : 0;
   this.d1 = lerp(this.d1 || 0, clamp(I.x - (0 ? (a.bank / (a.P.bank * RAD)) * 0.9 : 0), -1, 1) * ex, damp(9, dt));
@@ -2191,7 +2211,7 @@ FM.apply = function (dt) {
         P = this.tkP || (this.tkP = new GX.T.Vector3());
       let n = -9;
       for (const w of YR.aks(O, gi)) {
-        P.set(w[0], w[1], w[2]).applyQuaternion(a.q).add(a.p);
+        P.set(w[0], w[1], w[2]).applyQuaternion(O.g.quaternion).add(O.g.position);
         n = Math.max(n, (FW.ground(P.x, P.z) + w[3] - P.y) / Math.max(0.5, a.U.y));
       }
       n = clamp(n, -sr, S.gh * 0.3);
@@ -2334,8 +2354,8 @@ FM.camera = function (dt) {
       }
   } else if (this.st === 'board') {
     if (this.pks) for (const q of this.pks) q.lb.visible = false;
-    v1.copy(this.cp).applyQuaternion(a.q).add(a.p);
-    v2.copy(this.cl).applyQuaternion(a.q).add(a.p);
+    v1.copy(this.cp).applyQuaternion(O.g.quaternion).add(O.g.position);
+    v2.copy(this.cl).applyQuaternion(O.g.quaternion).add(O.g.position);
     C.position.copy(v1);
     const e = BV(S.eye),
       d = this.cp.distanceTo(e);
@@ -2367,10 +2387,11 @@ FM.camera = function (dt) {
     v1.x += rnd(-vib, vib);
     v1.y += rnd(-vib, vib);
     v1.z += rnd(-vib, vib);
-    v2.set(Math.cos(yaw) * Math.cos(pit), Math.sin(pit), Math.sin(yaw) * Math.cos(pit)).applyQuaternion(a.q);
-    C.position.copy(v1).applyQuaternion(a.q).add(a.p);
+    v2.set(Math.cos(yaw) * Math.cos(pit), Math.sin(pit), Math.sin(yaw) * Math.cos(pit)).applyQuaternion(O.g.quaternion);
+    C.position.copy(v1).applyQuaternion(O.g.quaternion).add(O.g.position);
     v2.add(C.position);
-    up.copy(a.U);
+    if (S.tw) up.set(0, 1, 0).applyQuaternion(O.g.quaternion);
+    else up.copy(a.U);
     fov = (this.view ? 66 : GX.VW / GX.VH > 1.9 ? 58 : 64) * (this.zm || 1);
   } else if (this.view === 1) {
     const d = Math.max(L * 1.45, S.span * 0.95) * this.zd,
@@ -2439,6 +2460,10 @@ FM.camera = function (dt) {
     O.g.visible = !(this.st === 'hangar' && this.cmp) && !this.eo;
     O.ck.scale.set(inn ? 1 : 0.86, inn ? 1 : S.cut ? 0.62 : 0.9, inn ? 1 : S.cut ? 0.9 : 0.78);
     O.ck.position.set(e[0], e[2] - (inn ? 0 : S.cut ? 0.1 : 0.23), -e[1]);
+    if (op || inn) {
+      O.eyeP = e;
+      SV.esik(O, this.a.id, inn);
+    }
     if (O.cf) {
       O.cf.visible = inn;
       O.tub.visible = !inn;

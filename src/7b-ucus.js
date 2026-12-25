@@ -11,7 +11,14 @@ FP.make = function (id, fit) {
   if (!S.pg)
     S.pg = P.heli
       ? [[1.6, 0], [-0.9, 1.1], [-0.9, -1.1]].map(([x, y]) => ['', [x, y, -S.gh * 0.5]])
-      : S.gear.slice(0, 3).map((g) => (S.gear.length > 4 && g[1][1] ? [g[0], [id === 'a380' ? -2.3 : -1.5, g[1][1], g[1][2]]] : g));
+      : S.tw
+        ? // kuyruk tekerlekli: fizik düz duruşta üç nokta sayar, burnun havada duruşu FM.apply'da verilir
+          [
+            ['', [S.tw[0] + 1.7, 0, 0]],
+            ['', [-0.35, S.gear[0][1][1], 0]],
+            ['', [-0.35, S.gear[1][1][1], 0]],
+          ]
+        : S.gear.slice(0, 3).map((g) => (S.gear.length > 4 && g[1][1] ? [g[0], [id === 'a380' ? -2.3 : -1.5, g[1][1], g[1][2]]] : g));
   const V = () => new T.Vector3();
   return {
     P,
@@ -649,13 +656,18 @@ FP.step = function (a, dt, I, wind, easy, gust) {
         x = clamp(I.x, -1, 1);
       const bT = a.gnd && a.wow > 0.3 ? 0 : x * bM;
       // I.as: oyuncu uçuruyor
-      if (I.as) wx = this.roll(a, clamp(x + (I.rud || 0) * 0.45, -1, 1), dt, V);
+      if (I.wx != null) {
+        // savaşta nişana kendiliğinden dönüş: yatış hızı ve G doğrudan istenir
+        wx = a.rw = I.wx;
+        a.bH = null;
+        a.lp = 0;
+      } else if (I.as) wx = this.roll(a, clamp(x + (I.rud || 0) * 0.45, -1, 1), dt, V);
       else wx = clamp(wrap(bT - a.bank) * k, -rM, rM);
     } else {
       a.rw = (a.rw || 0) + (a.sx * A.pr * clamp((V / P.vs) * 0.45, 0.3, 1) - (a.rw || 0)) * damp(1 / A.pt, dt);
       wx = a.gnd ? -a.bank * 2 : a.rw - (Math.abs(a.sx) < 0.03 && Math.abs(a.bank) < 0.06 ? a.bank : 0);
     }
-    const pl = I.as && easy;
+    const pl = I.as && easy && I.gn == null;
     if (pl && !a.gnd) {
       if (Math.abs(a.sy) > 0.06 || a.gH == null || Math.abs(F.y) > 0.82) a.gH = clamp(a.gam, -0.5, 0.5);
     } else a.gH = null; // kolu bırakınca tırmanış açısı korunur
@@ -673,8 +685,9 @@ FP.step = function (a, dt, I, wind, easy, gust) {
     } else n = tr ? cg / Math.max(0.42, cb) : easy ? 1 : cg * cb;
     n += a.sy * (P.n - 1) * (a.sy < 0 ? 0.75 : easy ? 0.62 : 0.95);
     if (a.lp) n = U.y * 0.6 + a.sy * (P.n - 1) * 0.66;
+    if (I.gn != null) n = I.gn;
     // kolay modda yere dalarken kol çekiliyorsa ve yükseklik yetmiyorsa uçağın sınırına kadar G verilir
-    if (I.as && easy && !a.gnd && a.sy > 0.45 && a.gam < -0.08 && Math.abs(a.bank) < 1.2) {
+    if (pl && !a.gnd && a.sy > 0.45 && a.gam < -0.08 && Math.abs(a.bank) < 1.2) {
       const kay = ((V * V) / (g * Math.max(1, n - 1))) * (1 - Math.cos(a.gam));
       n = Math.max(n, lerp(n, 1 + (P.n - 1) * 0.94, sstep(0.45, 0.8, kay / Math.max(20, a.agl - 40))));
     }

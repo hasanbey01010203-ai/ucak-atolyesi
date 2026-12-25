@@ -782,7 +782,7 @@ class KPK extends KPY {
     super();
     this.id = id;
     this.K = K;
-    this.pxx = { c172: 0.8, hurkus: 0.78, b350: 0.86, g650: 0.86, f16: 0.84, b738: 0.94, b744: 0.94, a380: 0.94, hurjet: 0.83, kaan: 0.85, r44: 0.8, gokbey: 0.86, atak: 0.79 }[id];
+    this.pxx = { c172: 0.8, hurkus: 0.78, b350: 0.86, g650: 0.86, f16: 0.84, b738: 0.94, b744: 0.94, a380: 0.94, hurjet: 0.83, kaan: 0.85, r44: 0.8, gokbey: 0.86, atak: 0.79 }[id] || (JET(id) ? 0.84 : 0.78);
   }
   // ön panonun eğik yüzü
   yuz(z, y, w, h, c, s) {

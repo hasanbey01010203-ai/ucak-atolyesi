@@ -718,6 +718,10 @@ const FHUD = {
     $('#f-u1').textContent = UN.s;
     $('#f-u2').textContent = UN.h;
     $('#f-u3').textContent = UN.v;
+    $('#f-u4').textContent = UN.h;
+    $('#f-prs').hidden = !FM.prsVar(FM.a);
+    $('#f-dm').hidden = !!FM.a.P.heli;
+    this.ses();
     const g = FM.a.rig,
       k = g.kind;
     $('#f-n1l').textContent = TL(k === 'tp' ? 'TRQ' : g.prop ? 'PWR' : 'N1');
@@ -753,6 +757,10 @@ const FHUD = {
             : (OTO.on() ? 'TOGA ' : 'Park frenini bırak ' + this.key('park', '(P.BRK)') + ', TOGA ') + this.key('max', '(gaz)') + ' · Vr ' + UN.S(FM.a.P.vs * 1.15),
         10,
       );
+  },
+  ses() {
+    $('#f-ses').textContent = save.set.sound ? 'Ses açık' : 'Ses kapalı';
+    $('#f-ses').setAttribute('aria-pressed', !save.set.sound);
   },
   // telefon düğmesi ve okunmamış mesaj sayısı
   tel() {
@@ -799,7 +807,7 @@ const FHUD = {
   },
   sys() {
     const B = $('#f-sys');
-    this.cls('f-syb', 'acik', this.sysOn);
+    $('#f-syb').setAttribute('aria-pressed', !!this.sysOn);
     this.cls('fhud', 'el', this.sysOn);
     B.hidden = !this.sysOn;
     if (!this.sysOn) return;
@@ -811,12 +819,17 @@ const FHUD = {
       b.onclick = () => FM.act(k);
       B.append(b);
     }
+    // öbür kameralar da burada
+    const b = el('button', 'sw3 km');
+    b.append(el('b', '', 'Kamera değiştir'));
+    b.onclick = () => FM.act('cam');
+    B.append(b);
   },
   radio(w, t) {
     const r = $('#f-rad');
     if (w === 'Uçak') return;
     r.innerHTML = '';
-    r.append(el('b', '', w), document.createTextNode(' ' + t));
+    r.append(el('b', '', w), el('span', '', t));
     r.className = 'on';
     clearTimeout(this.rt);
     this.rt = setTimeout(() => {
@@ -896,7 +909,7 @@ const FHUD = {
         yy = Math.round(a.sy * 12);
       if (this.l.yk !== yx + yy * 100) {
         this.l.yk = yx + yy * 100;
-        $('#f-yk').style.transform = `translateY(${(yy * 0.7).toFixed(1)}px) rotate(${yx}deg) scale(${(1 + yy * 0.012).toFixed(3)})`;
+        $('#f-yk').style.transform = `translate(${(yx * 0.6).toFixed(1)}px,${(yy * 2.4).toFixed(1)}px)`;
       }
       if (this.l.ap2 !== p) {
         this.l.ap2 = p;
@@ -934,7 +947,13 @@ const FHUD = {
     const vs = UN.vs(a.v.y);
     this.set('f-vs', (vs >= 0 ? '+' : '−') + (UN.av ? fmt(Math.abs(Math.round(vs / 50) * 50)) : Math.abs(vs).toFixed(1).replace('.', ',')));
     this.set('f-hd', String(Math.round((((a.hdg / RAD + 90) % 360) + 360) % 360)).padStart(3, '0') + '°');
-    this.set('f-ra', a.agl < 760 ? fmt(Math.max(0, UN.alt(a.agl))) : '—');
+    this.set('f-ra', fmt(Math.max(0, a.agl > 900 ? Math.round(UN.alt(a.agl) / 10) * 10 : UN.alt(a.agl))));
+    this.set('f-yg', a.g.toFixed(1).replace('.', ','));
+    this.cls('f-bar', 'sicak', a.g > a.P.n * 0.9 || a.g > 6);
+    if (this.l.kv !== FM.view) {
+      this.l.kv = FM.view;
+      for (const b of document.querySelectorAll('#f-gor button')) b.setAttribute('aria-pressed', +b.dataset.v === FM.view);
+    }
     this.set('f-mc', a.M.toFixed(2).replace('.', ','));
     this.set('f-gv', a.g.toFixed(1).replace('.', ','));
     {
@@ -981,8 +1000,11 @@ const FHUD = {
             ? ['10°', '20°', '30°'][fp < 0.5 ? 0 : fp < 0.8 ? 1 : 2]
             : ['5', '15', '30'][fp < 0.5 ? 0 : fp < 0.8 ? 1 : 2],
     );
-    this.set('f-ge', TL(a.gear > 0.98 ? 'DOWN' : a.gear < 0.02 ? 'UP' : 'TRANS'));
-    this.cls('f-ge-b', 'grn', a.gear > 0.98);
+    if (this.l.gr !== a.gearT) {
+      this.l.gr = a.gearT;
+      $('#f-ge-b').setAttribute('aria-pressed', !!a.gearT);
+    }
+    this.cls('f-ge-b', 'yari', a.gear > 0.02 && a.gear < 0.98);
     this.set(
       'f-th',
       a.revT
@@ -997,18 +1019,19 @@ const FHUD = {
                 ? '%' + Math.round(a.thr * 100)
                 : Math.round(a.thr * 100) + '%',
     );
-    if (LT()) {
-      const gr = a.gnd || a.P.fix;
-      this.set('f-brl', gr ? 'Fren' : 'Hava freni');
-      this.set('f-brs', gr ? 'tekerlekler' : 'yavaşlatır');
-      this.set('f-aps', FM.ap ? 'uçuruyor' : 'kapalı');
+    // yalnız işe yarayacağı yerde parlak durur: hava freni havada, fren yerde
+    this.cls('f-hf', 'sol', a.gnd);
+    this.cls('f-br', 'sol', !a.gnd);
+    this.cls('f-br', 'red', a.gnd && a.park);
+    if (this.l.dm !== SY.s.smoke) {
+      this.l.dm = SY.s.smoke;
+      $('#f-dm').setAttribute('aria-pressed', !!SY.s.smoke);
     }
     if (this.l.t !== a.thr) {
       this.l.t = a.thr;
       $('#f-thr').style.setProperty('--g', a.thr.toFixed(3));
     }
     this.cls('f-thr', 'ab', a.ab > 0.1);
-    this.cls('f-br', 'yok', !a.gnd && a.thr > 0.35);
     {
       // tekerlek ve flap yalnız kullanılırken yazar
       const t = [];
@@ -1020,19 +1043,17 @@ const FHUD = {
       if (s) this.set('f-dr', s);
       this.cls('f-dr', 'on', !!s);
     }
-    this.cls('f-pk', 'red', a.park);
-    this.set('f-pkv', TL(a.park ? 'SET' : 'OFF'));
     this.cls('f-rv', 'red', a.revT);
     {
       const k = this.rocket();
       if (this.l.rok !== k) {
         this.l.rok = k;
         $('#f-rk').hidden = !k;
-        $('#f-rks').textContent = k === 'jato' ? 'hızlı kalkış' : 'ateşle';
+        $('#f-rkl').textContent = k === 'jato' ? 'Hızlı kalkış' : 'Roket';
       }
     }
     // yatış bilgisi: ilk uçuşta bir kere, güvenli yükseklikte
-    if (!save.seen.takla && !this.tip && !a.gnd && a.agl > 150 && FM.st === 'uc' && FM.mode !== 'okul' && !FM.ap && !this.l.h && !(typeof GV !== 'undefined' && GV.cur)) {
+    if (!SV.on && !save.seen.takla && !this.tip && !a.gnd && a.agl > 150 && FM.st === 'uc' && FM.mode !== 'okul' && !FM.ap && !this.l.h && !(typeof GV !== 'undefined' && GV.cur)) {
       this.tip = 1;
       save.seen.takla = 1;
       Store.changed();

@@ -445,7 +445,7 @@ const PLANES = [
 ];
 // savaş uçağı sınıfı (mat boya, kuyruk numarası, tek kişilik burun)
 const MIL = (id) => id === 'f16' || !!(PLANES.find((p) => p.id === id) || {}).mil,
-  JET = (id) => id === 'f16' || id === 'hurjet' || id === 'kaan',
+  JET = (id) => id === 'f16' || id === 'hurjet' || id === 'kaan' || !!(PLANES.find((p) => p.id === id) || {}).jt,
   HELI = (id) => !!(PLANES.find((p) => p.id === id) || {}).heli;
 const FTHEME = {
   gun: {

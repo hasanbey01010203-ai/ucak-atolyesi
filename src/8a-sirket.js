@@ -102,6 +102,7 @@ const SR = {
       return;
     }
     HR.set(HR.dep().ic, j.a.ic);
+    if (!UI.hv0) UI.hv0 = [save.fset.wx, save.fset.tod]; // iş bitince menü yine oyuncunun havasına döner
     save.fset.wx = j.wx;
     save.fset.tod = j.tod;
     setFit(id, 'load', j.o);
@@ -248,11 +249,14 @@ const SR = {
       const u = el('button', 'btn' + (on ? ' go' : ''), on ? 'Seçili' : 'Seç');
       u.onclick = () => {
         AU.click();
-        save.plane = UI.pv = P.id;
-        UI.dirty = 1;
-        Store.changed();
-        FM.show(P.id);
-        this.ciz();
+        SV.hazir(P.id).then((ok) => {
+          if (!ok) return;
+          save.plane = UI.pv = P.id;
+          UI.dirty = 1;
+          Store.changed();
+          FM.show(P.id);
+          this.ciz();
+        });
       };
       const b = el('button', 'btn', t > 0 ? 'Bakım ' + fmt(t) + ' TL' : 'Bakımlı');
       b.disabled = !(t > 0);

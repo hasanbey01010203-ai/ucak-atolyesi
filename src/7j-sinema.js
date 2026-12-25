@@ -863,11 +863,11 @@ SN.setView = function (n) {
   FM.lk.x = FM.lk.y = 0;
   this.shot.k = '';
   if (n === 5 && !save.seen.sinema) UI.toast('Sinema kamerası: çekimler kendi değişir. Çıkmak için: ' + FHUD.key('cam', 'kamera düğmesi'));
-  else UI.toast(FM.vname());
+  else FM.gorYaz();
   save.seen.sinema = n === 5 ? 1 : 0;
 };
 HK.on('act', (k) => {
-  if (!SN.g || !FM.ob) return;
+  if (!SN.g || !FM.ob || SV.on) return;
   if (SN.C) {
     SN.skip();
     return true;

@@ -129,8 +129,10 @@ GX.geo = function (name) {
   if (this.geos[name]) return this.geos[name];
   const T = this.T,
     out = [],
-    buf = this.u82.buffer;
-  for (const [mt, nv, ni, op, on, oi, lo, s] of this.D.m[name] || []) {
+    M = this.D.m[name] || [],
+    u8 = M.u8 || this.u82, // sonradan inen paketlerin (savaş uçakları) kendi belleği var
+    buf = u8.buffer;
+  for (const [mt, nv, ni, op, on, oi, lo, s] of M) {
     const q = new Uint16Array(buf, op, nv * 3),
       P = new Float32Array(nv * 3),
       n8 = new Int8Array(buf, on, nv * 3),
@@ -157,7 +159,7 @@ GX.geo = function (name) {
       // sıkışık dizin: en yüksek köşeden geriye fark, değişken uzunlukta sayı
       ix = new Uint16Array(ni);
       for (let i = 0, k = oi, h = 0, d, b, sh; i < ni; i++) {
-        for (d = 0, sh = 0; (b = this.u82[k++]) > 127; sh += 7) d |= (b & 127) << sh;
+        for (d = 0, sh = 0; (b = u8[k++]) > 127; sh += 7) d |= (b & 127) << sh;
         d = h - (d | (b << sh));
         ix[i] = d;
         if (d === h) h++;

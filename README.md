@@ -1,6 +1,6 @@
 # Çiçek Simulator
 
-Tarayıcıda çalışan 3D uçak oyunu: 13 hava aracı (10 uçak, 3 helikopter), 30 motor, havayolu kariyeri, 52 görev.
+Tarayıcıda çalışan 3D uçak oyunu: 28 hava aracı (25 uçak, 3 helikopter), 42 motor, uçak savaşı, ülke savaşları, havayolu kariyeri, 52 görev.
 
 ## Oyunda neler var
 
@@ -8,6 +8,11 @@ Tarayıcıda çalışan 3D uçak oyunu: 13 hava aracı (10 uçak, 3 helikopter),
 - **Takla:** kolu basılı tutarsan uçak takla atar. F-16 ve Hürkuş gibi hafif uçaklar kolay döner, Boeing 747 gibi ağır uçaklar yavaş yatar.
 - **Yakınlaştırma:** iki parmakla ya da fare tekerleğiyle, uçağın içinde de dışında da.
 - **Ülkeler arası serbest uçuş:** havadayken sağ üstteki hedefe dokun, haritadan 44 havalimanından birini seç. Kara ile deniz gerçek kıyı verisinden gelir, geçtiğin ülkenin adı yazar, bulutların arasından o ülkenin dünyasına girersin. Uzak yollar sıkıştırılır: F-16 ile İstanbul'dan Atina'ya birkaç dakika sürer. Her yeni ülkeye ilk iniş para kazandırır.
+- **Uçak savaşı:** Türkiye, ABD, İngiltere, Almanya, Sovyetler Birliği ya da Japonya'ya katıl; ülken sana ilk savaş uçağını verir. Takım savaşı, düello, dalga ve ülke savaşı olmak üzere dört mod var. Vurulan pilot paraşütle atlar.
+- **Savaş uçakları:** Spitfire, P-51, Bf 109, Yak-3 ve Zero'dan F-16, F-15, Su-27, Typhoon ve KAAN'a 18 uçak. Top, füze, ısı tuzağı ve parça parça hasar.
+- **Uçak geliştirme:** savaşta kazandığın araştırma puanıyla yeni uçak açar, uçak başına parça takarsın. Rütbe ve madalyalar da var.
+- **Cephe haritası:** 19 bölgeyi savaşarak alır ya da savunursun; 12 bölgeye ulaşan ülke sezonu kazanır.
+- **Kolay bilgisayar tuşları:** savaşta uçak fareyle gösterdiğin yere gider, sol tık ateş eder. Oyun kolu da çalışır. Gerekli tuşlar ekranda yazar, H hepsini gösterir.
 - **Motor atölyesi:** uçağa istediğin kadar motor tak, istediğin yere koy. Ağırlık ve itki dengesi yeniden hesaplanır.
 - **Şehirler ve tüneller:** büyük, pencereli, çarpılabilen binalar; içinden uçulabilen dağ tünelleri.
 - **Kokpitler:** her hava aracında çalışan kokpit, elle birlikte hareket eden lövye ya da kol, çalışan göstergeler.
@@ -42,7 +47,7 @@ python3 -m http.server 8000
 
 - `index.html`: oyunun derlenmiş hali
 - `src/`: kaynak kod (`*.js`, `css-*.css`, `html-*.html`), `./build.sh` bunları `index.html` yapar
-- `models/`: uçak modelleri, uçak başına ayrıntı dosyaları ve bulutlar
+- `models/`: uçak modelleri, uçak başına ayrıntı dosyaları ve bulutlar (savaş uçakları `sv-*`, ilk gerektiğinde iner)
 - `vendor/`: three.js
 - `blender/`: modelleri ve ayrıntıları üreten Blender betikleri
 

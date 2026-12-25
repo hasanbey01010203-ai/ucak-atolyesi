@@ -601,6 +601,7 @@ TEL.okunmamis = function (b) {
 };
 // ---------- bildirim: telefon kapalıysa oyunun üstünde küçük şerit, açıksa telefonun içinde
 TEL.bildir = function (k, id, ad, y) {
+  if (SV.on) return; // savaşta telefon susar
   const b = { k, id, ad, y: String(y).slice(0, 110), t: Date.now() / 1000 };
   this.bl = this.bl.filter((x) => !(x.k === k && x.id === id));
   this.bl.push(b);
@@ -645,6 +646,8 @@ TEL.icBan = function (b) {
 TEL.disBan = function (b, ek) {
   // çalan arama şeridini mesaj şeridi örtmesin
   if (!ek && TWA.gl) return;
+  // savaşta ve savaş ekranlarında şerit çıkmaz; mesaj telefonda okunmamış olarak bekler
+  if (!ek && (SV.on || UI.cur === 's-sav' || UI.cur === 's-svs')) return;
   const B = this.ban;
   B.textContent = '';
   const x = this.bilKart(b);

@@ -138,7 +138,7 @@ HK.on('step', (dt) => {
   if (a.gnd) {
     YR.sd = Math.max(0, (YR.sd || 0) - dt);
     const kay = a.gear > 0.5 && V > 9 && (YR.sd > 0 || (br > 0.5 && V > 14)),
-      m = S.gear.length > 2 ? [S.gear[1], S.gear[2]] : [S.gear[1], S.gear[1]];
+      m = S.tw ? S.gear : S.gear.length > 2 ? [S.gear[1], S.gear[2]] : [S.gear[1], S.gear[1]];
     for (let i = 0; i < 2; i++) {
       const p = SN.onPlane(SN.a3, m[i][1][0], -S.gh, -m[i][1][1]),
         l = YR.lw[i];
@@ -387,7 +387,7 @@ YR.wheels = function () {
       y.position.set(k.c[0], k.c[1], (k.z[0][0] + k.z[k.z.length - 1][0]) / 2);
       y.add(p);
       g.m.add(y);
-      const w = { p, y, r: k.r, c: k.c, z0: y.position.z, on: gi === 0 };
+      const w = { p, y, r: k.r, c: k.c, z0: y.position.z, on: gi === (O.S.tw ? 2 : 0) };
       // lastik kayma işareti: yanaktaki kırmızı ve beyaz çizgiler dönüşü gösterir
       const Z = [];
       for (const [z, e] of k.z)

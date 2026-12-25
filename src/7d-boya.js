@@ -222,19 +222,19 @@ FM.metal = function (t, id) {
     kop(
       'nozz',
       `{ float k=clamp((${n(j[0] + 0.84)}-position.x)/0.86,0.0,1.0); vec2 c=vec2(${n(j[2])},position.z>0.0?${n(cz)}:${n(-cz)}); transformed.yz=c+(transformed.yz-c)*(1.0+uZ*0.36*k); }`,
-      `float k_=smoothstep(${n(j[0] + 0.9)},${n(j[0] - 0.05)},oP.x); diffuseColor.rgb*=mix(vec3(0.75,0.78,0.86),vec3(1.35,1.12,0.92),k_)*(0.82+0.18*sin(atan(oP.y-${n(j[2])},abs(oP.z)-${n(cz)})*15.0));`,
+      `float k_=smoothstep(${n(j[0] + 0.9)},${n(j[0] - 0.05)},oP.x); diffuseColor.rgb*=mix(vec3(0.75,0.78,0.86),vec3(1.35,1.12,0.92),k_)*(0.82+0.18*sin(atan(oP.y-(${n(j[2])}),abs(oP.z)-${n(cz)})*15.0));`,
     );
   }
   kop('ti', '', isi);
 };
 FM.skin = function (m, id, K) {
   const T = GX.T,
-    V = LV[id],
+    V = lvOf(id),
     S = GX.D2.spec[id],
     f = (v) => Number(v).toFixed(4),
     dt =
-      this.dT ||
-      (this.dT = GX.tex(
+      this.kirT ||
+      (this.kirT = GX.tex(
         256,
         256,
         (g, w, h) => {
@@ -299,7 +299,7 @@ FM.skin = function (m, id, K) {
       K === 0 && V.kc
         ? `if(abs(oN.z)>0.35){ float dk=9.0; ${V.kc.map(([sd, x, y, hw, hh, r]) => `${sd ? `if(P.z*${f(-sd)}>0.0)` : ''}{ vec2 q=abs(vec2(P.x,P.y)-vec2(${f(x)},${f(y)}))-vec2(${f(hw)},${f(hh)})+${f(r)}; dk=min(dk,abs(length(max(q,0.0))+min(max(q.x,q.y),0.0)-${f(r)})); }`).join('')} float fk=fwidth(P.x)+fwidth(P.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.17,0.18,0.20),(1.0-smoothstep(0.012,0.012+fk,dk))*clamp(0.03/(fk+1e-5),0.0,1.0)*0.72); }`
         : '',
-    key = 'sk' + id + K + (GX.hi ? 'h' : '');
+    key = 'sk' + id + K + (V === LV[id] ? '' : ulkeOf(id)) + (GX.hi ? 'h' : '');
   m.customProgramCacheKey = () => key;
   const uA = (m.userData.uA = { value: new T.Color(V.a) }),
     uB = (m.userData.uB = { value: new T.Color(V.b) });
@@ -361,7 +361,7 @@ FM.skin = function (m, id, K) {
 const FINS = ['Parlak', 'Mat', 'Metalik', 'Krom'];
 FM.finish_ = function (m, fin, mil) {
   const q = [
-    [0, mil ? 0.62 : 0.36, mil ? 0 : 0.7],
+    [0, mil ? 0.45 : 0.3, mil ? 0.3 : 0.85], // hafif parlak
     [0, 0.82, 0],
     [0.65, 0.34, 0.8],
     [1, 0.09, 0.4],
@@ -376,7 +376,7 @@ FM.paints = function (id, P, fi) {
     mil = MIL(id),
     mk = (K) => {
       const m = hi ? new T.MeshPhysicalMaterial({ clearcoat: 0.7, clearcoatRoughness: 0.08 }) : new T.MeshStandardMaterial();
-      m.envMapIntensity = 1.1;
+      m.envMapIntensity = 1.25;
       return K < 0 ? m : FM.skin(m, id, K);
     };
   const t = { paint: mk(0), pw: mk(1), pt: mk(2), pn: mk(3), pod: mk(-1), stripe: new T.MeshStandardMaterial({ roughness: 0.35 }) };
@@ -425,14 +425,15 @@ FM.paints = function (id, P, fi) {
 FM.tone = function (id, fi, t) {
   const P = planeById(id),
     c = fi.col,
-    base = c.paint || P.c[0],
-    V = LV[id],
+    V = lvOf(id),
+    pc = V.c || P.c,
+    base = c.paint || pc[0],
     mil = MIL(id);
   t.paint.color.set(base);
   t.pt.color.set(c.pt || base);
   t.pn.color.set(c.pn || base);
   t.pod.color.set(c.pn || base);
-  t.pw.color.set(c.pw || (c.paint ? base : P.c[2] || base));
+  t.pw.color.set(c.pw || (c.paint ? base : pc[2] || base));
   t.stripe.color.set(c.a || (id === 'c172' ? base : V.a));
   for (const k of ['paint', 'pt', 'pn', 'pw']) {
     const u = t[k].userData;
@@ -440,7 +441,7 @@ FM.tone = function (id, fi, t) {
     u.uB.value.set(c.b || V.b);
     u.kQ.value = fi.pat;
   }
-  for (const k of ['paint', 'pt', 'pn', 'pw', 'pod']) FM.finish_(t[k], fi.fin, mil && !fi.fin);
+  for (const k of ['paint', 'pt', 'pn', 'pw', 'pod']) FM.finish_(t[k], fi.fin || (c.paint ? 0 : V.f || 0), mil && !fi.fin);
   if (c.cam) t.cglass.color.set(c.cam);
 };
 // yüzeye ışınla oturan yazı ve bayrak
@@ -514,6 +515,7 @@ const regOf = (id) => {
   if (t) return t;
   let h = 0;
   for (const c of save.nick) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  if (SVT[id]) return SVT[id][ulkeOf(id)].find((x) => /\d/.test(x)) || '27';
   if (MIL(id)) return { f16: '93-0', hurjet: '24-0', kaan: '23-0', atak: '18-1' }[id] + (657 + (h % 30));
   const L = save.nick
     .toLocaleUpperCase('tr')
@@ -550,7 +552,7 @@ FM.marks = function (g, id, P, O) {
       this.decal(g, hit, m, ...a);
     },
     tx = O.fi.tx,
-    V = LV[id],
+    V = lvOf(id),
     F = TXP[id];
   root.children[0].traverse((m) => {
     if (m.isMesh) hit.push(m);
@@ -580,27 +582,6 @@ FM.marks = function (g, id, P, O) {
       h * z,
     );
   };
-  const dark = MIL(id) ? '#23272c' : HELI(id) ? '#20242a' : id === 'hurkus' ? '#20242a' : id === 'b738' ? '#1b2f5c' : V.a,
-    reg = O.fi.stock && id === 'c172' ? 'TC-UCK' : regOf(id);
-  put('reg', reg, tx.c || (id === 'b738' ? V.a : dark));
-  put('body', tx.body, tx.c || dark);
-  put('nose', tx.nose, tx.c || dark);
-  put(
-    'tail',
-    tx.tail,
-    tx.c ||
-      (O.fi.pat
-        ? new GX.T.Color(O.fi.col.pt || O.fi.col.paint || P.c[0]).getHSL({}).l > 0.4
-          ? dark
-          : '#ffffff'
-        : id === 'c172' || id === 'g650' || id === 'b350' || id[0] === 'b'
-          ? '#ffffff'
-          : id === 'hurkus'
-            ? V.a
-            : id === 'atak' || id === 'kaan'
-              ? '#aab0b4'
-            : '#ffffff'),
-  );
   const flag = (x, w, h) => {
     x.fillStyle = '#e30a17';
     x.fillRect(0, 0, w, h);
@@ -620,6 +601,31 @@ FM.marks = function (g, id, P, O) {
     }
     x.fill();
   };
+  const YZ = YAZ[id] || {};
+  SV.uyari(g, id, O, hit, add);
+  if (SVY[id]) SV.isaret(g, id, O, hit, add, put, flag);
+  else {
+  const dark = MIL(id) ? '#23272c' : HELI(id) ? '#20242a' : id === 'hurkus' ? '#20242a' : id === 'b738' ? '#1b2f5c' : V.a,
+    reg = O.fi.stock && id === 'c172' ? 'TC-UCK' : regOf(id);
+  put('reg', reg, tx.c || (id === 'b738' ? V.a : dark));
+  put('body', tx.body || YZ.b, tx.c || dark);
+  put('nose', tx.nose || YZ.n, tx.c || dark);
+  put(
+    'tail',
+    tx.tail || YZ.t,
+    tx.c ||
+      (O.fi.pat
+        ? new GX.T.Color(O.fi.col.pt || O.fi.col.paint || P.c[0]).getHSL({}).l > 0.4
+          ? dark
+          : '#ffffff'
+        : id === 'c172' || id === 'g650' || id === 'b350' || id[0] === 'b'
+          ? '#ffffff'
+          : id === 'hurkus'
+            ? V.a
+            : id === 'atak' || id === 'kaan'
+              ? '#aab0b4'
+            : '#ffffff'),
+  );
   const FL = {
     c172: [-5.35, 0.8, 0.36, 0.24],
     hurkus: [-5.52, 1.42, 0.69, 0.46],
@@ -655,6 +661,7 @@ FM.marks = function (g, id, P, O) {
       6,
       6,
     );
+  }
   root.add(g);
   root.position.copy(pr[0]);
   root.quaternion.copy(pr[1]);

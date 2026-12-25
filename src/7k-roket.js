@@ -1018,6 +1018,7 @@ HK.on('dunya', () => RK.build());
 HK.on('start', () => RK.arm2());
 HK.on('crash', () => RK.jdrop());
 HK.on('act', (k) => {
+  if (SV.on) return;
   if (k === 'jato') return RK.jato(), true;
   if (k === 'roket') return RK.fire(), true;
   if (k === 'firlat') {
@@ -1042,7 +1043,7 @@ HK.on('step', (dt) => {
       z = a.p.z - P.z;
     if (a.p.y < RK.dy + 3 || (x > -19 && x < 5 && Math.abs(z) < 8)) FP.crash(a, 'Roket rampasına çarptın');
   }
-  if (FM.mode !== 'okul' && FM.mode !== 'gorev' && !RK.L && (RK.au -= dt) < 0) {
+  if (FM.mode !== 'okul' && FM.mode !== 'gorev' && FM.mode !== 'savas' && !RK.L && (RK.au -= dt) < 0) {
     RK.au = 300;
     RK.launch(1);
   }
@@ -1059,7 +1060,7 @@ SN.F.push((dt) => {
 RK.but = function () {
   const B = this.bt || (this.bt = ['b', 'jt', 'rk', 'fz', 'rn', 'ft'].map((k) => $('#sn-' + k))),
     a = FM.a,
-    on = FM.st === 'uc' && FM.on && !SN.C && !SN.W && UI.cur === 'fhud' && !$('#fhud').classList.contains('off');
+    on = FM.st === 'uc' && FM.on && !SV.on && !SN.C && !SN.W && UI.cur === 'fhud' && !$('#fhud').classList.contains('off');
   const set = (i, k, v) => {
     const c = B[i].sc || (B[i].sc = {});
     if (c[k] === v) return;

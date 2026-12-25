@@ -1,6 +1,16 @@
 # Geliştirme raporu
 
-## Eklenenler
+## Son güncelleme: savaş
+
+- **15 yeni savaş uçağı:** P-51D, Spitfire, Bf 109, Yak-3, A6M5 Zero, F-86, MiG-15, Hunter, F-104, MiG-21, F-4, MiG-29, F-15, Typhoon, Su-27. Modeller Blender betiğiyle üretildi (`blender/savas3d.py`); her birinin kendi motoru, boyası, yazıları ve uçuş sayıları var.
+- **Uçak savaşı:** takım savaşı, düello, dalga ve ülke savaşı. Top, güdümlü füze, ısı tuzağı, öne nişan noktası, parça parça hasar, yangın ve onarım. Vurulan pilot paraşütle atlar.
+- **Ülke ve pilot:** altı ülke, araştırma puanıyla açılan uçaklar, uçak başına geliştirme parçaları, on rütbe, sekiz madalya, 19 bölgeli cephe haritası.
+- **Uçuş ekranı:** üstte kamera sekmeleri, solda yuvarlak kol, altta hız, yükseklik, yük ve yön kutusu, sağda gaz ve yazılı düğmeler.
+- **Bilgisayar:** savaşta fareyle nişan, W S gaz, sol tık ateş; tuş şeridi ve H ile tuş listesi; oyun kolu.
+- **Fren paraşütü**, hafif parlak boya, her zaman gündüz açılış, gerçek uçaklardaki yazılar.
+- **Hız:** rakip uçaklar hafif modelle çizilir, savaş modelleri yalnız gerekince iner. Savaşta çizim sayısı serbest uçuştan fazla değildir (düşük ayarda 221'e karşı 268).
+
+## Önceki güncellemede eklenenler
 
 - **Uçaklar:** A380, Hürjet, KAAN ve üç helikopter (R44, Gökbey, ATAK). Modeller Blender'ın Python arayüzüyle üretildi (`blender/yeni3d.py`).
 - **Görüntü:** ortam gölgesi, ışık parlaması, güneş hüzmeleri, motor sıcağı, camda yağmur damlası, ıslak ve karlı zemin, hava türüne göre bulut.
@@ -28,16 +38,18 @@ Testler ekran kartı olmayan bir sunucuda, Chromium ile yapıldı.
 | Test | Sonuç |
 | --- | --- |
 | Görevler, deneme pilotuyla baştan sona | 52 / 52 tamam |
-| Otopilot rotaları, 737 ve F-16 (yalnız fizik) | 88 / 88 indi |
-| Kariyer: 737 ve R44 işi, Cessna kazası | tamam |
-| Menüler: 1280×720, 844×390, 390×844 | taşma yok |
-| WebGL yok, bağlantı kopması | uyarı ve geri dönüş çalışıyor |
-| Eski kaydı açma, yeni kaydı geri yükleme | tamam |
+| 15 yeni uçak: kalkış, hız, yatış, dönüş | 15 / 15 tamam |
+| Savaş: takım, düello, dalga; altı farklı uçakla | hata yok |
+| Savaşta duraklatma, yeniden başlama, çıkış, kokpit | tamam |
+| Savaş ekranları ve menüler: 1366×768, 844×390 | taşma yok |
+| Kariyer: 737 işi | tamam |
+| Eski kaydı açma | tamam |
 
 ## Bitmeyen ve denenmeyen işler
 
 - **Gerçek cihazda hız ölçülmedi.** RTX 4060'ta 60 FPS ya da telefonda akıcılık sözü verilemez. Gerçek telefon ve dokunmatik ekranda da denenmedi.
 - Hareketli silecek ve yüksekte yoğuşma izi yok. Bulutlar gerçek hacimsel değil, katmanlı görüntülerdir.
+- Savaş, tek kişilik oynanır; rakipler ve takım arkadaşları bilgisayardır. Oyun kolu gerçek bir kolla denenmedi.
 - Uçuş modeli sertifikalı bir simülatörün verilerini kullanmaz.
 - İngilizcede telefon sohbetleri, telsiz konuşmaları, görev hikâyeleri ve haritadaki ülke adları Türkçe kalır.
 - `avgeek.com.tr` adresine buradan erişilemedi; sitede denenmedi ve siteye hiçbir şey yüklenmedi.

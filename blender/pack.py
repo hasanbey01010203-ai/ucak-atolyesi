@@ -3,8 +3,10 @@ import json, struct, base64, sys, os
 import numpy as np
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'models')
 CT = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
-AD = next((a for a in ('planes', 'yeni', 'deneme') if a in sys.argv), None); PL = bool(AD)   # python pack.py planes | yeni -> uçak paketi
-want = {AD: None} if PL else {'drift': None,
+AD = next((a for a in ('planes', 'yeni', 'deneme') if a in sys.argv), None); SV = 'svl' if 'svl' in sys.argv else None
+if not AD and not SV: AD = next((a for a in sys.argv[1:] if a[:3] == 'sv-'), None)   # python pack.py planes | yeni | sv-p51 | svl -> uçak paketi (svl: bütün savaş uçaklarının sade modelleri tek pakette)
+AD = SV or AD; PL = bool(AD)
+want = {f[:-4]: None for f in sorted(os.listdir(D)) if f[:4] == 'svl-' and f[-4:] == '.glb'} if SV else {AD: None} if PL else {'drift': None,
         'city': ['city_apt1', 'city_apt2', 'city_apt3', 'city_shop1', 'city_shop2', 'city_tower', 'city_lamp', 'city_barrier', 'city_gas'],
         'world': ['dec_pine', 'dec_rock', 'dec_container_bg', 'dec_crane', 'dec_tank', 'dec_chimney', 'dec_house', 'dec_cabin', 'dec_pipes', 'dec_pole', 'dec_billboard', 'feat_container', 'dec_deadtree', 'radio_tower', 'lodge'],
         'vehicles': ['car_cekici', 'car_pikap', 'wheel']}
@@ -40,5 +42,5 @@ for f, names in want.items():
             else: io = put(I.astype('u2' if len(Q) < 65536 else 'u4'))
             pr.append([m['name'], len(Q), len(I), put(Q), put(Nq), io, [round(float(x), 5) for x in lo], [float('%.6g' % x) for x in s]])
         out[nm] = pr
-json.dump(dict(v=2 if PL else 1, mats=mats, m=out, spec=json.load(open(D + ('/%s-spec.json' % AD if PL else '/drift-spec.json'))), b=base64.b64encode(bytes(blob)).decode()), open(D + ('/%s-pack.json' % AD if PL else '/drift-pack.json'), 'w'), separators=(',', ':'))
+json.dump(dict(v=2 if PL else 1, mats=mats, m=out, spec={k: v for f in want for k, v in json.load(open(D + '/%s-spec.json' % f)).items()} if PL else json.load(open(D + '/drift-spec.json')), b=base64.b64encode(bytes(blob)).decode()), open(D + ('/%s-pack.json' % AD if PL else '/drift-pack.json'), 'w'), separators=(',', ':'))
 print(sum(p[1] for q in out.values() for p in q), 'köşe', max(p[1] for q in out.values() for p in q), sum(p[2] for q in out.values() for p in q) // 3, 'üçgen', sum(p[2] for n, q in out.items() if n[:2] in ('lt', 'ln') for p in q) // 3, 'sade'); print(len(out), 'model', os.path.getsize(D + ('/%s-pack.json' % AD if PL else '/drift-pack.json')) // 1024, 'KB')

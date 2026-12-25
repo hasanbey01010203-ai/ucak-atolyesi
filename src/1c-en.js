@@ -1046,4 +1046,386 @@ Gazı ortanın üstüne it, havalan|Push the throttle past the middle, lift off
 Turuncu dumana uç|Fly to the orange smoke
 Çemberin üstünde alçal ve dur|Descend over the circle and hold still
 Çemberin üstüne gel|Move over the circle
-H işaretine dön ve in|Return to the H and land`;
+H işaretine dön ve in|Return to the H and land
+Teğmen|Second Lieutenant
+Üsteğmen|First Lieutenant
+Yüzbaşı|Captain
+Binbaşı|Major
+Yarbay|Lieutenant Colonel
+Albay|Colonel
+Tuğgeneral|Brigadier General
+Tümgeneral|Major General
+Korgeneral|Lieutenant General
+Orgeneral|General
+Üsteğmen için|To First Lieutenant:
+Yüzbaşı için|To Captain:
+Binbaşı için|To Major:
+Yarbay için|To Lieutenant Colonel:
+Albay için|To Colonel:
+Tuğgeneral için|To Brigadier General:
+Tümgeneral için|To Major General:
+Korgeneral için|To Lieutenant General:
+Orgeneral için|To General:
+puan daha|more points
+puan|points
+En yüksek rütbedesin|You hold the highest rank
+En yüksek rütbe|Highest rank
+Terfi ettin:|Promoted:
+Yeni madalya:|New medal:
+İlk zafer|First victory
+Bir rakip düşür|Shoot down one enemy
+As pilot|Ace
+Toplam 5 rakip düşür|Shoot down 5 enemies in total
+Üçlü|Triple
+Tek savaşta 3 rakip düşür|Shoot down 3 enemies in one battle
+Gökyüzü hâkimi|Ruler of the sky
+Tek savaşta 6 rakip düşür|Shoot down 6 enemies in one battle
+Füze ustası|Missile expert
+Füzeyle 10 rakip düşür|Shoot down 10 enemies with missiles
+Yılmaz|Unbreakable
+6. dalgaya ulaş|Reach wave 6
+Fatih|Conqueror
+Haritada 5 bölge al|Take 5 regions on the map
+Kanat komutanı|Wing commander
+20 savaş kazan|Win 20 battles
+Merkez Ada|Central Island
+Kuzey Geçidi|North Pass
+Demir Burun|Iron Cape
+Turna Gölü|Crane Lake
+Bozkır|Steppe
+Mercan Adası|Coral Island
+Batı Boğazı|West Strait
+Kartal Yuvası|Eagle's Nest
+Çelik Liman|Steel Harbour
+Şafak Ovası|Dawn Plain
+Fırtına Tepesi|Storm Hill
+Uzun Köprü|Long Bridge
+Gümüş Körfez|Silver Bay
+Karaçam|Black Pine
+Kutup Üssü|Polar Base
+Kutup|Polar
+Taş Kule|Stone Tower
+Rüzgâr Vadisi|Wind Valley
+Derin Sahil|Deep Coast
+Beyaz Fener|White Lighthouse
+Merkez|Central
+Ada|Island
+Kuzey|North
+Geçidi|Pass
+Demir|Iron
+Burun|Cape
+Turna|Crane
+Gölü|Lake
+Mercan|Coral
+Adası|Island
+Batı|West
+Boğazı|Strait
+Kartal|Eagle's
+Yuvası|Nest
+Çelik|Steel
+Liman|Harbour
+Şafak|Dawn
+Ovası|Plain
+Tepesi|Hill
+Köprü|Bridge
+Körfez|Bay
+Üssü|Base
+Taş|Stone
+Vadisi|Valley
+Derin|Deep
+Sahil|Coast
+Fener|Lighthouse
+Ülkeni seç, savaş pilotu ol|Pick a country, become a fighter pilot
+saflarındasın.|has you on its side.
+sana|gave you
+verdi.|as a gift.
+Ülke değiştir|Change country
+Savaş pilotu ol|Become a fighter pilot
+Savaş|Combat
+savaş|battle
+Cephe|Front
+Cephe haritası|Front map
+Geliştir|Upgrade
+Her ülkenin ilk uçağı hediye. Rütben ve puanların seninle gelir.|Every country's first aircraft is free. Your rank and points come with you.
+Katıldığın ülke sana ilk savaş uçağını verir. Savaştıkça yeni uçaklar açılır.|The country you join gives you its first fighter. New aircraft open up as you fight.
+İlk uçak:|First aircraft:
+uçaklık ağaç|aircraft in the tree
+Vazgeç|Cancel
+Katıl|Join
+Değiştir|Change
+Takım savaşı|Team battle
+takım savaşı|team battle
+ile takım savaşı|, team battle
+ile düello|, duel
+ile dalga|, waves
+Takımınla rakip filoya karşı. Üç uçağın var, çok düşüren takım kazanır.|Your team against an enemy squadron. You have three aircraft; the team with more kills wins.
+Düello|Duel
+düello|duel
+Teke tek. Üç kez düşüren kazanır.|One on one. First to three kills wins.
+Dalga|Waves
+dalga|waves
+İki arkadaşınla art arda gelen filolara dayan. Her dalga daha kalabalık.|Hold out with two wingmen against squadron after squadron. Every wave is bigger.
+Ülke savaşı|Country war
+ülke savaşı|country war
+Haritadan bölge seç, savaş, ülkenin topraklarını büyüt.|Pick a region on the map, fight, and grow your country.
+Rakip|Enemy
+rakip|enemy:
+Rakip:|Enemy:
+Rastgele|Random
+Savaşa gir|Enter battle
+Pervaneliler|Propeller fighters
+İlk jetler|Early jets
+Ses üstü jetler|Supersonic jets
+Ses üstü|Supersonic
+Dördüncü nesil ve ötesi|Fourth generation and beyond
+Dördüncü nesil|Fourth generation
+Pervaneli savaş uçağı|Propeller fighter
+füze|missiles
+artık senin.|is yours now.
+uçağını araştır.|must be researched first.
+daha lazım. Savaşlarda araştırma puanı kazanırsın.|more needed. You earn research points in battles.
+araştırıldı. Şimdi|researched. You can now buy it for
+TL ile alabilirsin.|TL.
+Önce araştırma puanıyla (AP) açılır, sonra parayla alınır. İkisini de savaşta kazanırsın.|Research it with research points (AP), then buy it with money. You earn both in battle.
+Tırmanış|Climb
+Dönüş|Turn
+Ateş gücü|Firepower
+1. kademe|Tier 1
+2. kademe|Tier 2
+3. kademe|Tier 3
+4. kademe|Tier 4
+Önce 1. kademeden iki parça tak|First fit two parts from tier 1
+Önce 2. kademeden iki parça tak|First fit two parts from tier 2
+Önce 3. kademeden iki parça tak|First fit two parts from tier 3
+önce 1. kademeden iki parça tak|first fit two parts from tier 1
+önce 2. kademeden iki parça tak|first fit two parts from tier 2
+önce 3. kademeden iki parça tak|first fit two parts from tier 3
+Takılı|Fitted
+Düşürülen rakip|Enemies shot down
+Kayıp başına düşürme|Kills per loss
+Kazanılan savaş|Battles won
+Tek savaşta en çok|Best in one battle
+Füzeyle düşürme|Missile kills
+En uzun direniş|Longest stand
+Madalyalar|Medals
+Kumanda|Controls
+Bilgisayarda uçuş|Flying on a computer
+Fareyle nişan|Mouse aim
+Telefonda nişan yardımı|Aim assist on a phone
+bölgesini aldı.|captured.
+savunulmadı,|was not defended, taken by
+aldı.|.
+bölgene saldırıyor!|under attack!
+kazandı. Harita yeniden kuruldu.|won it. The map has been reset.
+sezonu ülken kazandı: 60.000 TL ve 2.500 AP ödül|season won by your country: 60,000 TL and 2,500 AP reward
+sezonu|season:
+kazandı.|won.
+bölge, zafer için 12|regions, 12 needed to win
+boş bölge|empty region
+Saldırılacak bölge yok|No region to attack
+Bekle|Wait
+saldırı altında|under attack
+Savun|Defend
+Saldır|Attack
+bölgesini savundun.|defended.
+artık ülkenin.|now belongs to your country.
+savunması çöktü.|was lost.
+alınamadı.|was not taken.
+. dalgaya ulaştın|waves reached
+Zafer|Victory
+Yenilgi|Defeat
+Berabere|Draw
+YENİLGİ|DEFEAT
+ZAFER|VICTORY
+BERABERE|DRAW
+Bir dahakine daha ileri.|Further next time.
+Araştırma puanı|Research points
+Düşürdüğün|Shot down
+Asist|Assists
+Füzeyle|By missile
+Kaybettiğin uçak|Aircraft lost
+Verdiğin hasar|Damage dealt
+Haritaya dön|Back to map
+Tekrar savaş|Fight again
+Savaştan çıktın:|You left the battle:
+Ok tuşları|Arrow keys
+Elle uçuş|Manual flight
+Tekerlek|Wheel
+Savaş tuşları|Combat keys
+Savaştan çık|Leave battle
+Uçağı geliştir|Upgrade aircraft
+Savaş ekranı|Combat screen
+Savaşta|In Combat
+Savaşarak aç|Unlock in battle
+döner top|rotary cannon
+çift namlu|twin barrel
+Zor|Hard
+Gövde cilası|Fuselage polish
+Hava sürtünmesi azalır, hız artar.|Less drag, more speed.
+Yeni radyatör|New radiator
+Motor serin kalır, güç %5 artar.|The engine stays cool, 5% more power.
+Zırh plakası|Armour plate
+Aldığın hasar %14 azalır.|You take 14% less damage.
+Zırh delici mermi|Armour-piercing rounds
+Top hasarı %12 artar.|12% more gun damage.
+Yüksekte ve alçakta güç %6 artar.|6% more power, high and low.
+Güçlü kanat|Stronger wing
+Daha çok G çeker, daha dar döner.|Pulls more G, turns tighter.
+Geniş mühimmat kemeri|Larger ammo belt
+Cephane %40 artar, daha çabuk dolar.|40% more ammo, faster reload.
+Yangın söndürücü|Fire extinguisher
+Uçak yanarsa yangın kendiliğinden söner.|Fires go out by themselves.
+Tam gazda güç %7 artar.|7% more power at full throttle.
+Hafif kumandalar|Light controls
+Uçak %12 daha çabuk yatar.|The aircraft rolls 12% faster.
+Yeni toplar|New guns
+Top hasarı %15 artar, mermi az dağılır.|15% more gun damage, less spread.
+Ek füze ve ısı tuzağı|Extra missiles and flares
+İki füze ve 12 ısı tuzağı daha. Pervanelide tamir süresi yarıya iner.|Two more missiles and 12 more flares. Propeller fighters repair twice as fast.
+Yarış motoru|Racing engine
+Zırhlı kokpit|Armoured cockpit
+Aldığın hasar %14 daha azalır.|You take another 14% less damage.
+Savaş alanı|Battle area
+Savaş alanı indirilemedi. İnternetini kontrol edip yeniden dene.|The battle area could not be downloaded. Check your internet and try again.
+Uçak savaşı|Air battle
+uçak savaşı|air battle
+Sen|You
+DÜELLO: 3 KEZ DÜŞÜREN KAZANIR|DUEL: FIRST TO 3 KILLS WINS
+DALGA|WAVE
+İLK|FIRST TO
+DÜŞÜREN TAKIM KAZANIR|KILLS WINS
+Motor yanıyor!|Engine on fire!
+Kritik isabet: kuyruk|Critical hit: tail
+Kritik isabet: kanat|Critical hit: wing
+Kritik isabet: motor|Critical hit: engine
+Kritik isabet: gövde|Critical hit: fuselage
+DÜŞÜRÜLDÜ|SHOT DOWN
+İkili|Double
+FÜZE GELİYOR|MISSILE INCOMING
+Füze aldandı|Missile decoyed
+Füzeden kurtuldun|You escaped the missile
+seni düşürdü|shot you down
+Uçağın düştü|You crashed
+Pilotun paraşütle atladı. Kalan uçak:|Your pilot bailed out. Aircraft left:
+Pilotun paraşütle atladı.|Your pilot bailed out.
+YUKARI ÇEK|PULL UP
+Bu uçakta füze yok, topunu kullan.|No missiles on this aircraft, use your guns.
+Füzeler doluyor.|Missiles are reloading.
+Önce kilitle: hedefi önünde tut.|Lock on first: keep the target in front of you.
+Cephane bitti, dolduruluyor|Out of ammo, reloading
+Yangın söndü|Fire is out
+UÇAK ONARILDI|AIRCRAFT REPAIRED
+Cephane dolu. Yeniden kalkabilirsin|Ammo full. You can take off again
+SAVAŞ ALANINA DÖN|RETURN TO THE BATTLE AREA
+Fareyle nişan açık|Mouse aim on
+Fareyle nişan kapalı: W A S D ile uç|Mouse aim off: fly with W A S D
+Fare|Mouse
+fareyi kapat|mouse off
+Fareyi kapat|Mouse off
+fareyle uç|fly with mouse
+Fareyle uç|Fly with mouse
+yön|steer
+Yön|Steer
+Sol tık|Left click
+Sağ tık|Right click
+ateş|fire
+Ateş|Fire
+yakınlaş|zoom
+Yakınlaş|Zoom
+yat|roll
+Yat|Roll
+hedef değiştir|next target
+Hedef değiştir|Next target
+hava freni|air brake
+Hava freni|Air brake
+ısı tuzağı|flares
+Isı tuzağı|Flares
+Füze|Missile
+etrafa bak|look around
+bütün tuşlar|all keys
+gaz kes|cut throttle
+uçak kaldı|aircraft left
+Paraşüt, uçak hızlı koşarken açılır.|The parachute opens while the aircraft is rolling fast.
+Paraşüt, iniş yapıp tekerlekler yere değince açılır.|The parachute opens after touchdown.
+Paraşüt|Parachute
+Türk Hava Kuvvetleri|Turkish Air Force
+İngiltere|Britain
+Sovyetler Birliği|Soviet Union
+Bf 109'un ters V12 motoru. Yakıtı silindire doğrudan püskürtür.|The inverted V12 of the Bf 109. Injects fuel straight into the cylinders.
+Yak-3'ün motoru. Alçakta çok güçlü, bakımı kolay.|The engine of the Yak-3. Very strong down low, easy to maintain.
+Zero'nun 14 silindirli yıldız motoru. Az yakar, uzağa götürür.|The 14-cylinder radial of the Zero. Burns little, goes far.
+F-86 Sabre'nin motoru. Dünyada en çok üretilen turbojetlerden.|The engine of the F-86 Sabre. One of the most produced turbojets.
+MiG-15'in motoru. Kısa, şişman ve çok sağlam.|The engine of the MiG-15. Short, fat and very tough.
+Hunter'ın motoru. Comet yolcu uçağını da uçurdu.|The engine of the Hunter. It also flew the Comet airliner.
+MiG-21bis'in motoru. Art yakıcısı kısa süre daha da sert iter.|The engine of the MiG-21bis. Its afterburner pushes even harder for a short time.
+MiG-29'un motoru. Dumanıyla uzaktan tanınır.|The engine of the MiG-29. You can tell it from afar by its smoke.
+Su-27'nin motoru. Dik tırmanışta bile hızlandırır.|The engine of the Su-27. Accelerates even in a steep climb.
+F-15 Eagle'ın motoru. İki tanesi uçağı füze gibi tırmandırır.|The engine of the F-15 Eagle. Two of them make it climb like a rocket.
+Altı ağır makineli, uzun menzil, yüksek hız. Dalışta kimse yetişemez.|Six heavy machine guns, long range, high speed. Nobody catches it in a dive.
+Elips kanatlı efsane. Dar dönüşte en iyisi; Türkiye de uçurdu.|The legend with elliptical wings. Best in a tight turn; Turkey flew it too.
+Küçük, sert ve iyi tırmanır. Topu burnunun tam ortasından ateş eder.|Small, tough and a good climber. Its cannon fires through the nose.
+Savaşın en hafif avcısı. Alçakta çok çevik.|The lightest fighter of the war. Very agile down low.
+Tüy gibi hafif. Dönüşte yakalanmaz ama zırhı yoktur.|Light as a feather. Cannot be caught in a turn but has no armour.
+Ok kanatlı ilk büyük avcı. 1954'ten sonra Türk göklerinde de uçtu.|The first great swept-wing fighter. Flew in Turkish skies from 1954.
+Küçük, hafif ve iyi tırmanır. 37 mm topu tek vuruşta yıkar.|Small, light and a good climber. One hit from its 37 mm cannon is enough.
+Dört 30 mm topu olan zarif jet. Sesin hemen altında uçar.|An elegant jet with four 30 mm cannons. Flies just below the speed of sound.
+İnsanlı füze. Kanadı bıçak gibi ince; hızlı ama zor döner.|A missile with a pilot. Knife-thin wings; fast, but hard to turn.
+Üçgen kanatlı hafif avcı. Dünyada en çok üretilen ses üstü jet.|A light delta-wing fighter. The most produced supersonic jet.
+İki motorlu, iki kişilik dev. Güçlü, sağlam ve bol füzeli.|A two-engine, two-seat giant. Powerful, tough and full of missiles.
+Yakın dövüş ustası. Burnunu herkesten çabuk çevirir.|A dogfight expert. Points its nose faster than anyone.
+Yüzden fazla hava zaferi, sıfır kayıp. Göğün kartalı.|Over a hundred air victories, zero losses. The eagle of the sky.
+Avrupa'nın üçgen kanatlı avcısı. Ön kanadı onu çok çevik yapar.|Europe's delta-wing fighter. Its canards make it very agile.
+Büyük ama akıl almaz çevik. Havada durur gibi dönebilir.|Big but incredibly agile. It can turn as if standing still in the air.
+Uçak modeli indirilemedi. İnternetini kontrol edip yeniden dene.|The aircraft model could not be downloaded. Check your internet and try again.
+Menü|Menu
+Takip|Chase
+Spotter|Spotter
+Ses açık|Sound on
+Ses kapalı|Sound off
+Gizle|Hide
+Göster|Show
+Hedef, dünya haritasını aç|Target, open the world map
+Hedef|Target
+HIZ|SPEED
+YERDEN|ABOVE GROUND
+YÜK|LOAD
+BAŞ|HDG
+GAZ|THR
+Takım|Gear
+Duman|Smoke
+Fren|Brake
+Diğer düğmeler|More buttons
+Diğer|More
+Kumanda kolu|Control stick
+Gaz kolu|Throttle
+Önceki uçak|Previous aircraft
+Sonraki uçak|Next aircraft
+Tekrarı kapat|Close replay
+Uçuşa başla|Start flight
+Para|Money
+Geri|Back
+Kolay|Easy
+Otomatik|Automatic
+Zaman|Time
+Adın|Your name
+elle uçuş|manual flight
+Taksi izni iste|Request taxi clearance
+, temas on iki yönünde. Kolay gelsin.|, contact at twelve o'clock. Good luck.
+Füze, füze! Isı tuzağı at ve sert dön!|Missile, missile! Drop flares and break hard!
+Tümü|All
+1. sezon|Season 1
+2. sezon|Season 2
+3. sezon|Season 3
+4. sezon|Season 4
+sezon|season
+Uzun|Long
+mm top|mm cannon
+Fren paraşütü (jet)|Drag parachute (jets)
+Gaz|Throttle
+gaz|throttle
+kokpit|cockpit
+kamera|camera
+takım|gear
+fren|brake
+otopilot|autopilot
+uç|fly`;

@@ -18,6 +18,7 @@ const SIL = {
   a380: { f: 0.05, n: 0.02, k: [0.26, 0.25, 0.66, 0.05], t: [0.84, 0.13, 0.96, 0.05, 0.38], g: 0.74, m: [[0.37, 0.37, 0.1, 0.024], [0.64, 0.49, 0.1, 0.024]] },
   b744: { f: 0.048, n: 0.02, k: [0.27, 0.24, 0.62, 0.05], t: [0.84, 0.12, 0.96, 0.04, 0.35], g: 0.76, m: [[0.36, 0.33, 0.1, 0.022], [0.65, 0.47, 0.1, 0.022]] },
 };
+Object.assign(SIL, SV.SIL);
 // zorluk tek düğmeden seçilir; eski kayıttaki 'pro' ile uyumlu
 const zorluk = (v) => {
   const F = save.fset;
@@ -141,6 +142,11 @@ const odak = (B, fn) => {
   if (b) b.focus();
 };
 const kgT = (k) => (k >= 10000 ? (k / 1000).toFixed(1).replace('.', ',') + ' t' : fmt(k) + ' kg');
+const tamEkran = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => UI.toast('Tam ekran burada kapalı.'));
+  else UI.toast('Tam ekran burada kapalı.');
+};
 const UI = {
   cur: '',
   tab: 'pl',
@@ -259,6 +265,7 @@ const UI = {
       if (a) $('#rt-t').textContent = (a.city || a.name) + ' pistindesin';
     }
     $('#sr-t').textContent = SR.ozet();
+    $('#sv-t').textContent = SVE.ozet();
     $('#hn-t').textContent = PLANES.filter((p) => hasPlane(p.id)).length + ' uçağın var';
     const m = FMODES.find((x) => x.id === (this.fm || 'serbest'));
     $('#h-md').textContent = m.name + ', ' + (FTHEME[save.fset.tod] || FTHEME.gun).name.toLocaleLowerCase('tr');
@@ -278,7 +285,15 @@ const UI = {
     GM.hold = p;
   },
   async scene() {
-    if (!FM.active || !FW.g) return await FM.enter(save.fset.tod);
+    if (this.hv0) {
+      const F = save.fset;
+      [F.wx, F.tod] = this.hv0;
+      this.hv0 = null;
+      if (FW.g && (FW.key !== F.tod || FW.wx !== F.wx)) FW.set(F.tod);
+    }
+    if ((!FM.active || !FW.g) && !(await FM.enter(save.fset.tod))) return false;
+    if (!(await SV.hazir(save.plane))) save.plane = PLANES.find((p) => !p.sv && hasPlane(p.id)).id;
+    if (this.pv && !SV.var(this.pv)) this.pv = save.plane;
     return true;
   },
   // ---- ana ekran: uçağın apronda, arkasında bütün sıra
@@ -534,6 +549,7 @@ const UI = {
     if (this.tab === 'mo' && this.me && this.me !== f.eng)
       go.textContent = hasEng(E.id) ? 'Bu motoru tak' : 'Satın al ve tak · ' + fmt(E.price) + ' TL';
     else if (own) go.textContent = 'Uçuş planı';
+    else if (SVE.kilit(id)) go.textContent = 'Savaşarak aç';
     else go.textContent = (P.s || P.name) + ' satın al · ' + fmt(P.price) + ' TL';
     cb.hidden = this.tab !== 'pl';
     cb.textContent = cm ? 'Tek uçağa dön' : 'Boylarını karşılaştır';
@@ -627,10 +643,11 @@ const UI = {
         this.item(
           x.name,
           x.desc,
-          o ? (save.plane === x.id ? 'seçili' : 'seç') : fmt(x.price) + ' TL',
-          on ? 'ok' : o || save.admin || save.money >= x.price ? '' : 'no',
+          o ? (save.plane === x.id ? 'seçili' : 'seç') : SVE.kilit(x.id) ? 'Savaşta' : fmt(x.price) + ' TL',
+          on ? 'ok' : !SVE.kilit(x.id) && (o || save.admin || save.money >= x.price) ? '' : 'no',
           on,
-          () => {
+          async () => {
+            if (!(await SV.hazir(x.id)) || this.cur !== 's-hangar') return;
             FM.cmp = false;
             if (on && !FM.eo) {
               this.han();
@@ -1094,6 +1111,16 @@ const UI = {
       this.plan();
       return;
     }
+    if (SVE.kilit(id)) {
+      const u = SV.S().u;
+      this.toast(
+        u && SULKE[u].y.includes(id)
+          ? P.name + ' savaşarak açılır.'
+          : P.name + ' şu ülkelerin savaş uçağı: ' + Object.values(SULKE).filter((q) => q.y.includes(id)).map((q) => q.n).join(', ') + '. O ülkeye katıl ve savaşarak aç.',
+      );
+      SVE.ac(u ? 'uc' : 'ul');
+      return;
+    }
     if (
       this.buy(P.price, () => {
         save.planes[id] = true;
@@ -1282,7 +1309,8 @@ const UI = {
     FM.mouse = !!save.fset.mouse;
     FM.start(this.fm || 'okul');
     this.show('fhud');
-    if (!save.seen.kam) {
+    this.ipucu();
+    if (!save.seen.kam && !SV.on) {
       save.seen.fl2 = save.seen.kam = 1;
       Store.changed();
       this.toast(
@@ -1291,6 +1319,36 @@ const UI = {
           : keyTxt(keyOf('help')) + ' tuşu bütün tuşları gösterir. Fareyle sürükle, kamera dönsün.',
       );
     }
+  },
+  giz() {
+    const k = $('#fhud').classList.toggle('off');
+    $('#f-giz').textContent = k ? 'Göster' : 'Gizle';
+  },
+  // bilgisayarda en gerekli tuşlar ilk uçuşlarda altta yazar, sonra kaybolur
+  ipucu() {
+    const K = $('#f-ks');
+    K.innerHTML = '';
+    K.className = 'uo';
+    if (document.body.classList.contains('touch') || SV.on || (save.seen.ks | 0) >= 12) return;
+    save.seen.ks = (save.seen.ks | 0) + 1;
+    const t = (id) => keyTxt(keyOf(id));
+    for (const [k, n] of [
+      [[t('pdn'), t('rl'), t('pup'), t('rr')].join(' '), 'uç'],
+      [t('up'), 'gaz'],
+      [t('dn'), 'gaz kes'],
+      [t('gear'), 'takım'],
+      [t('brake'), 'fren'],
+      [t('ap'), 'otopilot'],
+      [t('cam'), 'kamera'],
+      ['Fare', 'etrafa bak'],
+      [t('help'), 'bütün tuşlar'],
+    ]) {
+      const s = el('span');
+      s.append(el('kbd', '', k), document.createTextNode(' ' + n));
+      K.append(s);
+    }
+    void K.offsetWidth;
+    K.className = 'uo on';
   },
   fpause(on) {
     if (!FM.on || FM.done || DU.dur) return;
@@ -1866,9 +1924,10 @@ const UI = {
     if (m) GV.start(m);
     else this.fly();
   },
-  gecUcak(d) {
+  async gecUcak(d) {
     const i = PLANES.findIndex((p) => p.id === this.pv),
       x = PLANES[(i + (d > 0 ? 1 : PLANES.length - 1)) % PLANES.length];
+    if (!(await SV.hazir(x.id)) || this.cur !== 's-hangar') return;
     this.pv = x.id;
     this.me = null;
     if (hasPlane(x.id)) {
@@ -2029,14 +2088,30 @@ const ENG_ROW = (E) => [
   }
   on('#u-go', () => UI.fly());
   on('#f-pz', () => UI.fpause(true));
-  on('#f-cam', () => FM.act('cam'));
+  for (const b of document.querySelectorAll('#f-gor button'))
+    b.onclick = () => {
+      const v = +b.dataset.v;
+      if (SV.on && v > 1) return;
+      AU.click();
+      SN.setView ? SN.setView(v) : (FM.view = v);
+      FM.lk = { x: 0, y: 0 };
+    };
+  on('#f-ses', () => {
+    save.set.sound = !save.set.sound;
+    AU.applyVol();
+    FHUD.ses();
+    Store.changed();
+  });
+  on('#f-giz', () => UI.giz());
+  on('#f-tam', tamEkran);
+  on('#f-dm', () => FM.act('smoke'));
+  on('#f-prs', () => FM.act('prs'));
   on('#f-syb', () => FM.act('sys'));
   on('#f-skip', () => FM.skip());
   on('#f-ap', () => FM.act('ap'));
   on('#f-tw', () => FM.act('tw'));
   on('#f-fl-b', () => FM.act('flap'));
   on('#f-ge-b', () => FM.act('gear'));
-  on('#f-pk', () => FM.act('park'));
   on('#f-au', () => FM.act('auto'));
   on('#f-tx', () => FM.taxi());
   on('#fz-go', () => UI.fpause(false));
@@ -2058,7 +2133,7 @@ const ENG_ROW = (E) => [
     UI.fpause(true);
   });
   on('#fz-set', () => UI.sets('fly'));
-  on('#fz-out', () => UI.hangar('pl'));
+  on('#fz-out', () => (SV.on ? SVE.cik() : UI.hangar('pl')));
   on('#fe-re', () => UI.tekrar());
   on('#fe-pl', () => {
     FM.show(save.plane);
@@ -2164,6 +2239,8 @@ const ENG_ROW = (E) => [
           };
     };
     hold('#f-br', 'tb');
+    hold('#f-hf', 'tb');
+    SV.baglaHud();
     hold('#f-rv', 'trv');
     let lk = null;
     const fh = () => FM.active && (FM.on || FM.st === 'hangar');
@@ -2197,6 +2274,7 @@ const ENG_ROW = (E) => [
         dok = e.pointerType !== 'mouse',
         t = performance.now();
       if (cf) return;
+      if (SV.bas(e, 1)) return;
       if (uc() && (T.id === 'gl' || K.contains(T))) {
         const sol = dok && document.body.classList.contains('touch') && e.clientX < innerWidth * (innerWidth > innerHeight ? 0.4 : 0.5) && e.clientY > innerHeight * 0.3;
         // iki parmak birbirine yakın ve aynı anda değdiyse bu kol değil, yakınlaştırma hareketidir
@@ -2259,6 +2337,7 @@ const ENG_ROW = (E) => [
       yon(dx, dy);
     });
     const end = (e) => {
+      SV.bas(e, 0);
       if (e.type === 'pointerup') EK.birak(e);
       else EK.pd = null;
       if (kl && kl.id === e.pointerId) kbirak();
@@ -2279,6 +2358,11 @@ const ENG_ROW = (E) => [
       'wheel',
       (e) => {
         if (e.target.id !== 'gl') return;
+        if (SV.on && !SV.ol) {
+          // savaşta tekerlek gaz koludur
+          FM.a.thr = clamp(FM.a.thr - Math.sign(e.deltaY) * 0.08, 0, 1);
+          return;
+        }
         if (e.ctrlKey) e.preventDefault(); // dokunmatik yüzeyde iki parmak: sayfa değil oyun yakınlaşır
         FM.yakin(Math.exp(clamp(e.deltaY, -240, 240) * (e.ctrlKey ? 0.01 : 0.0011)));
       },
@@ -2330,9 +2414,7 @@ const ENG_ROW = (E) => [
       return;
     }
     if (act === 'full') {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (document.documentElement.requestFullscreen)
-        document.documentElement.requestFullscreen().catch(() => UI.toast('Tam ekran burada kapalı.'));
+      tamEkran();
       return;
     }
     if (act === 'help') {
@@ -2346,8 +2428,9 @@ const ENG_ROW = (E) => [
         return;
       }
       if (GM.paused) return;
+      if (SV.tus(c)) return;
       if (act === 'hud') {
-        $('#fhud').classList.toggle('off');
+        UI.giz();
         return;
       }
       if (c === 'Space' || c === 'Enter') {
@@ -2379,6 +2462,8 @@ const ENG_ROW = (E) => [
       else if (UI.cur === 's-hangar') UI.go();
       else if (UI.cur === 's-ucus') $('#u-go').click();
       else if (UI.cur === 's-fend') UI.tekrar();
+      else if (UI.cur === 's-svs') $('#sn-re').click();
+      else if (UI.cur === 's-sav' && !$('#sv-ay').hidden) $('#sv-go').click();
     }
     if (UI.cur === 's-hangar') {
       if (FM.eo && act === 'up') UI.gas(true);

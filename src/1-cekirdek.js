@@ -671,6 +671,7 @@ function defaultSave() {
     gorev: {},
     tel: {},
     sir: {},
+    sv: {}, // savaş pilotu: ülke, puan, parçalar, sefer
     fstat: { time: 0, land: 0, best: 0, top: 0, topN: '', alt: 0, altN: '', gmax: 0, mach: 0, km: 0, takla: 0, loop: 0, xp: 0 },
   };
 }
@@ -712,7 +713,7 @@ function normalizeSave(r) {
   s.money = Math.max(old ? START : 0, num(r.money, START));
   s.hc = old ? 0 : clamp(num(r.hc, 0) | 0, 0, 2);
   if (typeof r.nick === 'string' && r.nick.trim()) s.nick = cleanNick(r.nick).replace(/^Sürücü/, 'Pilot');
-  for (const k of ['seen', 'planes'].concat(old ? [] : ['eng', 'mods', 'fits', 'dep', 'keys', 'gorev', 'tel', 'sir'])) s[k] = Object.assign(s[k], obj(r[k]));
+  for (const k of ['seen', 'planes'].concat(old ? [] : ['eng', 'mods', 'fits', 'dep', 'keys', 'gorev', 'tel', 'sir', 'sv'])) s[k] = Object.assign(s[k], obj(r[k]));
   s.planes.c172 = true;
   if (Array.isArray(r.codes)) s.codes = r.codes.filter((x) => typeof x === 'string').slice(0, 40);
   for (const k in s.fstat) {
@@ -720,6 +721,9 @@ function normalizeSave(r) {
     if (typeof v === typeof s.fstat[k]) s.fstat[k] = v;
   }
   for (const k in s.fset) if (typeof obj(r.fset)[k] === typeof s.fset[k]) s.fset[k] = r.fset[k];
+  // oyun her açılışta gündüz ve açık havada başlar
+  s.fset.tod = 'gun';
+  if (!['acik', 'sakin'].includes(s.fset.wx)) s.fset.wx = 'sakin';
   for (const o in OLDP)
     if (s.planes[o] != null) {
       s.planes[OLDP[o]] = s.planes[o];
@@ -888,6 +892,7 @@ const KEYS = [
       ['ap', 'Otopilot', 'KeyT'],
       ['land', 'İniş ışıkları', 'KeyL'],
       ['smoke', 'Gösteri dumanı', 'KeyJ'],
+      ['prs', 'Fren paraşütü (jet)', 'Backspace'],
       ['sys', 'Sistem paneli', 'KeyO'],
     ],
   ],
