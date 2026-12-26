@@ -58,6 +58,13 @@ async function boot3D() {
 (async () => {
   const l = Store.local();
   if (l) save = normalizeSave(l);
+  // girişte seçilen cihaz: bilgisayarda en gerçekçi, telefonda dengeli görüntü
+  const kc = window.KRYZE_C;
+  if (kc && kc.yeni) {
+    save.set.gp = kc.cihaz === 'mobil' ? 'orta' : ['yuksek', 'ultra', 'sinema'][kc.guc];
+    save.set.gfx = GPR[save.set.gp].q;
+    Store.changed();
+  }
   else Store.fresh = true;
   $('#fps').hidden = !save.set.fps;
   DIL.sec(save.set.dil);

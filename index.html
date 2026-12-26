@@ -2,6 +2,7 @@
 <html lang="tr" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<script src="/cihaz.js"></script>
 <title>Çiçek Simulator</title>
 <meta name="claude:search" content="Üç boyutlu uçuş oyunu. Oyuncu yirmi beş uçak ve üç helikopterden birini alır, gerçek motorlardan istediğini takar, boyar, üstüne yazı yazar ve motorları çalıştırıp uçar. Ağırlık, itki, kalkış mesafesi ve G kuvveti gerçek sayılardan hesaplanır. Savaş modunda altı ülkeden birine katılır, on sekiz savaş uçağıyla hava savaşına girer, araştırma puanıyla uçak açar ve geliştirir, cephe haritasında bölge alır, rütbe ve madalya kazanır. Havayolu kariyeri, 50 görev, hava durumu, iniş puanı ve tekrar izleme var; menüler Türkçe ve İngilizce. Flight simulator, air combat, dogfight, fighter jets, country war, helicopter, airline career, engine swap, aircraft paint. Yapan: Hasan Çiçek.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -4443,6 +4444,10 @@ GM.tick = function (t) {
     return;
   }
   GM.drawn = false;
+  if (GM.boy) {
+    GM.boy = false;
+    GX.resize();
+  }
   GM.update(dt);
   GX.render();
   // yavaşlayan cihazda çözünürlük kendiliğinden iner, rahatlayınca geri çıkar
@@ -4462,7 +4467,7 @@ GM.tick = function (t) {
       } else if (!GM.tt && GM.fa < (cap ? (1000 / cap) * 1.05 : 17.4) && k < 1) n = Math.min(1, k * 1.06);
       if (Math.abs(n - k) > 0.01) {
         GX.dk = n;
-        GX.resize();
+        GM.boy = true; // boy, çizimden hemen önce değişir; yoksa ekran bir kare boş kalır
         // bir sonraki açılış bu cihaza uyan boydan başlar
         save.set.dk = Math.round(n * 100) / 100;
         Store.changed();
@@ -43513,7 +43518,7 @@ const ENG_ROW = (E) => [
     },
     true,
   );
-  if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+  if (matchMedia('(pointer:coarse)').matches || (window.KRYZE_C && KRYZE_C.cihaz === 'mobil')) document.body.classList.add('touch');
 }
 // =====================================================================
 //  KARİYER: kendi havayolun; yolcu ve kargo işleri, filo, bakım, hangar, itibar, uçuş defteri
@@ -44885,6 +44890,13 @@ async function boot3D() {
 (async () => {
   const l = Store.local();
   if (l) save = normalizeSave(l);
+  // girişte seçilen cihaz: bilgisayarda en gerçekçi, telefonda dengeli görüntü
+  const kc = window.KRYZE_C;
+  if (kc && kc.yeni) {
+    save.set.gp = kc.cihaz === 'mobil' ? 'orta' : ['yuksek', 'ultra', 'sinema'][kc.guc];
+    save.set.gfx = GPR[save.set.gp].q;
+    Store.changed();
+  }
   else Store.fresh = true;
   $('#fps').hidden = !save.set.fps;
   DIL.sec(save.set.dil);

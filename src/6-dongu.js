@@ -25,6 +25,10 @@ GM.tick = function (t) {
     return;
   }
   GM.drawn = false;
+  if (GM.boy) {
+    GM.boy = false;
+    GX.resize();
+  }
   GM.update(dt);
   GX.render();
   // yavaşlayan cihazda çözünürlük kendiliğinden iner, rahatlayınca geri çıkar
@@ -44,7 +48,7 @@ GM.tick = function (t) {
       } else if (!GM.tt && GM.fa < (cap ? (1000 / cap) * 1.05 : 17.4) && k < 1) n = Math.min(1, k * 1.06);
       if (Math.abs(n - k) > 0.01) {
         GX.dk = n;
-        GX.resize();
+        GM.boy = true; // boy, çizimden hemen önce değişir; yoksa ekran bir kare boş kalır
         // bir sonraki açılış bu cihaza uyan boydan başlar
         save.set.dk = Math.round(n * 100) / 100;
         Store.changed();

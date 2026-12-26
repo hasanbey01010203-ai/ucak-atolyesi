@@ -2470,5 +2470,5 @@ const ENG_ROW = (E) => [
     },
     true,
   );
-  if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+  if (matchMedia('(pointer:coarse)').matches || (window.KRYZE_C && KRYZE_C.cihaz === 'mobil')) document.body.classList.add('touch');
 }
