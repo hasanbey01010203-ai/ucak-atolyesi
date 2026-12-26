@@ -18,7 +18,7 @@ Object.assign(LV, {
     a: '#c0141c',
     b: '#1c2126',
     g: `
-    if(K==0){ float t=(7.4-P.x), y0=-0.30+0.0046*t*t; c=mix(c,A,st(y0-P.y)*st(P.x+5.6)); c=mix(c,B,st(P.y-y0)*st(y0+0.035-P.y)); c=mix(c,vec3(0.02,0.022,0.025),st(P.x-3.9)*st(P.y-0.02-0.035*(6.6-P.x))*st(0.34-abs(P.z))); c*=1.0-0.4*smoothstep(-4.6,-6.4,P.x); }
+    if(K==0){ float t=(7.4-P.x), y0=-0.30+0.0046*t*t; c=mix(c,A,st(y0-P.y)*st(P.x+5.6)); c=mix(c,B,st(P.y-y0)*st(y0+0.035-P.y)); c=mix(c,vec3(0.02,0.022,0.025),st(P.x-4.3)*st(P.y-0.02-0.035*(6.6-P.x))*st(0.34-abs(P.z))); c*=1.0-0.4*smoothstep(-4.6,-6.4,P.x); }
     if(K==1){ c=mix(c,A,st(abs(P.z)-3.9)); c=mix(c,A,st(abs(P.z)-1.1-0.9*(0.9-P.x))*st(1.45+0.9*(0.9-P.x)-abs(P.z))*step(P.x,1.2)*step(-1.4,P.x)*step(0.2,n.y)); }
     if(K==2){ float d=P.y-0.95-0.62*(P.x+4.6); c=mix(c,A,st(d)); c=mix(c,B,st(d+0.12)*st(-0.05-d)); }`,
   },
@@ -113,8 +113,8 @@ Object.assign(TXP, {
   hurjet: { body: [-2.3, 0.18, 1.6, 0.2], reg: [-4.6, 0.12, 0.95, 0.19], nose: [4.5, -0.12, 1.2, 0.18], tail: [-4.6, 1.25, 0.7, 0.2] },
   kaan: { body: [-1.2, 0.35, 2.4, 0.26], reg: [-6.2, 0.1, 1.2, 0.24], nose: [7.1, 0.02, 1.5, 0.22], tail: [-5.6, 1.7, 1, 0.3] },
   a380: { body: [15.4, 1.72, 13, 1.35], reg: [-24.6, 2.3, 3.8, 0.74], nose: [29.2, 0.2, 2.6, 0.55], tail: [-30.6, 9.2, 4.6, 1.8] },
-  r44: { body: [-0.55, -0.15, 1, 0.16], reg: [-3.5, 0.2, 1.1, 0.13], nose: [1.75, -0.38, 0.7, 0.13], tail: [-5.95, 0.5, 0.3, 0.1] },
-  gokbey: { body: [-0.9, 0.1, 1.9, 0.26], reg: [-4.4, 0.72, 1.5, 0.22], nose: [4.35, -0.45, 0.8, 0.16], tail: [-6.35, 1.62, 0.7, 0.2] },
+  r44: { body: [-0.2, -0.16, 0.85, 0.15], reg: [-3.5, 0.2, 1.1, 0.13], nose: [1.75, -0.38, 0.7, 0.13], tail: [-5.95, 0.5, 0.3, 0.1] },
+  gokbey: { body: [0.2, 0.86, 1.6, 0.2], reg: [-4.4, 0.72, 1.5, 0.22], nose: [4.35, -0.45, 0.8, 0.16], tail: [-6.35, 1.62, 0.7, 0.2] },
   atak: { body: [-1.4, 0.1, 1.3, 0.2], reg: [-4.2, 0.35, 1.2, 0.19], nose: [3.3, -0.35, 0.9, 0.16], tail: [-6.2, 1.2, 0.5, 0.16] },
 });
 Object.assign(HR.hiz, { hurjet: [1010, 2220], kaan: [1100, 4600], a380: [907, 14800], r44: [200, 560], gokbey: [285, 740], atak: [265, 560] });
@@ -127,5 +127,9 @@ Object.assign(MNT, {
   gokbey: { top: [1, -2.4, 1.1, 1.7] },
   atak: { top: [0.6, -2.4, 0.9, 1.5] },
 });
-KP.ucak.hurjet = KP.ucak.kaan = KP.ucak.atak = (Y, K) => KP.ucak.f16(Y, K);
-KP.ucak.a380 = (Y, K) => KP.jet(Y, K, { c: '#4b5a68', ck: '#46545f', yb: '#5a6b78', mcp: 0.66, rf: 0.5, kol: [-42, -14, 14, 42], ak: 1, ad: 'A380', kart: ['FLAPS .......... 2', 'STAB TRIM ..... SET', 'BODY GEAR STEER', 'V1 · VR · V2 .... SET', 'CABIN ....... READY'] });
+KP.ucak.hurjet = (Y, K) => KP.ucak.f16(Y, K);
+KP.ucak.kaan = (Y, K) => KP.ucak.f16(Y, K, { genis: 1 });
+KP.ucak.atak = (Y, K) => KP.ucak.f16(Y, K, { heli: 1 });
+KP.ucak.r44 = (Y) => Y.kolektif(-0.3);
+KP.ucak.gokbey = (Y) => Y.kolektif(-0.235);
+KP.ucak.a380 = (Y, K) => KP.jet(Y, K, { yw: 0.41, c: '#4b5a68', ck: '#46545f', yb: '#5a6b78', mcp: 0.66, rf: 0.5, kol: [-42, -14, 14, 42], ak: 1, ad: 'A380', kart: ['FLAPS .......... 2', 'STAB TRIM ..... SET', 'BODY GEAR STEER', 'V1 · VR · V2 .... SET', 'CABIN ....... READY'] });

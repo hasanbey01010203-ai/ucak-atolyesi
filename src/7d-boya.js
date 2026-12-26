@@ -62,13 +62,13 @@ const LV = {
     p: 0.92,
     k: 0.5,
     d: 0.62,
-    a: '#4c545c',
-    b: '#8b949c',
+    a: '#5d666e',
+    b: '#aeb5ba',
     g: `
     float w=0.16*sin(P.x*1.3+0.6)+0.10*sin(P.x*2.9+P.z*1.7);
-    if(K==0){ float s=0.26+0.10*sin(P.x*0.6+1.0)+w*0.35; c=mix(c,A,smoothstep(-0.06,0.06,P.y-s)); c=mix(c,B,smoothstep(0.05,-0.05,P.y+0.40+w*0.2)*0.8); c=mix(c,vec3(0.135,0.145,0.158),st(P.x-5.98)*st(8.0-P.x)); c=mix(c,vec3(0.07,0.076,0.083),st(P.x-5.2)*st(5.96-P.x)*st(P.y-0.10)*st(0.20+0.05*(6.0-P.x)-abs(P.z))); c*=1.0-0.5*smoothstep(-4.2,-6.2,P.x); }
-    if(K==1){ if(n.y>0.0) c=mix(c,A,smoothstep(0.08,-0.08,abs(P.z)-2.5-0.5*sin(P.x*1.1)-w)); else c=B; }
-    if(K==2){ c=mix(c,A,smoothstep(0.08,-0.08,P.y-1.25-0.25*(P.x+4.0)-w*0.5)); c=mix(c,B,st(P.y-2.92)*0.7); }`,
+    if(K==0){ float s=0.20+0.13*sin(P.x*0.75+0.6)+w*0.45; c=mix(c,A,smoothstep(-0.025,0.025,P.y-s)); c=mix(c,B,smoothstep(0.05,-0.05,P.y+0.40+w*0.2)*0.8); c=mix(c,vec3(0.26,0.28,0.30),st(P.x-5.98)*st(8.0-P.x)); c=mix(c,vec3(0.07,0.076,0.083),st(P.x-5.2)*st(5.96-P.x)*st(P.y-0.10)*st(0.20+0.05*(6.0-P.x)-abs(P.z))); c*=1.0-0.5*smoothstep(-4.2,-6.2,P.x); }
+    if(K==1){ if(n.y>0.0) c=mix(c,A,smoothstep(0.03,-0.03,abs(P.z)-2.6-0.6*sin(P.x*1.1)-w)); else c=B; }
+    if(K==2){ c=mix(c,A,smoothstep(0.03,-0.03,P.y-1.45-0.30*(P.x+4.0)-w*0.8)); }`,
   },
   b738: {
     p: 2.54,
@@ -275,7 +275,7 @@ FM.skin = function (m, id, K) {
   const cut =
     K === 0 && S.cut
       ? S.cut
-          .map(([ax, P]) => (ax === 'y' ? `if(abs(oN.z)>0.3) ${poly(P, 'oP.x', 'oP.y')}` : `if(oN.x>0.12&&oP.x>0.0) ${poly(P, '(-oP.z)', 'oP.y')}`))
+          .map(([ax, P]) => (ax === 'y' ? `if(abs(oN.z)>0.3) ${poly(P, 'oP.x', 'oP.y')}` : `if(oN.x>0.12&&oP.x>0.0) ${poly(P, P.every((q) => q[0] >= 0) ? 'abs(oP.z)' : '(-oP.z)', 'oP.y')}`))
           .join('\n')
       : '';
   const win =
@@ -299,7 +299,7 @@ FM.skin = function (m, id, K) {
       K === 0 && V.kc
         ? `if(abs(oN.z)>0.35){ float dk=9.0; ${V.kc.map(([sd, x, y, hw, hh, r]) => `${sd ? `if(P.z*${f(-sd)}>0.0)` : ''}{ vec2 q=abs(vec2(P.x,P.y)-vec2(${f(x)},${f(y)}))-vec2(${f(hw)},${f(hh)})+${f(r)}; dk=min(dk,abs(length(max(q,0.0))+min(max(q.x,q.y),0.0)-${f(r)})); }`).join('')} float fk=fwidth(P.x)+fwidth(P.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.17,0.18,0.20),(1.0-smoothstep(0.012,0.012+fk,dk))*clamp(0.03/(fk+1e-5),0.0,1.0)*0.72); }`
         : '',
-    key = 'sk' + id + K + (V === LV[id] ? '' : ulkeOf(id)) + (GX.hi ? 'h' : '');
+    key = 'sk' + id + K + (V === LV[id] ? '' : ulkeOf(id)) + (GX.hi ? 'h' : GX.q === 'low' ? 'l' : '');
   m.customProgramCacheKey = () => key;
   const uA = (m.userData.uA = { value: new T.Color(V.a) }),
     uB = (m.userData.uB = { value: new T.Color(V.b) });
@@ -337,9 +337,9 @@ FM.skin = function (m, id, K) {
       vec3 P=oP; diffuseColor.rgb=kQ==0?lv(diffuseColor.rgb,P,normalize(oN),kA,kB):pat(kQ,diffuseColor.rgb,P,normalize(oN),kA,kB,${K});
       float q_=abs(oN.z)>abs(oN.y)?P.y:P.z, g_=0.0, is=0.0, hu=0.0; ${this.yapiG(id, K)} ${(KIR[id] || {})[K] || ''}
       ${K === 0 ? `float dd=9.0; ${kap}` : 'float dd=9.0;'} g_=max(g_,${f(Math.min(1.5, 0.3 / V.k))}*(1.0-smoothstep(0.004,0.007+fwidth(P.x)*1.2,dd))*clamp(0.02/(fwidth(P.x)+1e-5),0.0,1.0));
-      float a_=texture2D(kD,vec2(P.x*0.035,q_*0.45)).g, b_=texture2D(kD,vec2(P.x,q_)*0.17).g, un=smoothstep(0.1,-0.9,oN.y); float di=${f(V.d)}*(smoothstep(0.5,1.0,a_)*0.35+smoothstep(0.55,0.95,b_)*0.18+un*0.4);
-      diffuseColor.rgb*=1.0-${f(V.k)}*min(g_,2.5); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.62,0.59,0.54),di); kR=di*0.3+(b_-0.5)*0.05;
-      { float n_=texture2D(kD,vec2(P.x*0.11,q_*1.7)).g; is*=0.45+0.75*n_; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.030,0.028,0.026),clamp(is,0.0,1.0)*0.72); kR+=is*0.35; ${K === 0 ? 'float y_=smoothstep(0.62,0.95,texture2D(kD,vec2(P.x*1.3,P.y*0.06)).g)*step(0.5,abs(oN.z)); diffuseColor.rgb*=1.0-y_*0.05;' : ''} ${K === 1 || K === 2 ? (id === 'b350' ? 'if(hu<0.085&&hu>-0.05){ float b=st(0.075-hu); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.016),b); kR+=b*0.25; }' : 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.86+0.035,smoothstep(0.05,0.0,hu)*0.6);') : ''} }
+      float a_=texture2D(kD,vec2(P.x*0.035,q_*0.45)).g, b_=texture2D(kD,vec2(P.x,q_)*0.17).g, un=smoothstep(0.1,-0.9,oN.y); float di=${f(V.d * (MIL(id) ? 0.8 : 0.55))}*(smoothstep(0.5,1.0,a_)*0.35+smoothstep(0.55,0.95,b_)*0.18+un*0.4);
+      diffuseColor.rgb*=1.0-${f(V.k)}*min(g_,2.5); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.62,0.59,0.54),di); kR=di*0.2+(b_-0.5)*0.05;
+      { float n_=texture2D(kD,vec2(P.x*0.11,q_*1.7)).g; is*=0.45+0.75*n_; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.030,0.028,0.026),clamp(is,0.0,1.0)*0.72); kR+=is*0.35; ${K === 0 ? 'float y_=smoothstep(0.62,0.95,texture2D(kD,vec2(P.x*1.3,P.y*0.06)).g)*step(0.5,abs(oN.z)); diffuseColor.rgb*=1.0-y_*' + (MIL(id) ? '0.010' : '0.0') + ';' : ''} ${K === 1 || K === 2 ? (id === 'b350' ? 'if(hu<0.085&&hu>-0.05){ float b=st(0.075-hu); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.016),b); kR+=b*0.25; }' : 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.86+0.035,smoothstep(0.05,0.0,hu)*0.6);') : ''} }
       ${kc}
       ${win ? `if(abs(oN.z)>0.3){ float wd=9.0,wi=0.0,wy=0.0; ${win} float w0=1.0-st(wd), fr=(1.0-st(wd-0.035))-w0; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.42,0.44,0.46),fr*0.75); float h=fract(sin(wi*12.99+sign(P.z)*3.1)*43758.5), bl=step(0.70,h)*step(1.0-2.0*fract(h*7.3),wy); vec3 gl=mix(vec3(0.012,0.016,0.021),vec3(0.40,0.41,0.41),bl*0.8); diffuseColor.rgb=mix(diffuseColor.rgb,gl,w0); kG=w0; kE=w0*(0.35+0.65*fract(h*3.7))*(1.0-bl*0.75); }` : ''}`,
       )
@@ -350,7 +350,7 @@ FM.skin = function (m, id, K) {
       .replace(
         '#include <clearcoat_normal_fragment_begin>',
         GX.hi
-          ? `{ vec2 w_=6.2832*yk; float fd=1.0-smoothstep(0.10,0.32,max(fwidth(yk.x),fwidth(yk.y))); vec3 t_=cross(normal,oX); t_/=max(length(t_),0.02); vec2 a_=${f({ f16: 0.004, c172: 0.013, hurkus: 0.009, b350: 0.009, g650: 0.005, b738: 0.0075, b744: 0.0085, kaan: 0.003, hurjet: 0.005 }[id] || 0.008)}*fd*vec2(sin(w_.x)*(0.6+0.4*cos(w_.y)),sin(w_.y)*(0.6-0.4*cos(w_.x))); normal=normalize(normal+${K === 1 || K === 2 ? 't_*a_.x+oX*a_.y' : 'oX*a_.x+t_*a_.y'}); }\n#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\n clearcoatNormal=normal;\n#endif`
+          ? `{ vec2 w_=6.2832*yk; float fd=1.0-smoothstep(0.10,0.32,max(fwidth(yk.x),fwidth(yk.y))); vec3 t_=cross(normal,oX); t_/=max(length(t_),0.02); vec2 a_=${f({ f16: 0.0028, c172: 0.006, hurkus: 0.0045, b350: 0.0035, g650: 0.0014, b738: 0.0018, b744: 0.002, a380: 0.0018, kaan: 0.002, hurjet: 0.003 }[id] || 0.004)}*fd*vec2(sin(w_.x)*(0.6+0.4*cos(w_.y)),sin(w_.y)*(0.6-0.4*cos(w_.x))); normal=normalize(normal+${K === 1 || K === 2 ? 't_*a_.x+oX*a_.y' : 'oX*a_.x+t_*a_.y'}); }\n#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\n clearcoatNormal=normal;\n#endif`
           : '#include <clearcoat_normal_fragment_begin>',
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=kW*kE*kN;');
@@ -361,9 +361,9 @@ FM.skin = function (m, id, K) {
 const FINS = ['Parlak', 'Mat', 'Metalik', 'Krom'];
 FM.finish_ = function (m, fin, mil) {
   const q = [
-    [0, mil ? 0.45 : 0.3, mil ? 0.3 : 0.85], // hafif parlak
+    [0, GX.q !== 'low' ? (mil ? 0.34 : 0.24) : mil ? 0.27 : 0.19, mil ? 0.7 : 1], // verniklenmiş, hafif parlak
     [0, 0.82, 0],
-    [0.65, 0.34, 0.8],
+    [0.78, 0.25, 0.9],
     [1, 0.09, 0.4],
   ][fin];
   m.metalness = q[0];
@@ -375,8 +375,8 @@ FM.paints = function (id, P, fi) {
     hi = GX.hi,
     mil = MIL(id),
     mk = (K) => {
-      const m = hi ? new T.MeshPhysicalMaterial({ clearcoat: 0.7, clearcoatRoughness: 0.08 }) : new T.MeshStandardMaterial();
-      m.envMapIntensity = 1.25;
+      const m = GX.q !== 'low' ? new T.MeshPhysicalMaterial({ clearcoat: 0.7, clearcoatRoughness: mil ? 0.13 : 0.06 }) : new T.MeshStandardMaterial();
+      m.envMapIntensity = hi ? 1.35 : 1.5;
       return K < 0 ? m : FM.skin(m, id, K);
     };
   const t = { paint: mk(0), pw: mk(1), pt: mk(2), pn: mk(3), pod: mk(-1), stripe: new T.MeshStandardMaterial({ roughness: 0.35 }) };
@@ -407,8 +407,9 @@ FM.paints = function (id, P, fi) {
         envMapIntensity: 2,
       });
   if (JET(id)) {
-    t.cglass.color.set('#b7aa86');
-    t.cglass.opacity = 0.2;
+    // füme cam: F-16'nınki hafif altın renkli
+    t.cglass.color.set(id === 'f16' ? '#75683f' : id === 'kaan' ? '#5a5a52' : '#6f838c');
+    t.cglass.opacity = id === 'f16' ? 0.3 : id === 'kaan' ? 0.3 : 0.2;
   }
   // kanopi: kenara doğru ayna gibi parlar, ortası saydam
   t.cglass.customProgramCacheKey = () => 'cgl';
@@ -467,8 +468,15 @@ FM.decal1 = function (g, hit, mt, cx, cy, w, h, flip, nx, ny) {
         ok = false;
         break;
       }
+      // yüzey bir anda uzaklaşıyorsa (kanat ucu, depo) işaret oraya şerit gibi uzamasın
+      const z = q.point.z - sd * 0.012,
+        c = i % (nx + 1);
+      if ((c && Math.abs(z - p.getZ(i - 1)) > (3.2 * w) / nx + 0.05) || (i > nx && Math.abs(z - p.getZ(i - nx - 1)) > (4 * h) / ny + 0.05)) {
+        ok = false;
+        break;
+      }
       if (flip && sd < 0) u.setX(i, 1 - u.getX(i));
-      p.setXYZ(i, x, y, q.point.z - sd * 0.012);
+      p.setXYZ(i, x, y, z);
     }
     if (!ok) continue;
     G.computeVertexNormals();
@@ -502,12 +510,12 @@ const FONTS = [
 ];
 const TXP = {
   c172: { body: [-1.55, 0.03, 2.1, 0.26], reg: [-3.35, 0.2, 1.35, 0.27], nose: [1.35, -0.08, 0.9, 0.2], tail: [-5.15, 1.15, 0.6, 0.2] },
-  hurkus: { body: [-1.9, 0.1, 1.9, 0.26], reg: [-3.75, 0.18, 1.2, 0.24], nose: [2.75, 0.0, 1.3, 0.24], tail: [-5.35, 0.95, 0.7, 0.2] },
-  b350: { body: [0.0, -0.22, 3.4, 0.28], reg: [-4.15, 0.55, 1.25, 0.2], nose: [4.2, -0.2, 0.9, 0.2], tail: [-6.4, 1.7, 0.9, 0.28] },
+  hurkus: { body: [-1.9, 0.1, 1.9, 0.26], reg: [-3.75, 0.18, 1.2, 0.24], nose: [1.05, 0.12, 1.2, 0.22], tail: [-5.35, 0.95, 0.7, 0.2] },
+  b350: { body: [0.0, -0.22, 3.4, 0.28], reg: [-4.15, 0.55, 1.25, 0.2], nose: [4.35, 0.12, 0.9, 0.17], tail: [-6.4, 1.7, 0.9, 0.28] },
   g650: { body: [3.4, -0.28, 6, 0.5], reg: [-6.6, 0.98, 1.75, 0.31], nose: [12.4, -0.15, 1.6, 0.34], tail: [-11.3, 3.2, 1.7, 0.6] },
   f16: { body: [-1.6, 0.5, 1.8, 0.2], reg: [-5.0, 1.3, 0.95, 0.2], nose: [5.3, 0.06, 1.2, 0.2], tail: [-4.9, 1.75, 0.8, 0.26] },
-  b738: { body: [7.6, 1.17, 6.4, 0.8], reg: [-14.1, 1.35, 2.3, 0.44], nose: [15.2, -0.55, 1.8, 0.42], tail: [-17.0, 4.8, 2.3, 0.9] },
-  b744: { body: [14.6, 2.02, 11.5, 1.44], reg: [-23.2, 2.55, 3.6, 0.7], nose: [27.4, 0.8, 3, 0.62], tail: [-30.4, 7.6, 4.2, 1.6] },
+  b738: { body: [7.6, 1.17, 6.4, 0.8], reg: [-14.1, 1.35, 2.3, 0.44], nose: [12.3, -0.98, 1.9, 0.42], tail: [-17.0, 4.8, 2.3, 0.9] },
+  b744: { body: [14.6, 2.02, 11.5, 1.44], reg: [-23.2, 2.55, 3.6, 0.7], nose: [24.4, -0.95, 3.2, 0.62], tail: [-30.4, 7.6, 4.2, 1.6] },
 };
 // tescil: oyuncu yazmadıysa adından türetilir (TC-XXX, askeri uçakta kuyruk numarası)
 const regOf = (id) => {

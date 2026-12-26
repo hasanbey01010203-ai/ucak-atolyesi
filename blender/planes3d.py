@@ -272,21 +272,64 @@ class Plane:
             f = loft('fr', S, M['paint']); sharp_auto(f, 60); o.append(f)
         s.out.append(join(o, nm)); s.spec['gear'].append([nm, [x, y, z], ax, round(r, 3), sg])
 
+    def halka(s, D, W, m, off, n=72, nr=5):   # penceresi açık kapı: dış çizgi D, boşluk W (iki çizgi de aynı ışınlarla kesilir)
+        cx = sum(p[0] for p in W) / len(W); cy = sum(p[1] for p in W) / len(W)
+        def isin(P, a):
+            dx, dy = math.cos(a), math.sin(a); r = 0
+            for p, q in zip(P, P[1:] + P[:1]):
+                ex, ey = q[0] - p[0], q[1] - p[1]; k = dx * ey - dy * ex
+                if abs(k) < 1e-9: continue
+                t = ((p[0] - cx) * ey - (p[1] - cy) * ex) / k; u = ((p[0] - cx) * dy - (p[1] - cy) * dx) / k
+                if t > 0 and -1e-6 <= u <= 1 + 1e-6: r = max(r, t)
+            return r
+        bm = bmesh.new(); R = []; AA = sorted([P2 * i / n for i in range(n)] + [math.atan2(p[1] - cy, p[0] - cx) % P2 for p in list(W) + list(D)])
+        for a in AA:
+            r1 = isin(D, a); r0 = isin(W, a); q = []
+            if r0 > r1 - .012: R.append(None); continue   # pencere kapı çizgisini aşıyor: orada kapı sacı yok
+            for j in range(nr + 1):
+                r = L_(r0, r1, j / nr); h = s.hit('y', cx + r * math.cos(a), cy + r * math.sin(a), 1); q.append(bm.verts.new(h[0] + h[1] * off) if h else None)
+            R.append(q)
+        for A, B in zip(R, R[1:] + R[:1]):
+            if A is None or B is None: continue
+            for j in range(nr):
+                f = [A[j], A[j + 1], B[j + 1], B[j]]
+                if None in f or max((a.co - b.co).length for a in f for b in f) > 1.2: continue
+                fc = bm.faces.new(f); fc.normal_update(); (fc.normal.y < 0) and fc.normal_flip()
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); ob = obj_from_bm(bm, 'dc', m); sharp_auto(ob, 50); s.parts.append(ob)
+
     def door(s, x, z, w, h, win=None):   # sol kapı: menteşe önde
-        s.decal('y', 1, s.rr(x, z, w + (.012 if w != .92 else -.03), h + (.012 if w != .92 else -.03), 6, 20), M['i_door'], .010, False, 6, 3)
+        A = s.rr(x, z, w + (.012 if w != .92 else -.03), h + (.012 if w != .92 else -.03), 6, 20); B = s.rr(x, z, w - .01, h - .01, 6, 20); cut = bool(s.spec.get('cut')) and bool(win); GW = None
+        if cut: mx = sum(p[0] for p in win) / len(win); GW = min((q[1] for q in s.spec['cut'] if q[0] == 'y'), key=lambda P: abs(sum(p[0] for p in P) / len(P) - mx))   # kapı penceresi gövde penceresiyle aynı çizgide
+        s.halka(A, GW, M['i_door'], .010) if cut else s.decal('y', 1, A, M['i_door'], .010, False, 6, 3)
         keep = s.parts; s.parts = []; hp = s.hit('y', x + w / 2, z, 1)[0]
-        s.decal('y', 1, s.rr(x, z, w - .01, h - .01, 6, 20), M['paint'], .020, False, 6, 3); s.decal('y', 1, win or s.rr(x, z + h * .22, w * .3, h * .16, 3, 12), M['glass'], .027, False, 3, 2) if win != 0 else None; s.decal('y', 1, s.rr(x - w * .3, z - .05, .16, .04, 4, 8), M['chrome'], .033, False, 1, 1)
+        s.halka(B, GW, M['paint'], .020) if cut else s.decal('y', 1, B, M['paint'], .020, False, 6, 3); s.decal('y', 1, win or s.rr(x, z + h * .22, w * .3, h * .16, 3, 12), M['cglass' if cut else 'glass'], .024 if cut else .027, False, 5 if cut else 3, 6 if cut else 2) if win != 0 else None; s.decal('y', 1, s.rr(x - w * .3, z - .05, .16, .04, 4, 8), M['chrome'], .033, False, 1, 1)
         d = join(s.parts, 'dr_' + s.v['id']); s.parts = keep
         bk = d.copy(); bk.data = d.data.copy(); bk.data.flip_normals(); bpy.context.scene.collection.objects.link(bk); d = join([d, bk], 'dr_' + s.v['id'])
         s.out.append(d); s.spec['door'] = dict(p=[round(v, 3) for v in hp], c=[x, round(hp.y, 3), z], w=w, h=h, fl=round(z - h / 2, 3))
 
     def canopy(s, F, bows, hole, gm='glass'):   # açılır kanopi: menteşe arkada
-        s.kanF = F; s.cat = cat; body = s.parts[-1]; bm = bmesh.new(); bm.from_mesh(body.data); x0, x1, w = hole
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z > .25 and x0 < f.calc_center_median().x < x1 and max(abs(v.co.y) for v in f.verts) < min(w, cat(sorted(F), f.calc_center_median().x)[0] + .012)], context='FACES'); bm.to_mesh(body.data); bm.free(); sharp_auto(body, 50)
+        s.kanF = F; s.cat = cat; body = s.parts[-1]; bm = bmesh.new(); bm.from_mesh(body.data); x0, x1, w = hole; bt = s.tree(body)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z > .25 and x0 < f.calc_center_median().x < x1 and max(abs(v.co.y) for v in f.verts) < min(w, cat(sorted(F), f.calc_center_median().x)[0] + .012)], context='FACES')
+        SF = sorted(F)   # kesik kenar cam tabanının çizgisine çekilir: basamak basamak diş kalmaz
+        for v in {v for e in bm.edges if e.is_boundary for v in e.verts if x0 - .4 < v.co.x < x1 + .4}:
+            t_ = min(w, cat(SF, min(max(v.co.x, SF[0][0]), SF[-1][0]))[0] - .010)
+            if t_ > .03 and abs(v.co.y) > .55 * t_:
+                h = bt.ray_cast(Vector((v.co.x, math.copysign(t_, v.co.y), 9)), Vector((0, 0, -1)))[0]
+                if h: v.co = h
+        bm.to_mesh(body.data); bm.free(); sharp_auto(body, 50)
         keep = s.parts; s.parts = []; s.fus(30, .11, F, 'cn', []); s.parts[-1].data.materials[0] = M[gm]
         for x, h, z0, z1 in bows: R = [(x, h * math.cos(a), z0 + (z1 - z0) * math.sin(a)) for a in [math.pi * k / 14 for k in range(15)]]; s.add(*[rbeam(a, b, .055, .03, M['i_dark'], (1, 0, 0), n=8) for a, b in zip(R, R[1:])])
         R = [(x, hw, zb) for x, hw, zb, *_ in sorted(F)]; Q = [(L_(R[0][0], R[-1][0], i / 26), *cat(R, L_(R[0][0], R[-1][0], i / 26))) for i in range(27)]
         for sg in (1, -1): s.add(tube([(x, sg * y, z + .006) for x, y, z in Q], .017, M['i_dark'], 8, 1, .8)); s.add(tube([(x, sg * (y + .012), z - .012) for x, y, z in Q[1:-1]], .012, M['rig'], 6, 1))
+        # kanopi eşiği: camın altından gövde yüzeyine inen düzgün pervaz (kesik kenarın dişleri görünmesin)
+        for sg in (1, -1):
+            bm = bmesh.new(); G = []
+            for x, y, z in Q:
+                h = bt.ray_cast(Vector((x, sg * (y + .075), z + 1.2)), Vector((0, 0, -1)))[0]; zz = h.z + .004 if h else z - .03
+                G.append([bm.verts.new((x, sg * (y - .015), z + .016)), bm.verts.new((x, sg * (y + .020), max(z + .014, zz))), bm.verts.new((x, sg * (y + .075), zz))])
+            for a_, b_ in zip(G, G[1:]):
+                for j in range(2): q_ = bm.faces.new((a_[j], b_[j], b_[j + 1], a_[j + 1])); q_.normal_update(); q_.normal_flip() if q_.normal.z < 0 else None
+            o = obj_from_bm(bm, 'pv', M['paint']); sharp_auto(o, 50); keep.append(o)
         c = join(s.parts, 'cn_' + s.v['id']); s.parts = keep; hx, hz = min(q[0] for q in F), min(q[2] for q in F); move(c, -hx, 0, -hz); s.out.append(c); s.spec['canopy'] = [hx, 0, hz]
 
     def light(s, k, x, y, z):   # seyir ışığı
@@ -296,9 +339,18 @@ class Plane:
         s.add(sphere('li', .032 + .0009 * s.v['span'], loc=(x, y, z), seg=8, rings=5, material=M['tail' if k == 'r' else 'head'])); s.spec['lights'].append([k, round(x, 3), round(y, 3), round(z, 3)])
 
     def done(s):
+        if s.spec.get('canopy') or s.spec.get('cut'): s.spec['sec'] = [[round(float(v), 3) for v in q[:5]] for q in (sorted(s.gov[0][1]) if s.gov else sorted(s.v['F']))]   # gövde kesitleri: oyun, iç parçaları dıştan bakarken bunun içinde tutar
+        if hasattr(s, 'kanF'): s.spec['kn'] = [[round(float(v), 3) for v in q[:5]] for q in sorted(s.kanF)]
         s.out.append(join(s.parts, 'pl_' + s.v['id']))
         if s.ncl: s.out.append(join(s.ncl, 'nc_' + s.v['id']))   # sökülebilir motor kaportaları
         return s
+
+
+def kano(p, X, bows, hole):   # cam: (x, yarı en, tepe, köşelilik); tabanı gövdenin üstüne kendi oturur, arkası sırta karışır
+    B = sorted(p.gov[0][1]) if p.gov else sorted(p.v['F']); F = []
+    for x, w, zt, e in X:
+        W, zb, zu, k = cat(B, x)[:4]; F.append((x, w, (zb + zu) / 2 + (zu - zb) / 2 * max(0, 1 - min(1, w / W) ** k) ** (1 / k) - .035, zt, e))
+    G = sorted(F); p.kano_ = (X, bows); p.canopy(F, [(x, cat(G, x)[0] + .003, cat(G, x)[1], cat(G, x)[2] + .006) for x in bows], hole, 'cglass')
 
 
 # ===================== GERÇEK UÇAKLAR: gerçek boy, kanat açıklığı, yükseklik =====================
@@ -490,8 +542,8 @@ def c172():   # Cessna 172 Skyhawk: boy 8,28  kanat 11,0  yükseklik 2,72
 
 
 def hurkus():   # TUSAŞ Hürkuş: boy 11,17  kanat 9,96  yükseklik 3,70
-    p = Plane(id='hurkus', hg=3.7, gh=1.55, eye=(.80, 0, .96), span=9.96, len=11.17, F=[(-6.75, .03, .24, .38, 2), (-6.4, .08, .16, .43, 2), (-4.6, .22, -.16, .52, 2.2), (-3.0, .36, -.44, .58, 2.4), (-1.6, .455, -.64, .60, 2.6), (0, .50, -.74, .58, 2.7), (1.4, .505, -.74, .50, 2.7), (2.2, .49, -.70, .40, 2.6), (3.0, .43, -.62, .28, 2.4), (3.5, .345, -.50, .19, 2.2), (3.72, .27, -.39, .12, 2.05)])
-    p.fus(60, .10); p.canopy([(-2.75, .03, .56, .62, 2), (-2.3, .20, .50, .86, 2.1), (-1.5, .36, .46, 1.24, 2.2), (-.6, .405, .44, 1.42, 2.3), (.3, .405, .42, 1.38, 2.3), (1.0, .37, .40, 1.17, 2.2), (1.6, .27, .38, .82, 2.1), (2.05, .05, .37, .46, 2)], [(1.02, .378, .40, 1.17), (-.28, .413, .43, 1.42), (-1.62, .35, .46, 1.21)], (-2.1, 1.75, .36), 'cglass')
+    p = Plane(id='hurkus', hg=3.7, gh=1.55, eye=(.35, 0, .98), span=9.96, len=11.17, F=[(-6.75, .03, .24, .38, 2), (-6.4, .08, .16, .43, 2), (-4.6, .22, -.16, .52, 2.2), (-3.0, .36, -.44, .58, 2.4), (-1.6, .455, -.64, .60, 2.6), (0, .50, -.74, .58, 2.7), (1.4, .505, -.74, .50, 2.7), (2.2, .49, -.70, .40, 2.6), (3.0, .43, -.62, .28, 2.4), (3.5, .345, -.50, .19, 2.2), (3.72, .27, -.39, .12, 2.05)])
+    p.fus(60, .10); kano(p, [(-3.1, .20, .60, 2), (-2.6, .30, .90, 2.1), (-1.9, .385, 1.24, 2.2), (-1.0, .415, 1.42, 2.3), (-.2, .41, 1.39, 2.3), (.5, .37, 1.20, 2.2), (1.1, .25, .86, 2.1), (1.55, .06, .52, 2)], [.56, -.72, -2.0], (-2.6, 1.3, .37))
     p.wing([(0, 1.30, 2.45, -.58), (.5, 1.22, 2.35, -.56), (4.75, .74, 1.22, -.17), (4.98, .52, .86, -.14)], .14, .74, [('fl', .62, 2.7), ('ai', 2.78, 4.65)], m='pw'); p.wing([(0, -5.05, 1.42, .33), (1.85, -5.45, .86, .36), (2.0, -5.66, .58, .36)], .10, .6, [('el', .16, 1.86)], m='pw')
     p.wing([(.40, -2.9, 3.35, 0), (.72, -4.35, 2.0, 0), (2.02, -5.60, 1.20, 0), (2.15, -5.85, .86, 0)], .10, .64, [('ru', .50, 2.0)], True, m='pt'); p.wing([(-.15, -4.2, 1.5, 0), (-.42, -4.75, .8, 0)][::-1], .05, m='paint', vert=True)
     p.prop(3.78, 0, -.13, 1.2, 5, hub=.27, m='carbon')
@@ -556,13 +608,13 @@ def g650():   # Gulfstream G650: boy 30,41  kanat 30,36  yükseklik 7,82
 
 
 def f16():   # F-16C: boy 15,06  kanat 9,96 (füzelerle)  yükseklik 5,09
-    p = Plane(id='f16', hg=5.09, gh=1.92, eye=(3.80, 0, .96), span=9.96, len=15.06, ls=1.1, zm=.48, F=[(-5.9, .56, -.52, .50, 2), (-5.2, .62, -.58, .55, 2.05), (-3.6, .72, -.66, .62, 2.1), (-1.5, .78, -.70, .70, 2.15), (.6, .74, -.62, .78, 2.15), (2.0, .64, -.50, .80, 2.1), (3.2, .605, -.43, .73, 2.1), (4.6, .575, -.42, .61, 2.1), (5.5, .50, -.42, .465, 2.05), (6.2, .405, -.385, .31, 2), (6.8, .29, -.33, .155, 2), (7.25, .18, -.265, .03, 2), (7.55, .09, -.20, -.04, 2), (7.7, .03, -.145, -.095, 2)])
-    p.fus(68, .10); p.canopy([(.9, .03, .77, .82, 2), (1.6, .21, .70, .955, 2), (2.4, .35, .61, 1.12, 2.05), (3.2, .43, .55, 1.235, 2.1), (3.8, .45, .51, 1.262, 2.1), (4.45, .425, .48, 1.165, 2.05), (5.05, .34, .45, .935, 2), (5.55, .215, .42, .675, 2), (5.85, .09, .40, .50, 2), (5.95, .02, .39, .43, 2)], [(2.72, .382, .59, 1.168)], (1.5, 5.5, .40), 'cglass')
+    p = Plane(id='f16', hg=5.09, gh=1.92, eye=(3.72, 0, .98), span=9.96, len=15.06, ls=1.1, zm=.48, F=[(-5.9, .56, -.52, .50, 2), (-5.2, .62, -.58, .55, 2.05), (-3.6, .72, -.66, .62, 2.1), (-1.5, .78, -.70, .70, 2.15), (.6, .74, -.62, .78, 2.15), (2.0, .64, -.50, .80, 2.1), (3.2, .605, -.43, .73, 2.1), (4.6, .575, -.42, .61, 2.1), (5.5, .50, -.42, .465, 2.05), (6.2, .405, -.385, .31, 2), (6.8, .29, -.33, .155, 2), (7.25, .18, -.265, .03, 2), (7.55, .09, -.20, -.04, 2), (7.7, .03, -.145, -.095, 2)])
+    p.fus(68, .10); p.canopy([(1.45, .08, .755, .82, 2), (2.1, .28, .70, .985, 2), (2.8, .42, .60, 1.19, 2.05), (3.5, .475, .545, 1.315, 2.1), (4.0, .475, .50, 1.325, 2.1), (4.5, .42, .475, 1.17, 2.05), (5.0, .275, .45, .85, 2), (5.3, .14, .43, .62, 2), (5.45, .04, .42, .50, 2)], [(2.72, .412, .61, 1.17)], (1.95, 5.05, .41), 'cglass')
     # gövde omuzları ve kök uzantıları (LEX)
     p.fus(60, .12, [(-6.2, .92, -.10, .10, 2), (-5.2, 1.12, -.20, .22, 2.4), (-3.4, 1.26, -.32, .34, 2.6), (-1.0, 1.32, -.36, .36, 2.6), (1.0, 1.30, -.30, .32, 2.4), (2.2, 1.14, -.17, .20, 2.2), (3.2, .90, -.07, .12, 2), (4.2, .68, -.02, .07, 2), (5.0, .53, .0, .04, 2)], 'om', []); omt = p.bvhs.pop()
     # hava alığı: gülen ağız
-    I = [(3.95, .67, -1.08, -.50, 2.25), (3.6, .71, -1.12, -.44, 2.3), (2.6, .77, -1.15, -.33, 2.45), (1.2, .81, -1.12, -.25, 2.6), (-.8, .82, -1.03, -.2, 2.6), (-2.6, .76, -.84, -.2, 2.5), (-4.4, .62, -.62, -.2, 2.3), (-5.4, .4, -.52, -.2, 2)]; S = lambda F, k=1.: [[(x, k * hw * math.copysign(abs(math.cos(P2 * q / 56)) ** (2 / e), math.cos(P2 * q / 56)), (zb + zt) / 2 + k * (zt - zb) / 2 * math.copysign(abs(math.sin(P2 * q / 56)) ** (2 / e), math.sin(P2 * q / 56))) for q in range(56)] for x, hw, zb, zt, e in F]
-    XI = [I[-1][0] + (I[0][0] - I[-1][0]) * i / 60 for i in range(61)]; o = loft('in', S([(x, *cat(I[::-1], x)) for x in XI]), M['paint'], False); sharp_auto(o, 50); p.add(o); p.bvhs.append(p.tree(o)); p.gov.append(('in', I[::-1], p.bvhs[-1], o)); du = loft('du', S([(3.95, .67, -1.08, -.50, 2.25), (3.4, .64, -1.06, -.46, 2.25), (2.6, .57, -.98, -.40, 2.2), (1.6, .47, -.87, -.34, 2.1), (.4, .42, -.80, -.10, 2)], .95), M['duct'], False); du.data.flip_normals(); lp = loft('lp', [S([(3.95, .67, -1.08, -.50, 2.25)], 1.)[0], S([(3.965, .67, -1.08, -.50, 2.25)], .985)[0], S([(3.97, .67, -1.08, -.50, 2.25)], .97)[0], S([(3.94, .67, -1.08, -.50, 2.25)], .95)[0]], M['paint'], False); p.add(du, lp, cyl('bk', .46, .46, .02, 24, M['i_dark'], loc=(.4, 0, -.45), rot=(0, math.pi / 2, 0))); p.add(rbeam((3.6, 0, -.44), (2.4, 0, -.34), .5, .10, M['i_dark']))
+    I = [(3.55, .67, -1.08, -.50, 2.25), (3.2, .71, -1.12, -.44, 2.3), (2.6, .77, -1.15, -.33, 2.45), (1.2, .81, -1.12, -.25, 2.6), (-.8, .82, -1.03, -.2, 2.6), (-2.6, .76, -.84, -.2, 2.5), (-4.4, .62, -.62, -.2, 2.3), (-5.4, .4, -.52, -.2, 2)]; S = lambda F, k=1.: [[(x, k * hw * math.copysign(abs(math.cos(P2 * q / 56)) ** (2 / e), math.cos(P2 * q / 56)), (zb + zt) / 2 + k * (zt - zb) / 2 * math.copysign(abs(math.sin(P2 * q / 56)) ** (2 / e), math.sin(P2 * q / 56))) for q in range(56)] for x, hw, zb, zt, e in F]
+    XI = [I[-1][0] + (I[0][0] - I[-1][0]) * i / 60 for i in range(61)]; o = loft('in', S([(x, *cat(I[::-1], x)) for x in XI]), M['paint'], False); sharp_auto(o, 50); p.add(o); p.bvhs.append(p.tree(o)); p.gov.append(('in', I[::-1], p.bvhs[-1], o)); du = loft('du', S([(3.55, .67, -1.08, -.50, 2.25), (3.05, .64, -1.06, -.46, 2.25), (2.6, .57, -.98, -.40, 2.2), (1.6, .47, -.87, -.34, 2.1), (.4, .42, -.80, -.10, 2)], .95), M['duct'], False); du.data.flip_normals(); lp = loft('lp', [S([(3.55, .67, -1.08, -.50, 2.25)], 1.)[0], S([(3.565, .67, -1.08, -.50, 2.25)], .985)[0], S([(3.57, .67, -1.08, -.50, 2.25)], .97)[0], S([(3.54, .67, -1.08, -.50, 2.25)], .95)[0]], M['paint'], False); p.add(du, lp, cyl('bk', .46, .46, .02, 24, M['i_dark'], loc=(.4, 0, -.45), rot=(0, math.pi / 2, 0))); p.add(rbeam((3.2, 0, -.44), (2.2, 0, -.34), .5, .10, M['i_dark']))
     [p.add(slab([(.45, .10 * math.cos(a), -.45 + .10 * math.sin(a)), (.45, .41 * math.cos(a), -.45 + .34 * math.sin(a)), (.40, .41 * math.cos(a + .14), -.45 + .34 * math.sin(a + .14)), (.40, .10 * math.cos(a + .3), -.45 + .10 * math.sin(a + .3))], .008, M['ti'], ref=(99, 0, 0))) for a in [P2 * k / 24 for k in range(24)]]
     p.wing([(.9, 1.92, 4.22, .0), (1.3, 1.61, 3.91, .0), (4.62, -1.18, 1.12, .0)], .042, .77, [('fl', 1.42, 3.55), ('ai', 3.62, 4.5)], m='pw', sl=((1.46, 4.54),), slm='pw'); [p.add(rbeam((-.35, sg * 4.68, .0), (-2.75, sg * 4.68, .0), .09, .11, M['pw'], (0, 0, 1))) for sg in (1, -1)]
     for q in p.spec['surf']: q[1] = 'lf' if q[1] == 'sl' else q[1]
@@ -579,10 +631,10 @@ def f16():   # F-16C: boy 15,06  kanat 9,96 (füzelerle)  yükseklik 5,09
         S_ = [[(x, sg * (.72 + a * w), z) for a, z in ((0, h), (1, h * .6), (1, -h * .6), (0, -h))] for x, w, h in ((-4.6, .42, .22), (-5.6, .42, .20), (-6.55, .36, .05))]; o = loft('ab', S_, M['paint']); p.add(o); p.nas.append(('uc', S_, p.tree(o), 'pl_f16')); p.add(slab([(-3.05, sg * .52, -.50), (-4.55, sg * .46, -.45), (-4.75, sg * .78, -1.12), (-3.85, sg * .80, -1.16)], .05, M['paint'], ref=(0, sg * 9, 0)), slab([(-3.05, sg * .50, -.50), (-4.55, sg * .44, -.45), (-4.75, sg * .76, -1.12), (-3.85, sg * .78, -1.16)], .001, M['paint'], ref=(0, -sg * 9, 0)))
         # yakın uçuş ışık şeritleri, uçuş veri sondası, menteşeler
         for P in ([(5.0, .10), (3.9, .10), (3.9, .155), (5.0, .155)],): p.decal('y', sg, P, M['form'], .005, False, 1, 6)
-        p.decal('y', sg, [(-4.35, 2.55), (-4.95, 2.55), (-4.98, 2.62), (-4.38, 2.62)], M['form'], .005, False, 1, 4) if 0 else p.add(slab([(-4.55, sg * .055, 2.45), (-5.15, sg * .05, 2.45), (-5.18, sg * .05, 2.52), (-4.58, sg * .055, 2.52)], .03, M['form'], ref=(0, sg * 99, 0)))
+        p.decal('y', sg, [(-4.35, 2.55), (-4.95, 2.55), (-4.98, 2.62), (-4.38, 2.62)], M['form'], .005, False, 1, 4) if 0 else p.add(slab([(-5.15, sg * .055, 2.45), (-5.75, sg * .05, 2.45), (-5.78, sg * .05, 2.52), (-5.18, sg * .055, 2.52)], .03, M['form'], ref=(0, sg * 99, 0)))
         P = [(-.25, sg * .22), (-1.45, sg * .22), (-1.45, sg * .74), (-.25, sg * .74)]; p.kuyu(P); p.kapak([(-.27, sg * .24), (-1.43, sg * .24), (-1.43, sg * .72), (-.27, sg * .72)], 0, 1); P = [(3.35, 0), (2.25, 0), (2.25, sg * .19), (3.35, sg * .19)]; p.kuyu(P); p.kapak([(3.33, sg * .006), (2.27, sg * .006), (2.27, sg * .19), (3.33, sg * .19)], 2, 3) if sg > 0 else None
         p.add(cyl('ek', .05, .05, .012, 18, M['p_steel'], loc=(5.2, sg * .53, -.02), rot=(math.pi / 2, 0, 0)))
-    p.wing([(.45, -1.4, 4.75, 0), (.80, -2.95, 3.35, 0), (2.90, -5.12, 1.30, 0), (3.14, -5.40, 1.02, 0)], .055, .74, [('ru', .92, 2.72)], True, m='pt'); p.fus(28, .11, [(-1.2, .02, .60, .70, 2), (-2.4, .13, .50, .84, 2), (-4.6, .17, .45, .90, 2.2), (-6.3, .15, .48, .86, 2.2), (-6.65, .08, .56, .78, 2)], 'ks', []); p.bvhs.pop()
+    p.wing([(.45, -1.75, 4.55, 0), (.80, -3.35, 3.15, 0), (2.90, -5.62, 1.32, 0), (3.14, -5.90, 1.04, 0)], .055, .74, [('ru', .92, 2.72)], True, m='pt'); p.fus(28, .11, [(-1.2, .02, .60, .70, 2), (-2.4, .13, .50, .84, 2), (-4.6, .17, .45, .90, 2.2), (-6.3, .15, .48, .86, 2.2), (-6.65, .08, .56, .78, 2)], 'ks', []); p.bvhs.pop()
     # lüle: 15 yaprak, derz ve iç yüz; oyun itkiye göre açar kapar
     p.add(rev([(-5.72, .585), (-5.9, .598), (-6.04, .603), (-6.075, .598)], M['nozz'], 60)); N_ = 15; p.add(*[rev([(-6.06, .566), (-6.52, .497), (-6.925, .405)], M['nozz'], 60, q_) for q_ in (False, True)])   # yapraklar açılınca aradan gökyüzü görünmesin
     for k in range(N_):
@@ -604,11 +656,11 @@ def f16():   # F-16C: boy 15,06  kanat 9,96 (füzelerle)  yükseklik 5,09
     for i in range(4): p.add(slab([(5.78 - i * .001, (i - 1.5) * .055, .365), (5.66, (i - 1.5) * .055, .38), (5.66, (i - 1.5) * .055, .495), (5.72, (i - 1.5) * .055, .49)], .006, M['paint'], ref=(0, 99, 0)), slab([(5.78, (i - 1.5) * .055, .365), (5.66, (i - 1.5) * .055, .38), (5.66, (i - 1.5) * .055, .495), (5.72, (i - 1.5) * .055, .49)], .0005, M['paint'], ref=(0, -99, 0)))   # dost-düşman tanıma antenleri
     gear(p, 3.05, 0, -1.0, .23, .15, 1, lamp=True); gear(p, -.85, .72, -.86, .35, .22, 1, lean=.46, ax='y', thick=.8, doors=False); gear(p, -.85, -.72, -.86, .35, .22, 1, lean=.46, ax='y', thick=.8, doors=False); bicak(p, .3, .18, .18); bicak(p, 1.8, .16, .16, -1); bicak(p, -2.2, .16, .16, -1); wick(p, ((3.7, -2.05, .0), (4.45, -2.25, .0)), 3, .12)
     p.add(rbeam((-4.9, 0, -.60), (-6.5, 0, -.66), .06, .05, M['p_steel']), rbeam((-6.45, 0, -.66), (-6.62, 0, -.72), .10, .04, M['p_steel']))   # yakalama kancası
-    p.light('r', 3.6, .66, -.72); p.light('g', 3.6, -.66, -.72); p.light('s', -6.3, 0, 3.15); p.light('l', 3.2, .18, -1.45); return p.done()
+    p.light('r', 3.2, .70, -.72); p.light('g', 3.2, -.70, -.72); p.light('s', -6.8, 0, 3.15); p.light('l', 3.2, .18, -1.45); return p.done()
 
 
 def b738():   # Boeing 737-800: boy 39,5  kanat 35,8  yükseklik 12,5
-    p = Plane(id='b738', hg=12.5, gh=3.30, eye=(15.75, .53, .98), span=35.8, len=39.5, ls=2, zc=0., bn=1, F=[(-19.6, .10, 1.22, 1.50, 2), (-18.6, .34, .86, 1.66, 2), (-16.6, .80, .14, 1.84, 2), (-14.2, 1.24, -.74, 1.94, 2), (-11.6, 1.61, -1.50, 1.99, 2), (-9.0, 1.82, -1.90, 2.0, 2), (-6.4, 1.88, -2.0, 2.0, 2), (12.4, 1.88, -2.0, 2.0, 2), (13.9, 1.85, -1.97, 1.97, 2), (15.0, 1.755, -1.89, 1.86, 2), (15.8, 1.63, -1.79, 1.60, 2), (16.4, 1.48, -1.67, 1.14, 2), (17.0, 1.245, -1.475, .60, 2), (17.6, .93, -1.235, .15, 2), (18.05, .61, -.99, -.15, 2), (18.32, .33, -.79, -.345, 2), (18.42, .05, -.61, -.52, 2)])
+    p = Plane(id='b738', hg=12.5, gh=3.30, eye=(15.75, .53, .98), span=35.8, len=39.5, ls=2, zc=0., bn=1, F=[(-19.6, .10, 1.22, 1.50, 2), (-18.6, .34, .86, 1.66, 2), (-16.6, .80, .14, 1.84, 2), (-14.2, 1.24, -.74, 1.94, 2), (-11.6, 1.61, -1.50, 1.99, 2), (-9.0, 1.82, -1.90, 2.0, 2), (-6.4, 1.88, -2.0, 2.0, 2), (12.4, 1.88, -2.0, 2.0, 2), (13.9, 1.85, -1.97, 1.97, 2), (15.0, 1.765, -1.905, 1.87, 2), (15.8, 1.655, -1.83, 1.63, 2), (16.4, 1.52, -1.73, 1.17, 2), (16.92, 1.30, -1.565, .66, 2), (17.38, 1.03, -1.345, .245, 2), (17.73, .75, -1.115, -.07, 2), (17.94, .475, -.90, -.285, 2), (18.03, .05, -.62, -.53, 2)])
     p.fus(84, .22); pane(p, 'x', [(.045, .79), (.045, 1.20), (.61, 1.135), (.755, .735)], nr=6, sub=8, gr=.05); pane(p, 'y', [(16.655, .705), (16.205, 1.09), (15.76, 1.125), (15.68, .67)], nr=5, sub=8, gr=.05); pane(p, 'y', [(15.57, .665), (15.65, 1.12), (15.34, 1.085), (15.13, .815)], nr=4, sub=7, gr=.05); silecek(p, (.10, .78), (.50, 1.06), .013)
     fairing(p, [(7.4, .1, -1.98, -1.75, 2.2), (5.6, 1.2, -2.16, -1.1, 2.6), (3, 1.92, -2.28, -.85, 3), (-1.5, 1.94, -2.28, -.85, 3), (-4.4, 1.35, -2.14, -1.1, 2.6), (-6.4, .1, -1.98, -1.7, 2.2)], n=56, dx=.25)
     p.wing([(0, 6.1, 8.9, -1.62), (1.85, 4.45, 7.0, -1.50), (5.6, 2.45, 4.75, -1.12), (17.15, -3.52, 1.50, .10)], .125, .74, [('fl', 2.0, 5.4), ('fl', 6.0, 12.1), ('ai', 12.3, 16.2)], tip=(2.35, 2.1), m='pw', cap='pt', le=True, sl=((5.7, 8.5), (8.55, 11.3), (11.35, 14.1), (14.15, 16.8)), sp=((2.35, 3.95, .60, .73), (4.0, 5.55, .60, .73), (6.2, 7.6, .605, .73), (7.65, 9.05, .605, .73), (9.1, 10.5, .605, .73), (10.55, 11.95, .605, .73)))
@@ -656,12 +708,33 @@ def pilot():   # oturan pilot: kask ve vizör; orijin göz
     o = [sphere('hl', .135, loc=(-.045, 0, .035), seg=20, rings=14, material=M['i_head']), sphere('vz', .118, loc=(.003, 0, .015), seg=18, rings=12, material=M['lens']), box('mk', .085, 0, -.075, .07, .075, .075, M['i_dark'], bev=.025), tube([(.10, 0, -.10), (.12, .06, -.22), (.05, .12, -.36)], .018, M['i_dark'], 7, 4), loft('tr', [[(d * math.cos(P2 * k / 16) - .09, w * math.sin(P2 * k / 16), z) for k in range(16)] for z, w, d in ((-.70, .17, .13), (-.45, .20, .14), (-.27, .215, .13), (-.18, .16, .11), (-.12, .07, .07))], M['g_suit'])]
     for sg in (1, -1): o += [tube([(-.08, sg * .20, -.24), (.05, sg * .27, -.45), (.27, sg * .20, -.53)], lambda t: .06 - .018 * t, M['g_suit'], 9, 4), tube([(-.03, sg * .10, -.70), (.33, sg * .13, -.66), (.42, sg * .13, -1.0)], lambda t: .085 - .025 * t, M['g_suit'], 9, 4), tube([(-.0, sg * .09, -.17), (.055, sg * .10, -.35), (.045, sg * .08, -.62)], .022, M['i_dark'], 6, 3, .4)]
     return join(o, 'ap_pilot')
+def sivil():   # sivil pilot: beyaz gömlek, kulaklık; orijin göz
+    R = lambda z, w, d, x: [(d * math.cos(P2 * k / 16) + x, w * math.sin(P2 * k / 16), z) for k in range(16)]
+    o = [loft('hd', [R(z, w, d, x) for z, w, d, x in ((-.135, .035, .035, -.03), (-.125, .055, .065, -.035), (-.08, .068, .088, -.048), (-.02, .076, .098, -.055), (.04, .078, .100, -.06), (.09, .068, .088, -.065), (.125, .04, .05, -.07), (.135, .008, .01, -.07))], M['skin']),
+         loft('hr', [R(z, w, d, x) for z, w, d, x in ((-.05, .055, .035, -.135), (.0, .080, .070, -.10), (.045, .083, .090, -.080), (.075, .080, .100, -.068), (.11, .062, .078, -.07), (.142, .02, .03, -.075), (.146, .004, .005, -.075))], M['i_dark']),
+         box('nb', .045, 0, -.03, .022, .024, .04, M['skin'], bev=.008), cyl('nk', .05, .058, .12, 12, M['skin'], loc=(-.075, 0, -.165)), tube([(-.06, .088, .0), (-.065, .072, .10), (-.068, 0, .152), (-.065, -.072, .10), (-.06, -.088, .0)], .010, M['i_dark'], 7, 5), tube([(-.055, .092, -.02), (.0, .095, -.07), (.055, .035, -.075)], .005, M['i_dark'], 6, 4), sphere('mi', .012, loc=(.058, .03, -.075), seg=8, rings=6, material=M['i_dark']),
+         loft('tr', [R(z, w, d, -.09) for z, w, d in ((-.70, .165, .125), (-.45, .185, .13), (-.29, .205, .12), (-.215, .165, .10), (-.18, .07, .065))], M['i_head']), box('kr', .012, 0, -.36, .012, .045, .24, M['p_navy'], bev=.004)]
+    for sg in (1, -1):
+        o += [cyl('kl', .036, .036, .032, 14, M['i_dark'], loc=(-.058, sg * .088, -.012), rot=(math.pi / 2, 0, 0)), tube([(-.08, sg * .19, -.255), (.04, sg * .25, -.44)], .058, M['i_head'], 10, 2), tube([(.03, sg * .245, -.43), (.24, sg * .17, -.50)], lambda t: .040 - .010 * t, M['skin'], 9, 3), sphere('ha', .042, loc=(.27, sg * .16, -.505), seg=9, rings=6, material=M['skin']),
+              tube([(-.03, sg * .10, -.70), (.33, sg * .13, -.66), (.42, sg * .13, -1.0)], lambda t: .085 - .025 * t, M['p_navy'], 9, 4), box('ap', -.085, sg * .175, -.205, .09, .055, .012, M['p_navy'], bev=.003)]
+    return join(o, 'ap_sivil')
 def cone(): return join([lathe('k', [(0, .17), (.03, .17), (.04, .12), (.55, .035), (.55, 0)], 16, M['i_red'], axis='Z'), lathe('b', [(.26, .086), (.38, .066)], 16, M['i_head'], axis='Z'), box('t', 0, 0, .015, .36, .36, .03, M['i_dark'])], 'ap_koni')
 
 
 # ===================== KOKPİT (orijin: sol pilotun gözü) =====================
 SC = {}
-def cockpit(id, st, cy, hw, scr, yoke='y', lev=1, roofz=.40, px=.86, seat='i_seat', wide=False):
+def kasnak(HP, kas, hw, px, sill, gz):   # kanopi çerçeveleri içeriden: dışarıdaki çerçevelerle aynı yerde
+    ex, ez, X, bows, dz = kas; X = sorted(X); tip = X[-1][0] - ex
+    for i, xb in enumerate(sorted(bows, reverse=True)):
+        w, zt, e = cat(X, xb)[:3]; dx = xb - ex; on = dx > px - .12; z0 = gz - .01 if on else sill; W = max(w + .02, hw * (.80 if on else .95)); H = zt - ez - .012 - z0
+        R = [(dx, W * (1 if math.cos(a) > 0 else -1) * abs(math.cos(a)) ** (2 / e), z0 + H * math.sin(a) ** (2 / e)) for a in [math.pi * k / 24 for k in range(25)]]
+        HP.append(tube(R, .0115 + .0065 * max(0, min(1, (abs(dx) - .2) / .5)), M['i_dark'], 10, 1))
+        if i == 0 and dz:   # düz ön cam: ortadaki zırhlı camın iki direği
+            q = min(tip - .05, px + .20); t = [p for p in R if abs(p[1]) <= .15 + .02]; zz = lambda y: z0 + H * max(0, 1 - (y / W) ** e) ** (1 / e)
+            for sg in (1, -1): HP.append(tube([(dx, sg * .135, zz(.135)), (q, sg * .125, gz + .012)], .0125, M['i_dark'], 8, 1)); HP.append(tube([(dx, sg * W * .985, z0 + .06), (q - .02, sg * .13, gz + .012)], .010, M['i_dark'], 8, 1)) if dx < q - .1 and dz > 1 else None
+
+
+def cockpit(id, st, cy, hw, scr, yoke='y', lev=1, roofz=.40, px=.86, seat='i_seat', wide=False, kas=None, hud=True, tek=False, ykl=None):
     # cy: gözün orta çizgiden uzaklığı; hw: iç yarı genişlik; scr: [(tür, y, z, w, h)]
     HP = []; o = []; C = -cy; A = lambda *x: o.extend([k for k in x if k]); E = (0, 0, 0); gz = -.175; WL, WR = C + hw, C - hw
     pw = hw * .97; A(slab([(px, C + pw, gz - .02), (px, C - pw, gz - .02), (px - .10, C - pw, -.60), (px - .10, C + pw, -.60)], .03, M['i_panel'], ref=E))
@@ -683,15 +756,16 @@ def cockpit(id, st, cy, hw, scr, yoke='y', lev=1, roofz=.40, px=.86, seat='i_sea
         for sg in (1, -1): A(slab([(xf - .03, C + sg * .13, rf - .02), (xf - .03, C + sg * .47, rf - .02), (xf - .20, C + sg * .47, rf - .05), (xf - .20, C + sg * .13, rf - .05)], .012, M['i_grey'], ref=E))   # güneşlik
         A(cyl('cp', .035, .035, .04, 16, M['i_dark'], loc=(.42, C, rf - .16), rot=(0, math.pi / 2, 0)), box('pc', .43, C, rf - .10, .03, .05, .10, M['i_dark'], bev=.008), tube([(px + .36, C, gz + .02), (.42, C, rf - .07)], .007, M['i_dark'], 8, 3))   # pusula
     elif st == 'cn':   # kabarcık kanopi
-        for x, zt, w in ((px - .1, .24, .95), (-.42, .34, 1.0)):
+        if kas: kasnak(HP, kas, hw, px, sill, gz)
+        for x, zt, w in ((px - .1, .24, .95), (-.42, .34, 1.0)) if not kas else ():
             R = [(x, C + hw * w * math.cos(a), sill + (zt - sill) * math.sin(a)) for a in [math.pi * k / 16 for k in range(17)]]; HP.append(tube(R, .021, M['i_dark'], 12, 2))
         A(slab([(-.75, WL, .05), (-.75, WR, .05), (-.75, WR, -1.08), (-.75, WL, -1.08)], .04, M['i_dark'], ref=E))
     elif st == 'fi':
-        R = [(-.70, C + hw * .97 * math.cos(a), sill + (.24 - sill) * math.sin(a)) for a in [math.pi * k / 18 for k in range(19)]]; HP.append(tube(R, .024, M['i_dark'], 12, 2))   # çerçeve pilotun arkasında: önü bütün cam
+        R = [(-.70, C + hw * .97 * math.cos(a), sill + (.24 - sill) * math.sin(a)) for a in [math.pi * k / 18 for k in range(19)]]; kasnak(HP, kas, hw, px, sill, gz) if kas else HP.append(tube(R, .024, M['i_dark'], 12, 2))   # çerçeve pilotun arkasında: önü bütün cam
         for y, sg in ((WL, 1), (WR, -1)): A(slab([(.62, y - sg * .02, sill - .06), (-.5, y - sg * .02, sill - .06), (-.5, y - sg * .2, sill - .10), (.62, y - sg * .2, sill - .10)], .3, M['i_panel'], ref=(0, 0, 5)))
         A(slab([(-.75, WL, .3), (-.75, WR, .3), (-.75, WR, -1.08), (-.75, WL, -1.08)], .04, M['i_dark'], ref=E))
         # HUD camı
-        A(rbeam((px - .16, .14, gz + .0), (px - .10, .13, gz + .20), .018, .02, M['i_dark'], (0, 1, 0)), rbeam((px - .16, -.14, gz + .0), (px - .10, -.13, gz + .20), .018, .02, M['i_dark'], (0, 1, 0)), box('hp', px - .13, 0, gz + .0, .12, .30, .05, M['i_dark'], bev=.01))
+        if hud: A(rbeam((px - .16, .14, gz + .0), (px - .10, .13, gz + .20), .018, .02, M['i_dark'], (0, 1, 0)), rbeam((px - .16, -.14, gz + .0), (px - .10, -.13, gz + .20), .018, .02, M['i_dark'], (0, 1, 0)), box('hp', px - .13, 0, gz + .0, .12, .30, .05, M['i_dark'], bev=.01))
     else:   # yolcu uçağı ve jet: orta direk, yan camlar, tepe paneli
         fx = px + .40; xf = .36; rw = hw * .72
         B = [(fx, C, gz - .02), (fx - .16, C + hw * .56, gz - .02), (.42, C + hw * .97, sill + .02), (-.28, C + hw, sill + .02)]; T = [(xf + .14, C, rf - .02), (xf + .06, C + hw * .42, rf - .02), (.10, C + rw, rf - .04), (-.34, C + rw, rf - .04)]
@@ -727,9 +801,11 @@ def cockpit(id, st, cy, hw, scr, yoke='y', lev=1, roofz=.40, px=.86, seat='i_sea
             G = [lathe('rg', [(0, w / 2 + .012), (-.012, w / 2 + .010), (-.014, w / 2), (0, w / 2)], 22, M['i_dark']), box('ip', .004, 0, 0, .008, w + .034, h + .034, M['i_dark'], bev=.004)] + [cyl('vd', .0042, .0042, .004, 6, M['p_steel'], loc=(-.002, a * (w / 2 + .008), b * (h / 2 + .008)), rot=ry) for a in (1, -1) for b in (1, -1)]
             if k in 'ahg': G.append(cyl('ay', .008, .0095, .016, 10, M['i_grey'], loc=(-.012, w * .47, -h * .47), rot=ry))
         else:
+            if tek and k != 'p': out.append([k, round(x - .0105, 4), y, z, w, h]); continue   # tek parça geniş ekran: çerçeveyi ortadaki çizer
+            w0 = w; w = sum(q[3] for q in scr) if tek else w
             nb = max(3, int(w / .022)); G = [box('fr', -.001, 0, 0, .012, w + .042, h + .042, M['i_dark'], bev=.006)] + [box('tu', -.0085, w / 2 - (b + .5) * w / nb, -h / 2 - .0125, .006, w / nb * .6, .009, M['i_grey']) for b in range(nb)] + [cyl('dk', .0075, .009, .014, 10, M['i_grey'], loc=(-.012, a * (w / 2 + .0125), b * h * .36), rot=ry) for a in (1, -1) for b in (1, -1)]
         for g_ in G: xform(g_, Matrix.Translation((x, y, z)) @ RT)
-        A(*G); out.append([k, round(x - .0105, 4), y, z, w, h])
+        A(*G); out.append([k, round(x - .0105, 4), y, z, w0 if tek else w, h])
     # düğme sıraları
     lab = None
     if st == 'jet':
@@ -754,8 +830,9 @@ def cockpit(id, st, cy, hw, scr, yoke='y', lev=1, roofz=.40, px=.86, seat='i_sea
         for i in range(5):
             for y in (.10, -.10): A(box('q', .1 - i * .09, C + y, -.625 - (.38 - (.1 - i * .09)) * .02, .05, .09, .018, M[['i_grey', 'i_dark', 'i_knob', 'i_dark', 'amber'][i]]))
     yk = [px - .24, 0, -.42] if yoke == 'y' else [.30, 0, -1.0] if st != 'fi' else [.18, WR + .11, sill - .08]
+    if ykl: yk = [.34, 0, -.80]   # yan lövye: kaptanın solundaki, ikinci pilotun sağındaki tabladan çıkar
     if HP: O.append(join(HP, 'cf_' + id))   # kanopi kasnakları: sadece içeriden görünür
-    ob = join(o, 'ck_' + id); SC[id] = dict(scr=out, yoke=yk, yt=yoke, yc=(C * 2 if st in ('ga', 'jet') else None), lev=lv, nl=lev, hw=hw, cy=cy, st=st, floor=-1.08, lab=lab); return ob
+    ob = join(o, 'ck_' + id); SC[id] = dict(scr=out, yoke=yk, yt=yoke, yc=(C * 2 if st in ('ga', 'jet') else None), lev=lv, nl=lev, hw=hw, cy=cy, st=st, floor=-1.08, lab=lab, hud=int(hud), **(dict(ykl=ykl) if ykl else {})); return ob
 
 
 def controls():
@@ -859,7 +936,7 @@ def hangar():
 def truck():
     o = [box('c', 2.3, 0, 1.35, 1.6, 2.1, 1.7, M['cream'], bev=.12), box('g', 2.72, 0, 1.7, .9, 2.14, .6, M['glass'], bev=.05), box('b', -.6, 0, .6, 6.8, 1.9, .25, M['dark']), cyl('t', 1.0, 1.0, 4.4, 18, M['stripe'], loc=(-1.2, 0, 1.75), rot=(0, math.pi / 2, 0))] + [cyl('w', .45, .45, .3, 14, M['rubber'], loc=(x, y, .45), rot=(math.pi / 2, 0, 0)) for x in (2.2, -1.8, -2.9) for y in (.9, -.9)]
     return join(o, 'ap_truck')
-O += [tower(), terminal(), bridge(), hangar(), truck(), person(), pilot(), cone()]
+O += [tower(), terminal(), bridge(), hangar(), truck(), person(), pilot(), sivil(), cone()]
 spec['b738'].update(cb=dict(x0=11.4, n=29, pitch=.8, fl=-.78, seat=[1.43, 1.2, 14])); spec['b744'].update(cb=dict(x0=20.6, n=44, pitch=.84, fl=-.275, seat=[2.66, 1.2, 14]))
 spec['b350'].update(cb=dict(x0=1.35, n=4, pitch=.86, fl=-.66, seat=[.41, 1.10, 2])); spec['g650'].update(cb=dict(x0=8.4, n=8, pitch=1.42, fl=-1.0, seat=[.74, 1.14, 4]))
 for k in UC: spec[k]['yp'] = ayrinti.yapi_spec(UC[k])

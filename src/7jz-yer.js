@@ -457,14 +457,14 @@ SN.F.push((dt) => {
   YR.temas(h);
   // motor ilk çalışırken egzozdan is
   if (!h) {
-    if (a.on && YR.e0 < 0.05 && a.eng > 0.02 && a.eng < 0.2) YR.is = 1.6;
+    if (a.on && YR.e0 < 0.05 && a.eng > 0.02 && a.eng < 0.2) YR.is = 1;
     YR.e0 = a.eng;
     if (YR.is > 0) {
       YR.is -= dt;
       const X = O.exh.length ? O.exh[Math.floor(Math.random() * O.exh.length)] : [S.len * 0.2, 0, -S.gh * 0.4];
-      if (Math.random() < dt * 40 * PX.k) {
+      if (Math.random() < dt * 20 * PX.k) {
         const p = SN.onPlane(SN.a3, X[0], X[2], -X[1]);
-        PX.e(p.x, p.y, p.z, -a.F.x * rnd(3, 7), rnd(0.4, 1.4), -a.F.z * rnd(3, 7), 0.25 + S.len * 0.006, 1 + S.len * 0.045, rnd(1.4, 2.8), 0.42, 0.44, 0.5, 0.5, 0, 1.2, 0.7);
+        PX.e(p.x, p.y, p.z, -a.F.x * rnd(3, 7), rnd(0.4, 1.4), -a.F.z * rnd(3, 7), 0.25 + S.len * 0.006, 1 + S.len * 0.045, rnd(0.9, 1.7), 0.42, 0.44, 0.5, 0.14, 0, 1.2, 0.7);
       }
     }
   }

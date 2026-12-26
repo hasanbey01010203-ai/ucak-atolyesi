@@ -507,7 +507,7 @@ FM.hpist = function () {
     });
   if (this.hpG) FW.g.remove(this.hpG);
   const g = (this.hpG = new T.Group()),
-    m = (this.hpM = this.hpM || new T.MeshStandardMaterial({ map: this.hpT, roughness: 0.95, transparent: true, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60 }));
+    m = (this.hpM = this.hpM || new T.MeshStandardMaterial({ map: this.hpT, roughness: 0.95, transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }));
   for (const A of APT) {
     const H = FP.hpad(A),
       G = new T.CircleGeometry(HPAD.r, 40, 0, TAU).rotateX(-Math.PI / 2),

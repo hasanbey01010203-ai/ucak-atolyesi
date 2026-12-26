@@ -17,7 +17,9 @@ Tarayıcıda çalışan 3D uçak oyunu: 28 hava aracı (25 uçak, 3 helikopter),
 - **Kolay bilgisayar tuşları:** savaşta uçak fareyle gösterdiğin yere gider, sol tık ateş eder. Oyun kolu da çalışır. Gerekli tuşlar ekranda yazar, H hepsini gösterir.
 - **Motor atölyesi:** uçağa istediğin kadar motor tak, istediğin yere koy. Ağırlık ve itki dengesi yeniden hesaplanır.
 - **Şehirler ve tüneller:** büyük, pencereli, çarpılabilen binalar; içinden uçulabilen dağ tünelleri.
-- **Kokpitler:** her hava aracında çalışan kokpit, elle birlikte hareket eden lövye ya da kol, çalışan göstergeler.
+- **Gerçekçi uçaklar:** gövde, cam ve pencere yerleri gerçek uçak fotoğraflarıyla karşılaştırıldı; boya hafif parlak, gökyüzünü yansıtır.
+- **Kokpitler:** her hava aracında kendi düzenine ve dönemine göre çizilmiş, çalışan kokpit: Spitfire'da yuvarlak kabza, A380'de yan lövye, KAAN'da tek parça ekran, helikopterlerde sağda oturan pilot ve toplu hatve kolu.
+- **Uçuş ekranı:** çiçek yaprağı biçiminde, oyuna özel çizilmiş küçük düğmeler; ekranın ortası boş kalır.
 - **Helikopterler:** Robinson R44, Gökbey ve ATAK; kendi uçuş modelleriyle asılı kalır, yerinde döner, her düzlüğe iner.
 - **Kariyer:** havayolunun adını ve logosunu seç, yolcu ve kargo işi al, uçaklara bakım yaptır, hangarı büyüt.
 - **Hava ve saat:** sekiz hava türü (sis, kar, fırtına, kuvvetli rüzgâr dahil), dört saat, rüzgâr yönü ve türbülans. Hepsi uçuşu etkiler.

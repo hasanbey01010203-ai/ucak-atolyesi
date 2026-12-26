@@ -1,7 +1,7 @@
 // =====================================================================
 //  SAVAŞ GÖSTERGELERİ: hedef kutuları, nişan, radar, hasar resmi, skor, tuşlar. Hepsi tek ince tuvale çizilir.
 // =====================================================================
-const SVR = { d: '#ff6257', b: '#7fd6ff', s: '#ffd75a', y: '#7be0cf', k: 'rgba(9,14,20,.72)' };
+const SVR = { d: '#ff5563', b: '#9fd0ff', s: '#ffb3d1', y: '#ffffff', k: 'rgba(14,42,84,.62)', o: '#ff9a3c', i: '#8dffb0' };
 SV.km = (d) => (d > 950 ? (d / 1000).toFixed(1).replace('.', DIL.on ? '.' : ',') + ' km' : Math.round(d / 10) * 10 + ' m');
 SV.hudKur = function () {
   const b = this.ben,
@@ -18,6 +18,13 @@ SV.hudKur = function () {
   $('#sv-uy').className = '';
   $('#sv-bl').className = 'sv';
   this.hs = '';
+  // ateşin çevresindeki yapraklar uçağın silahına göre eşit aralıkla dizilir
+  const tc = document.body.classList.contains('touch'),
+    Y = [];
+  if (G.f) Y.push('sv-fz');
+  if (G.t) Y.push('sv-is');
+  if (tc) Y.push('sv-hf', 'sv-zm', 'sv-hd');
+  Y.forEach((id, i) => $('#' + id).style.setProperty('--a', (Y.length < 3 ? 45 + i * 90 : 90 + (i * 360) / Y.length) + 'deg'));
   // bilgisayarda tuşlar tek satırda yazar
   const T = $('#sv-tus');
   T.innerHTML = '';
@@ -107,13 +114,11 @@ SV.ciz = function (dt) {
       X.strokeStyle = SVR.d;
       X.lineWidth = 1.6;
       X.beginPath();
-      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        X.moveTo(q.x + sx * r, q.y + sy * r * 0.45);
-        X.lineTo(q.x + sx * r, q.y + sy * r);
-        X.lineTo(q.x + sx * r * 0.45, q.y + sy * r);
+      for (const t of [0.5, 2.6, 4.7]) {
+        X.moveTo(q.x + Math.cos(t) * r, q.y + Math.sin(t) * r);
+        X.arc(q.x, q.y, r, t, t + 1.1);
       }
       X.stroke();
-      if (d < 6500) this.yazi(this.km(d), q.x, q.y + r + 10 * k, '#ffb3ad');
     } else {
       X.fillStyle = SVR.b;
       X.beginPath();
@@ -125,7 +130,7 @@ SV.ciz = function (dt) {
     }
   }
   X.globalAlpha = 1;
-  // seçili hedef: sarı kutu, adı, uzaklığı, canı
+  // seçili hedef: canı halka olarak döner, çevresinde altı küçük yaprak, altında adı ve uzaklığı
   const g = this.hdf;
   if (g && !g.olu && !this.ol) {
     const d = this.hd,
@@ -134,49 +139,47 @@ SV.ciz = function (dt) {
       const r = clamp((g.W * 0.6 * olc) / d, 9, 90),
         t = g.ad + '  ' + this.km(d),
         kl = this.kil && this.kil.o === g;
-      X.strokeStyle = kl && this.kil.t > 0.9 ? SVR.d : SVR.s;
-      X.lineWidth = 1.8;
-      X.strokeRect(q.x - r, q.y - r, r * 2, r * 2);
-      if (kl) {
-        const u = Math.min(1, this.kil.t / 0.9);
+      const kt = kl && this.kil.t > 0.9,
+        cn = clamp(g.hp / g.H, 0, 1);
+      X.lineWidth = 5;
+      X.strokeStyle = 'rgba(8,24,54,.45)';
+      X.beginPath();
+      X.arc(q.x, q.y, r, 0, 6.284);
+      X.stroke();
+      X.lineWidth = 2.6;
+      X.strokeStyle = cn > 0.5 ? '#fff' : cn > 0.28 ? SVR.o : SVR.d;
+      X.beginPath();
+      X.arc(q.x, q.y, r, -1.571, -1.571 + 6.283 * cn);
+      X.stroke();
+      // yapraklar füze kilitlenirken tek tek dolar
+      const u = kl ? Math.min(1, this.kil.t / 0.9) : 0,
+        e = r + 5;
+      for (let i = 0; i < 6; i++) {
+        const t = -1.571 + (i * 6.283) / 6;
+        X.save();
+        X.translate(q.x + Math.cos(t) * e, q.y + Math.sin(t) * e);
+        X.rotate(t);
         X.beginPath();
-        X.arc(q.x, q.y, r * 1.5 + 14 * (1 - u) + 4, -1.57, -1.57 + 6.283 * u);
-        X.stroke();
+        X.ellipse(4.5 * k, 0, 4.5 * k, 2.8 * k, 0, 0, 6.284);
+        X.fillStyle = kt ? SVR.d : i < u * 6 ? '#fff' : SVR.s;
+        X.globalAlpha = kt || i < u * 6 ? 1 : 0.75;
+        X.fill();
+        X.restore();
       }
       X.font = f14;
-      const w = X.measureText(t).width + 30,
-        h = 22 * k,
-        x = clamp(q.x - w / 2, 6, W - w - 6),
-        y = q.y - r - h - 8 < 60 ? q.y + r + 8 : q.y - r - h - 8;
-      X.fillStyle = SVR.k;
-      X.fillRect(x, y, w, h);
-      X.lineWidth = 1.4;
-      X.strokeStyle = SVR.s;
-      X.strokeRect(x, y, w, h);
-      X.beginPath();
-      X.moveTo(x + 12, y + h / 2 - 5);
-      X.lineTo(x + 17, y + h / 2);
-      X.lineTo(x + 12, y + h / 2 + 5);
-      X.lineTo(x + 7, y + h / 2);
-      X.closePath();
-      X.stroke();
-      X.fillStyle = '#fff';
-      X.textAlign = 'left';
-      X.fillText(t, x + 23, y + h / 2 + 1);
-      X.fillStyle = 'rgba(0,0,0,.6)';
-      X.fillRect(x, y + h, w, 3.5);
-      X.fillStyle = g.hp > g.H * 0.5 ? '#fff' : g.hp > g.H * 0.28 ? SVR.s : SVR.d;
-      X.fillRect(x, y + h, w * clamp(g.hp / g.H, 0, 1), 3.5);
+      const w = X.measureText(t).width / 2 + 8,
+        yy = q.y + r + 24 * k;
+      this.yazi(t, clamp(q.x, w, W - w), yy > H - 80 ? q.y - r - 24 * k : yy, '#fff');
       // önleme noktası: buraya nişan al
       if (this.nk && this.ek(this.nY, q2)) {
         const iy = this.nk.an < 0.018;
-        X.strokeStyle = 'rgba(255,215,90,.45)';
+        X.strokeStyle = 'rgba(255,179,209,.5)';
         X.lineWidth = 1;
         X.beginPath();
         X.moveTo(q.x, q.y);
         X.lineTo(q2.x, q2.y);
         X.stroke();
-        X.strokeStyle = iy ? '#7dff8f' : this.nk.ic ? '#fff' : 'rgba(255,255,255,.55)';
+        X.strokeStyle = iy ? SVR.i : this.nk.ic ? '#fff' : 'rgba(255,255,255,.55)';
         X.lineWidth = iy ? 3 : 2;
         X.beginPath();
         X.arc(q2.x, q2.y, 10 * k, 0, 6.284);
@@ -301,7 +304,7 @@ SV.radar = function (X, k) {
     R = 40 * k,
     m = document.body.classList.contains('touch') || this.cH < 560 ? 12 : 20,
     x = m + R,
-    y = (this.cH < 500 ? 54 : 74) + R,
+    y = (this.cH < 500 ? 10 : 20) + R,
     M = this.jt ? 5200 : 3000,
     c = Math.cos(-a.hdg - 1.5708),
     s = Math.sin(-a.hdg - 1.5708);
@@ -333,7 +336,9 @@ SV.radar = function (X, k) {
       v /= l;
     }
     X.fillStyle = o === this.hdf ? SVR.s : o.tm ? SVR.d : SVR.b;
-    X.fillRect(x + u * (R - 4) - 2, y + v * (R - 4) - 2, 4, 4);
+    X.beginPath();
+    X.arc(x + u * (R - 4), y + v * (R - 4), 2.6, 0, 6.284);
+    X.fill();
   }
   X.fillStyle = '#fff';
   X.beginPath();
@@ -342,28 +347,34 @@ SV.radar = function (X, k) {
   X.lineTo(x - 4, y + 4);
   X.fill();
   // hasar resmi
-  const px = x + R + 32 * k,
+  const px = x + R * 2 + 8 * k,
     p = this.par,
-    renk = (n) => (n > 75 ? '#e9eef0' : n > 45 ? SVR.s : n > 15 ? '#ff9a3c' : SVR.d),
+    renk = (n) => (n > 75 ? '#e9eef0' : n > 45 ? '#ffd0a0' : n > 15 ? SVR.o : SVR.d),
     S = 25 * k,
     q = (n, P) => {
       X.fillStyle = renk(n);
       X.beginPath();
-      P.forEach(([u, v], i) => X[i ? 'lineTo' : 'moveTo'](px + u * S, y - 7 + v * S));
+      P.forEach(([u, v], i) => X[i ? 'lineTo' : 'moveTo'](px + u * S, y + v * S));
       X.fill();
     };
   X.fillStyle = SVR.k;
-  X.fillRect(px - 29 * k, y - R, 58 * k, R * 2);
+  X.strokeStyle = 'rgba(255,255,255,.3)';
+  X.lineWidth = 1;
+  X.beginPath();
+  X.arc(px, y, R, 0, 6.284);
+  X.fill();
+  X.stroke();
   q(p.mo, [[0, -1.05], [0.13, -0.75], [0.13, -0.42], [-0.13, -0.42], [-0.13, -0.75]]);
   q((b.hp / b.H) * 100, [[-0.13, -0.38], [0.13, -0.38], [0.11, 0.42], [-0.11, 0.42]]);
   q(p.kl, [[-0.18, -0.3], [-0.98, this.jt ? 0.2 : -0.14], [-0.98, this.jt ? 0.34 : 0.08], [-0.18, 0.18]]);
   q(p.kr, [[0.18, -0.3], [0.98, this.jt ? 0.2 : -0.14], [0.98, this.jt ? 0.34 : 0.08], [0.18, 0.18]]);
   q(p.ku, [[-0.1, 0.46], [0.1, 0.46], [0.44, 0.74], [0.44, 0.88], [-0.44, 0.88], [-0.44, 0.74]]);
   const h = clamp(b.hp / b.H, 0, 1);
-  X.fillStyle = 'rgba(255,255,255,.2)';
-  X.fillRect(px - 23 * k, y + R - 8, 46 * k, 4);
-  X.fillStyle = h > 0.5 ? SVR.y : h > 0.25 ? SVR.s : SVR.d;
-  X.fillRect(px - 23 * k, y + R - 8, 46 * k * h, 4);
+  X.lineWidth = 4;
+  X.strokeStyle = h > 0.5 ? '#fff' : h > 0.25 ? SVR.o : SVR.d;
+  X.beginPath();
+  X.arc(px, y, R - 2, -1.571, -1.571 + 6.283 * h);
+  X.stroke();
 };
 // yazılar: değişmedikçe sayfaya dokunulmaz
 SV.dom = function (dt) {

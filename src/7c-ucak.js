@@ -125,9 +125,9 @@ FM.build = function (id, lite, fit) {
   }
   if (S.rotor) this.hrotor(O, add);
   if (S.canopy || S.cut) {
-    const L = S.canopy ? [[0, 0, 0]].concat(S.men || (id === 'hurkus' ? [[-1.45, 0.16, 0]] : [])) : [];
+    const L = S.canopy ? [[0, 0, 0]].concat(S.men || (id === 'hurkus' ? [[-1.45, 0.16, 0]] : [])) : id === 'gokbey' ? [[0, 0, 0], [0, 0, 0.92]] : [[0, 0, 0]];
     O.men = L.map(([x, y, z]) => {
-      const m = add('ap_pilot', [S.eye[0] + x, S.eye[1] + z, S.eye[2] + y]);
+      const m = add(S.canopy || !GX.D2.m.ap_sivil ? 'ap_pilot' : 'ap_sivil', [S.eye[0] + x, S.eye[1] + z, S.eye[2] + y]);
       return m;
     });
   }
@@ -311,7 +311,7 @@ FM.build = function (id, lite, fit) {
     ck.add(m);
   }
   O.yk = [];
-  for (const y of [0].concat(K.yc != null ? [K.yc] : [])) {
+  for (const y of K.ykl || [0].concat(K.yc != null ? [K.yc] : [])) {
     const m = add(K.yt === 'y' ? 'cp_yoke' : 'cp_stick', [K.yoke[0], K.yoke[1] + y, K.yoke[2]], ck);
     O.yk.push(m);
   }
@@ -321,7 +321,7 @@ FM.build = function (id, lite, fit) {
     if (K.st === 'ga') O.lv.push(add('cp_push', K.lev, ck));
     else for (let i = 0; i < K.nl; i++) O.lv.push(add('cp_lever', [x, y + (i - (K.nl - 1) / 2) * 0.065, z], ck));
   }
-  if (K.st === 'fi') {
+  if (K.st === 'fi' && K.hud !== 0) {
     const h = (O.hud = new T.Mesh(
       new T.PlaneGeometry(0.25, 0.2),
       new T.MeshBasicMaterial({ map: this.hudT(), transparent: true, depthWrite: false, toneMapped: false }),
@@ -1808,9 +1808,9 @@ FM.act = function (k) {
     }
   }
 };
-// görünüşün adı: üstteki kamera düğmeleri zaten gösteriyorsa ayrıca yazılmaz
+// görünüşün adı kısa bir yazıyla çıkar
 FM.gorYaz = function () {
-  if (![0, 1, 3, 5].includes(this.view) || $('#fhud').classList.contains('off')) UI.toast(this.vname());
+  UI.toast(this.vname());
 };
 FM.vname = function () {
   return ['Kokpit', 'Arkadan', 'Kanat', 'Kule', 'Yolcu koltuğu', 'Sinema', 'Motor', 'İniş takımı', 'Serbest kamera'][this.view];
@@ -2487,8 +2487,9 @@ FM.camera = function (dt) {
   {
     const e = S.eye;
     O.g.visible = !(this.st === 'hangar' && this.cmp) && !this.eo;
-    O.ck.scale.set(inn ? 1 : 0.86, inn ? 1 : S.cut ? 0.62 : 0.9, inn ? 1 : S.cut ? 0.9 : 0.78);
-    O.ck.position.set(e[0], e[2] - (inn ? 0 : S.cut ? 0.1 : 0.23), -e[1]);
+    const cu = inn || (S.cut && S.sec);
+    O.ck.scale.set(cu ? 1 : 0.86, cu ? 1 : 0.9, cu ? 1 : 0.78);
+    O.ck.position.set(e[0], e[2] - (cu ? 0 : 0.23), -e[1]);
     if (op || inn) {
       O.eyeP = e;
       SV.esik(O, this.a.id, inn);

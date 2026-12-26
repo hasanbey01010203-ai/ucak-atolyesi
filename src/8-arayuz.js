@@ -1302,8 +1302,7 @@ const UI = {
     }
   },
   giz() {
-    const k = $('#fhud').classList.toggle('off');
-    $('#f-giz').textContent = k ? 'Göster' : 'Gizle';
+    $('#fhud').classList.toggle('off');
   },
   // bilgisayarda en gerekli tuşlar ilk uçuşlarda altta yazar, sonra kaybolur
   ipucu() {
@@ -1330,6 +1329,7 @@ const UI = {
     }
     void K.offsetWidth;
     K.className = 'uo on';
+    K.onanimationend = () => (K.className = 'uo');
   },
   fpause(on) {
     if (!FM.on || FM.done || DU.dur) return;
@@ -2059,24 +2059,28 @@ const ENG_ROW = (E) => [
     UI.gas = (v) => (v ? dn() : up());
   }
   on('#u-go', () => UI.fly());
-  on('#f-pz', () => UI.fpause(true));
-  for (const b of document.querySelectorAll('#f-gor button'))
-    b.onclick = () => {
-      const v = +b.dataset.v;
-      if (SV.on && v > 1) return;
-      AU.click();
-      SN.setView ? SN.setView(v) : (FM.view = v);
-      FM.lk = { x: 0, y: 0 };
-    };
+  on('#f-pz', () => ($('#fhud').classList.contains('off') ? UI.giz() : UI.fpause(true)));
+  // tek kamera düğmesi: arkadan, kokpit, kule, sinema (savaşta yalnız ilk ikisi)
+  on('#f-kam', () => {
+    const L = SV.on ? [1, 0] : [1, 0, 3, 5],
+      v = L[(L.indexOf(FM.view) + 1) % L.length];
+    AU.click();
+    SN.setView ? SN.setView(v) : (FM.view = v);
+    FM.lk = { x: 0, y: 0 };
+    if (SV.on || !SN.setView) UI.toast(FM.vname());
+  });
   on('#f-ses', () => {
     save.set.sound = !save.set.sound;
     AU.applyVol();
     FHUD.ses();
     Store.changed();
   });
-  on('#f-giz', () => UI.giz());
+  on('#f-giz', () => {
+    UI.fpause(false);
+    UI.giz();
+    UI.toast('Çiçeğe dokun, göstergeler geri gelsin.');
+  });
   on('#f-tam', tamEkran);
-  on('#f-dm', () => FM.act('smoke'));
   on('#f-prs', () => FM.act('prs'));
   on('#f-syb', () => FM.act('sys'));
   on('#f-skip', () => FM.skip());
@@ -2211,7 +2215,6 @@ const ENG_ROW = (E) => [
           };
     };
     hold('#f-br', 'tb');
-    hold('#f-hf', 'tb');
     SV.baglaHud();
     hold('#f-rv', 'trv');
     let lk = null;

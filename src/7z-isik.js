@@ -79,20 +79,22 @@ IS.malz = function () {
   const DR = `uniform highp sampler2D dt; uniform vec4 kk; uniform float ic;
     float lin(float d){ if(ic>0.5&&d<0.08) return 0.03*60.0/(60.0-(d/0.08)*(60.0-0.03)); float e=ic>0.5?(d-0.08)/0.92:d; return kk.x*kk.y/(kk.y-e*(kk.y-kk.x)); }`;
   this.mA = m(
-    `${DR} uniform vec2 px; uniform float ta;
-    vec3 yer(vec2 p){ float z=lin(texture2D(dt,p).r); return vec3((p*2.0-1.0)*kk.zw*z,-z); }
-    void main(){ float d=texture2D(dt,u).r; float z=lin(d); vec2 pk=vec2(fract(z*0.25),floor(z*0.25)/255.0); bool kab=ic>0.5&&d<0.08; float son=kab?60.0:170.0;
+    // dönüş deseni 4x4 karede bir tekrarlar; aşağıdaki 4x4 süzgeç onu tam siler (tarak izi kalmaz)
+    `${DR} uniform vec2 px; uniform float ta; float b2(vec2 a){ a=floor(a); return fract(a.x*0.5+a.y*a.y*0.75); }
+    vec2 sn(vec2 p){ return (floor(p*2.0/px+0.01)+0.5)*px*0.5; } // tam piksel ortası: arada kalan okuma yüzeyi oluklu gösteriyordu
+    vec3 yer(vec2 q_){ vec2 p=sn(q_); float z=lin(texture2D(dt,p).r); return vec3((p*2.0-1.0)*kk.zw*z,-z); }
+    void main(){ vec2 u=sn(u); float d=texture2D(dt,u).r; float z=lin(d); vec2 pk=vec2(fract(z*0.25),floor(z*0.25)/255.0); bool kab=ic>0.5&&d<0.08; float son=kab?60.0:170.0;
       if(d>0.999999||z>son){ gl_FragColor=vec4(1.0,pk,1.0); return; }
       vec3 P=vec3((u*2.0-1.0)*kk.zw*z,-z); vec3 a=yer(u+vec2(px.x,0.0))-P,b=P-yer(u-vec2(px.x,0.0)),c=yer(u+vec2(0.0,px.y))-P,e=P-yer(u-vec2(0.0,px.y));
       vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(e.z)?c:e));
-      float R=kab?0.11:0.55+z*0.018; float rp=clamp(R/(z*kk.w)*0.5,px.y*3.0,0.09); float f=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))*6.2832; float o=0.0;
-      for(int i=0;i<12;i++){ float s=(float(i)+0.6)/12.0; float q=f+float(i)*2.399963; vec2 p=u+vec2(cos(q)*kk.w/kk.z,sin(q))*rp*s; vec3 v=yer(p)-P; float vv=dot(v,v); float vn=dot(v,n)-0.012*z*0.12-(kab?0.002:0.02); o+=max(vn,0.0)/(vv+R*R*0.06)*max(0.0,1.0-vv/(R*R*1.6)); }
+      float R=kab?0.11:0.55+z*0.018; float rp=clamp(R/(z*kk.w)*0.5,px.y*3.0,0.09); float bn=b2(gl_FragCoord.xy*0.5)*0.25+b2(gl_FragCoord.xy); float f=bn*6.2832; float o=0.0;
+      for(int i=0;i<12;i++){ float s=(float(i)+0.25+0.6*fract(bn*5.0))/12.0; float q=f+float(i)*2.399963; vec2 p=u+vec2(cos(q)*kk.w/kk.z,sin(q))*rp*s; vec3 v=yer(p)-P; float vv=dot(v,v); float vn=dot(v,n)-0.012*z*0.12-(kab?0.002:0.02)-sqrt(vv)*(kab?0.03:0.13); o+=max(vn,0.0)/(vv+R*R*0.06)*max(0.0,1.0-vv/(R*R*1.6)); }
       float k=clamp(1.0-o*R*0.36,0.0,1.0); k=mix(k,1.0,smoothstep(son*0.5,son,z)); gl_FragColor=vec4(k,pk,1.0); }`,
     { dt: t(), kk: { value: new T.Vector4() }, ic: { value: 0 }, px: v2(), ta: { value: 0 } },
   );
   this.mB = m(
     `uniform sampler2D tx; uniform vec2 px; float z(vec4 c){ return (c.g+floor(c.b*255.0+0.5))*4.0; }
-    void main(){ vec4 c=texture2D(tx,u); float d=z(c),s=0.0,w=0.0; for(int i=-2;i<2;i++) for(int j=-2;j<2;j++){ vec4 q=texture2D(tx,u+(vec2(i,j)+0.5)*px); float k=max(0.0,1.0-abs(z(q)-d)/(0.05*d+0.04))+0.001; s+=q.r*k; w+=k; } gl_FragColor=vec4(s/w,c.g,c.b,1.0); }`,
+    void main(){ vec4 c=texture2D(tx,u); float d=z(c),s=0.0,w=0.0; for(int i=-2;i<2;i++) for(int j=-2;j<2;j++){ vec4 q=texture2D(tx,u+vec2(i,j)*px); float k=max(0.0,1.0-abs(z(q)-d)/(0.05*d+0.04))+0.001; s+=q.r*k; w+=k; } gl_FragColor=vec4(s/w,c.g,c.b,1.0); }`,
     { tx: t(), px: v2() },
   );
   this.mP = m(
@@ -124,7 +126,7 @@ IS.malz = function () {
       if(yg>0.0&&ic>0.5&&d>0.08){ float g1,g2,g3; vec2 e=vec2(u.x*en,u.y); vec2 o=damla(e,9.0,hv,g1)+damla(e+3.7,17.0,hv*0.6,g2)+damla(e+8.1,31.0,hv*0.25,g3); if(texture2D(dt,p+o).r>0.08) p+=o; cam=max(g1,max(g2,g3)); }
       vec3 c=texture2D(tx,p).rgb;
       if(cam>0.0) c=c*(1.0-0.12*cam)+0.05*cam;
-      if(K.x>0.0){ float a=texture2D(ao,p).r; c*=mix(1.0,a,K.x); }
+      if(K.x>0.0){ float a=texture2D(ao,p).r; c*=mix(1.0,a,K.x*(1.0-0.5*smoothstep(0.45,0.95,dot(c,vec3(0.3,0.59,0.11))))); }
       if(K.y>0.0){ vec3 b=sqrt(max(texture2D(bl,p).rgb,vec3(0.0)))*K.y; c=1.0-(1.0-c)*(1.0-min(b*b*(1.6-b*0.6),vec3(0.9))); }
       if(K.z>0.0){ vec3 b=texture2D(gn,u).rgb*gr*K.z; c=1.0-(1.0-c)*(1.0-min(b,vec3(0.8))); }
       if(K.w>0.0){ float l=dot(c,vec3(0.3,0.59,0.11)); c=mix(vec3(l),c,1.03); c=c*c*(3.0-2.0*c)*0.16+c*0.84; c+=mix(vec3(0.002,0.006,0.014),vec3(0.012,0.004,-0.008),l); vec2 v=u-0.5; c*=1.0-dot(v,v)*0.3; c+=(hs(u+fract(t))-0.5)*0.012; }

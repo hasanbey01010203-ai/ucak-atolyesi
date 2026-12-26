@@ -368,7 +368,8 @@ KP.jet = (Y, K, o) => {
     });
   }
   // --- yan tablalar: tiller, bardak, tablet
-  const yw = Math.min(0.16, sol - L + 0.03);
+  const yw = Math.min(o.yw || 0.16, sol - L + 0.03),
+    yb = o.yw ? 0.09 : yw / 2;
   if (yw > 0.07) {
     for (const s of [0, 1]) {
       const z = s ? R - 0.012 - yw : L + 0.012;
@@ -381,13 +382,18 @@ KP.jet = (Y, K, o) => {
         [120, (q) => q.grup(0, 0, yw * 1000, 120, 'HEADSET', ['L JACK^w|L MIC^w', '=', 'k VOL|T INT'])],
       ], ck);
       // kahve
-      const f = KPO(0.17, -0.418, z + yw / 2);
+      const f = KPO(0.17, -0.418, s ? z + yw - yb : z + yb);
       Y.don(f, 0, 0, [[0, 34], [6, 33], [6, 30]], 'siyah', { n: 20 });
       Y.don(f, 0, 0, [[1, 25], [74, 33], [76, 34.4], [78, 33], [76, 31.6], [40, 27]], ['#eeeae0', 0.6, 0, 0], { n: 22, ac: 1 });
       Y.don(f, 0, 0, [[22, 28.2], [50, 31.4]], ['#a33a24', 0.6, 0, 0], { n: 22, ac: 1, ta: 1 });
       Y.don(f, 0, 0, [[62, 30.6], [61.9, 0.1]], ['#2a160a', 0.12, 0, 0], { n: 22, ac: 1, ta: 1 });
     }
-    const t = Y.parca('tiller', [0.42, -0.412, L + 0.012 + yw / 2]);
+    // yan lövyenin yuvası ve kolçağı
+    if (K.ykl) for (const y of K.ykl) {
+      Y.koruk(KPO(0.34, -0.421, -y), 0, 0, 40, 34, 17);
+      Y.sup(KPO(0.12, -0.42, -y), [[0, 0, 0, 40, 95], [0, 0, 42, 42, 98], [0, 0, 58, 38, 94], [0, 0, 64, 26, 80]], 'kumas', 20, 4);
+    }
+    const t = Y.parca('tiller', [0.42, -0.412, L + 0.012 + yb]);
     t.don(KPO(0, 0, 0), 0, 0, [[0, 16], [22, 13], [24, 26], [34, 26], [38, 20]], 'siyah', { n: 24 });
     const r = 0.052;
     t.boru(Array.from({ length: 13 }, (_, i) => [Math.cos((-0.8 + (i / 12) * 4.7)) * r, 0.03, Math.sin((-0.8 + (i / 12) * 4.7)) * r]), 0.0085, ['#1a1b1d', 0.4, 0, 0], 10, 4);

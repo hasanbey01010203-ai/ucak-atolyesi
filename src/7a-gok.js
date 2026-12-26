@@ -166,7 +166,7 @@ const PLANES = [
     bank: 80,
     snd: 'f',
     pax: 0,
-    c: ['#78828b', '#4c545c', '#78828b'],
+    c: ['#98a1a8', '#5d666e', '#98a1a8'],
     desc: 'Küçük ama ses hızının iki katı. Gaz sonuna gelince art yakıcı yanar.',
   },
   {

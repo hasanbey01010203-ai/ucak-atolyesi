@@ -902,14 +902,17 @@ class KPK extends KPY {
 }
 KP.ucak = {};
 const KS16 = '#303338';
-KP.ucak.f16 = (Y) => {
+KP.ucak.f16 = (Y, K, o = {}) => {
   // HUD altı tuş takımı
-  let p = Y.pano([0.655, -0.2, -0.073], [0, 0, 1], [-0.12, -0.99, 0], 146, 104, '#1f2124', { d: 105 });
+  let p;
+  if (!o.genis) {
+  p = Y.pano([0.655, -0.2, -0.073], [0, 0, 1], [-0.12, -0.99, 0], 146, 104, '#1f2124', { d: 105 });
   p.ek(73, 14, 126, 21, KPR.d, 'd');
   p.tus(9, 28, 128, 13, 6, ['COM 1', 'COM 2', 'IFF', 'LIST', 'A-A', 'A-G'], '#3b3e42');
   p.tus(31, 43, 84, 57, 4, ['1|T-ILS', '2|ALOW', '3', 'RCL', '4|STPT', '5|CRUS', '6|TIME', 'ENTR', '7|MARK', '8|FIX', '9|A-CAL', '0|M-SEL'], '#3b3e42');
   p.W(17, 56).yaz(17, 45.5, 3.4, 'SYM').W(17, 84).yaz(17, 73.5, 3.4, 'BRT');
   p.W(130, 56).yaz(130, 45.5, 3.4, 'CONT').K(130, 86, 0.62, null, 'gri').yaz(130, 74.5, 3.4, 'DCS');
+  }
   // sol şerit: radar uyarı, silah, iniş takımı
   p = Y.yuz(-0.411, -0.226, 126, 212, KS16);
   p.ek(42, 38, 62, 62, KPR.w, 'w', { yu: 1 });
@@ -970,7 +973,7 @@ KP.ucak.f16 = (Y) => {
   ], KS16);
   void sol;
   // sağ konsol: lövye önde, kolçak arkasında
-  Y.konsol([0.612, -0.369, 0.2335], uR, [-1, 0, 0], 184, [
+  Y.konsol([0.612, -0.36, 0.2335], uR, [-1, 0, 0], 184, [
     [58, (q) => q.grup(0, 0, 184, 58, 'SNSR PWR', ['T LEFT/HDPT|T RIGHT/HDPT|T FCR|T RDR ALT|L TGP^g*'])],
     [158, (q) => q.grup(0, 0, 52, 158, '', ['T SCALES', 'T FPM', 'T DED/DATA', 'T DEPR/RET'])],
     [66, (q) => q.grup(0, 0, 184, 66, 'INT LIGHTING', ['k CONSOLE|k INST PNL|k DED|k FLOOD|k MAL IND|T UTIL'])],
@@ -985,17 +988,36 @@ KP.ucak.f16 = (Y) => {
   S.don(KPO(0, 0, 0), 0, 0, [[4, 9], [26, 9]], 'metal', { n: 12 });
   Y.sup(KPO(0.29, -0.352, 0.335), [[0, 0, 0, 33, 66], [0, 0, 16, 35, 68], [0, 0, 24, 31, 64], [0, 0, 28, 22, 54]], 'kumas', 20, 4);
   // gaz kolu
-  const G = Y.parca('gaz', [0.45, -0.345, -0.316]);
-  G.yol = [-0.075, 0.075];
-  Y.gazSap(G);
+  if (o.heli) Y.kolektif(-0.2);
+  else {
+    const G = Y.parca('gaz', [0.45, -0.345, -0.316]);
+    G.yol = [-0.075, 0.075];
+    Y.gazSap(G);
+  }
   // çadır rayı üstü: kanopi kolu, kancalar
   for (const z of [-1, 1]) for (let i = 0; i < 5; i++) Y.kutu(KPO(0.62 - i * 0.24, -0.258, z * 0.4), 0, 0, 12, 34, 14, 26, 'koyum', { e: 3 });
   p = Y.pano([0.37, -0.262, -0.392], [0, -0.7, 0.7], [-1, 0, 0], 30, 86, '#d9a016', { d: 5 });
   p.X(15, 26, 26, 12, 'CANOPY').yaz(15, 44, 3.8, 'JETTISON', { c: '#111' }).T(15, 68, 0.9);
+  if (o.heli) return; // helikopterde fırlatma koltuğu ve oksijen hortumu yok
   // fırlatma kolu
   Y.boru([[0.4, -0.72, -0.045], [0.41, -0.63, -0.05], [0.415, -0.6, 0], [0.41, -0.63, 0.05], [0.4, -0.72, 0.045]], 0.0085, 'sari', 10, 5);
   Y.pano([0.4, -0.7, -0.06], [0, 0, 1], [-0.5, -0.86, 0], 120, 40, '#e2ab1c', { d: 20, vida: 0 }).yaz(60, 14, 9, 'PULL TO EJECT', { c: '#111' }).yaz(60, 28, 6, 'DANGER', { c: '#a11' });
   Y.hortum([[0.06, -0.33, 0.33], [0.16, -0.34, 0.27], [0.2, -0.47, 0.16], [0.1, -0.62, 0.06], [0.0, -0.6, 0.0]], 0.014);
+};
+// helikopter toplu hatve kolu: pilotun solunda, öne uzanır; gazla birlikte kalkar. İki yanında motor gazı bileziği
+KPK.prototype.kolektif = function (z) {
+  const R = this.parca('kolektif', [-0.2, -0.8, z]),
+    b = { o: [0.47, 0.17, 0], u: [0, 0, 1], v: [-0.34, 0.94, 0], n: [0.94, 0.34, 0] };
+  R.boru([[0, 0, 0], [0.22, 0.03, 0], [0.4, 0.13, 0], [0.5, 0.181, 0]], 0.014, 'metal', 12, 10);
+  R.don(b, 0, 0, [[-62, 17], [-60, 21], [-8, 21], [-6, 17]], ['#1c1d20', 0.7, 0, 0], { n: 20 });
+  R.don(b, 0, 0, [[-4, 23], [22, 23], [24, 18]], ['#2b2e33', 0.55, 0, 0], { n: 20 });
+  R.kutu(b, 0, 0, 56, 38, 24, 58, ['#1f2125', 0.55, 0.03, 0], { e: 6 });
+  const u = kpB([0.515, 0.226, -0.028], [0, 0, 1], [-0.94, -0.34, 0]);
+  R.don(u, 14, 14, [[-3, 6], [2, 5.6], [3, 4]], 'kirmizi', { n: 12 });
+  R.don(u, 40, 14, [[-3, 6], [2, 5.6], [3, 4]], 'gri', { n: 12 });
+  R.don(u, 27, 28, [[-3, 4.6], [5, 4.2], [6, 2.6]], 'acik', { n: 10 });
+  // kökteki lastik körük
+  this.koruk(KPO(-0.2, -0.84, z), 0, 0, 44, 50, 18);
 };
 // savaş uçağı gaz kolu: avuç içi gövde, parmak düğmeleri
 KPK.prototype.gazSap = function (G) {
@@ -1082,7 +1104,7 @@ KP.kur = function (O) {
   }
   O.ck.add(g);
   if (P.par.lovye) for (const y of O.yk) y.visible = false;
-  if (P.par.gaz || P.par.gaz1) for (const l of O.lv) l.visible = false;
+  if (P.par.gaz || P.par.gaz1 || (P.par.kolektif && K.nl < 2)) for (const l of O.lv) l.visible = false;
 };
 // kanopi camı: güneşe yakın parlayan ince çizikler ve hafif yansıma
 KP.camM = function () {
@@ -1186,7 +1208,8 @@ KP.kare = function (dt) {
     if (O.S.ck.yt === 'y') {
       y.rotation.x = x * 1.15;
       y.position.x = O.S.ck.yoke[0] - y0 * 0.075;
-    }
+    } else y.rotation.set(x * 0.2, 0, y0 * 0.18);
+  if (P.kolektif) P.kolektif.rotation.z = 0.3 * t;
   if (P.gaz) {
     const d = P.gaz.userData.d;
     if (d.don) P.gaz.rotation.z = 0.42 - 0.84 * t;

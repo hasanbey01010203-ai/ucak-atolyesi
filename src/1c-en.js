@@ -610,7 +610,7 @@ Kalkış yap|Depart here
 Bu adla bir havalimanı yok. Şehir adını ya da IST gibi üç harfli kodu dene.|No airport by that name. Try the city or a three-letter code like IST.
 pistinden kalkıp|departure,
 pistine inersin. Oyunda yol kısadır: iki pist arası yaklaşık 16 km.|arrival. The route is shortened in game: about 16 km between runways.
-pistinden kalkarsın. Havadayken sağ üstteki oka dokun, istediğin ülkeyi seç.|departure. In flight tap the arrow at top right and pick any country.
+pistinden kalkarsın. Havadayken üstteki mavi oka dokun, istediğin ülkeyi seç.|departure. In flight tap the arrow at top right and pick any country.
 Sadece iniş|Landing only
 Yolculuk|Journey
 pistine 5 km kala havada başlarsın. Gerisi sende.|: start in the air 5 km out. The rest is up to you.
@@ -1413,4 +1413,31 @@ kamera|camera
 takım|gear
 fren|brake
 otopilot|autopilot
+Yükseklik|Altitude
+Ekranı boşalt|Clear the screen
+Çiçeğe dokun, göstergeler geri gelsin.|Tap the flower to bring the instruments back.
+start prosedürü|start procedure
+motoru çalıştırma|starting the engine
+Uçak elektriksiz|The aircraft has no power
+Oyunu yeniden aç|Restart the game
+Önceki bölüm|Previous section
+Sonraki bölüm|Next section
+Aramayı temizle|Clear the search
+Yaklaş|Zoom in
+Uzaklaş|Zoom out
+Rotayı göster|Show the route
+Buradan kalk|Take off from here
+Buraya in|Land here
+Okulun Cessna 172 uçağı|The school's Cessna 172
+Admin modu açık: bütün uçaklar ve motorlar senin, para sınırsız, motor gücü %300'e kadar.|Admin mode is on: every aircraft and engine is yours, money is unlimited, engine power goes up to 300%.
+Admin kapanınca oyun sıfırdan başlar: uçaklar, motorlar, boyalar, para ve rekorlar silinir. Adın ve ayarların kalır.|Turning admin off restarts the game from scratch: aircraft, engines, liveries, money and records are erased. Your name and settings stay.
+Admin kapandı, oyun sıfırdan başladı. Hangarda Cessna 172 seni bekliyor.|Admin is off and the game has started from scratch. A Cessna 172 is waiting for you in the hangar.
+3D uyumlu modda çalışıyor.|3D is running in compatibility mode.
+Kendisi insin|Let it land itself
+Son 60 m bende|I fly the last 60 m
+Kumanda yüzeyleri doğrudan sende. Stall, girdap ve yan rüzgâr affetmez; kazanç %30 fazla.|You move the control surfaces directly. Stalls, spins and crosswinds are unforgiving; you earn 30% more.
+Birimler|Units
+Efekt|Effects
+tuşunu değiştir|: change the key
+tuşsuz kaldı|now has no key
 uç|fly`;

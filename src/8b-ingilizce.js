@@ -53,7 +53,7 @@ const DIL = { on: false, M: new Map(), T: null, F: [], C: new Map() };
       if (!p || p.closest(DIS)) return;
       n._tr = n.data;
       const ak = p.closest('#s-set') && { Açık: 'On', Kapalı: 'Off', Türkçe: 'Türkçe' }[n.data],
-        v = ak || this.cev(n.data);
+        v = ak || p.dataset.en || this.cev(n.data); // data-en: dar yere sığan kısa karşılık
       n._en = v;
       if (v !== n.data) n.data = v;
     } else if (n.nodeType === 1) {

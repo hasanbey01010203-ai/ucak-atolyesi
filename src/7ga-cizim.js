@@ -777,7 +777,7 @@ HM.liste = function () {
 };
 const HMOD = [
   ['sefer', 'Yolculuk', (d, a) => d.city + ' pistinden kalkıp ' + a.city + ' pistine inersin. Oyunda yol kısadır: iki pist arası yaklaşık 16 km.'],
-  ['serbest', 'Serbest uçuş', (d) => d.city + ' pistinden kalkarsın. Havadayken sağ üstteki oka dokun, istediğin ülkeyi seç.'],
+  ['serbest', 'Serbest uçuş', (d) => d.city + ' pistinden kalkarsın. Havadayken üstteki mavi oka dokun, istediğin ülkeyi seç.'],
   ['inis', 'Sadece iniş', (d, a) => a.city + ' pistine 5 km kala havada başlarsın. Gerisi sende.'],
 ];
 HM.panel = function () {
