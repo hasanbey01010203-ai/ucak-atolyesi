@@ -24,11 +24,14 @@ SV.hudKur = function () {
   if (G.f) Y.push('sv-fz');
   if (G.t) Y.push('sv-is');
   if (tc) Y.push('sv-hf', 'sv-zm', 'sv-hd');
-  Y.forEach((id, i) => $('#' + id).style.setProperty('--a', (Y.length < 3 ? 45 + i * 90 : 90 + (i * 360) / Y.length) + 'deg'));
+  else Y.unshift('sv-kt'), Y.push('sv-hd');
+  Y.forEach((id, i) => $('#' + id).style.setProperty('--a', (Y.length < 3 || !tc ? 45 + i * 90 : 90 + (i * 360) / Y.length) + 'deg'));
   // bilgisayarda tuşlar tek satırda yazar
   const T = $('#sv-tus');
   T.innerHTML = '';
-  for (const [k, t] of this.tuslar()) {
+  // ateş, kilit, füze, ısı tuzağı ve hedef zaten sağdaki düğmelerde yazar
+  $('#sv-atk').textContent = this.ad(this.fareAcik() ? 'Sol tık' : 'Boşluk');
+  for (const [k, t] of this.tuslar().filter(([k, t]) => t !== 'ateş' && !/^[GFEQ]$/.test(k))) {
     const s = el('span');
     s.append(el('kbd', '', k), document.createTextNode(' ' + t));
     T.append(s);
@@ -41,6 +44,7 @@ SV.tuslar = function () {
   const L = f
     ? [['Fare', 'yön'], ['Sol tık', 'ateş'], ['Sağ tık', 'yakınlaş'], ['W S', 'gaz'], ['A D', 'yat']]
     : [['W A S D', 'yön'], ['Boşluk', 'ateş'], ['Shift', 'yakınlaş'], ['R T', 'gaz']];
+  L.push(['G', 'kilitlen']);
   if (G.f) L.push(['F', 'füze']);
   if (G.t) L.push(['E', 'ısı tuzağı']);
   L.push(['Q', 'hedef değiştir'], ['X', 'hava freni'], ['C', 'kokpit'], ['M', f ? 'fareyi kapat' : 'fareyle uç']);
@@ -170,6 +174,22 @@ SV.ciz = function (dt) {
       const w = X.measureText(t).width / 2 + 8,
         yy = q.y + r + 24 * k;
       this.yazi(t, clamp(q.x, w, W - w), yy > H - 80 ? q.y - r - 24 * k : yy, '#fff');
+      // uçak hedefe kilitli: yeşil köşeler
+      if (this.klt) {
+        const n = r + 15 * k,
+          c = 11 * k;
+        for (const [w, s] of [[5, 'rgba(8,24,54,.5)'], [2.8, SVR.i]]) {
+          X.lineWidth = w;
+          X.strokeStyle = s;
+          X.beginPath();
+          for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            X.moveTo(q.x + i * n, q.y + j * (n - c));
+            X.lineTo(q.x + i * n, q.y + j * n);
+            X.lineTo(q.x + i * (n - c), q.y + j * n);
+          }
+          X.stroke();
+        }
+      }
       // önleme noktası: buraya nişan al
       if (this.nk && this.ek(this.nY, q2)) {
         const iy = this.nk.an < 0.018;
@@ -237,7 +257,7 @@ SV.ciz = function (dt) {
       }
     }
     // farenin gösterdiği yer
-    if (this.fs && this.fareAcik() && FM.view < 2) {
+    if (this.fs && !this.klt && this.fareAcik() && FM.view < 2) {
       const x = (this.fs[0] * 0.5 + 0.5) * W,
         y = (0.5 - this.fs[1] * 0.5) * H;
       X.strokeStyle = 'rgba(0,0,0,.4)';
@@ -387,6 +407,8 @@ SV.dom = function (dt) {
   T('sv-cn', c.m === 'dalga' ? '' : c.m === 'duello' ? 'ilk 3' : this.ad('Uçak') + ' ' + '●'.repeat(Math.max(0, this.can)));
   T('sv-atn', this.dol ? this.ad('doluyor') : Math.round(this.cep));
   FHUD.cls('sv-at', 'bos', !!this.dol);
+  FHUD.cls('sv-kt', 'acik', !!this.klt);
+  T('sv-ktn', this.ad(this.klt ? 'Bırak' : 'Kilitlen'));
   if (b.G.f) {
     T('sv-fzn', b.fz > 0 ? '×' + b.fz : this.ad('doluyor'));
     FHUD.cls('sv-fz', 'hz', !!(this.kil && this.kil.t > 0.9));
@@ -433,7 +455,6 @@ SV.dom = function (dt) {
       this.bilgi = null;
     }
   }
-  FHUD.cls('sv-tus', 'sol', this.t > 24);
   if (this.uyT > 0) {
     this.uyT -= dt;
     if (this.uyT <= 0) $('#sv-uy').className = '';
@@ -464,7 +485,8 @@ SV.tus = function (c) {
   if (c === 'KeyF') this.fuzem();
   else if (c === 'KeyE') this.isim();
   else if (c === 'KeyQ') this.sonraki();
-  return /^(Key[FEQXRTWASD]|Space|Enter|Arrow\w+|Shift\w+)$/.test(c);
+  else if (c === 'KeyG') this.kilitle();
+  return /^(Key[FEQGXRTWASD]|Space|Enter|Arrow\w+|Shift\w+)$/.test(c);
 };
 SV.baglaHud = function () {
   const h = (id, f, b) => {
@@ -485,6 +507,7 @@ SV.baglaHud = function () {
   h('#sv-at', (v) => (this.ats = v), 1);
   h('#sv-fz', (v) => v && this.fuzem());
   h('#sv-is', (v) => v && this.isim());
+  h('#sv-kt', (v) => v && this.kilitle());
   h('#sv-hd', (v) => v && this.sonraki());
   h('#sv-zm', () => {
     this.zmB = this.zmB ? 0 : 1;

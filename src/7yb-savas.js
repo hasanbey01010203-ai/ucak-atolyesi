@@ -575,6 +575,8 @@ SV.dog = function (ilk) {
   this.par = { mo: 100, kl: 100, kr: 100, ku: 100 };
   this.yan = 0;
   this.ol = 0;
+  this.klt = 0;
+  this.kcT = 0;
   b.H = Math.round(b.G.c * 1.25);
   b.hp = b.H;
   this.cep = this.cepM;
@@ -625,7 +627,7 @@ SV.karar = function (b) {
       const d = v.length();
       if (d < (this.jt ? 1100 : 750) && v.dot(o.F) > d * 0.965 && v.dot(b.F) > 0) b.teh = o;
     });
-  if (b.teh && Math.random() < 0.25 + b.sk * 0.6) {
+  if (b.teh && Math.random() < (0.25 + b.sk * 0.6) * (b.teh.ben && this.z.y >= 1 ? 0.35 : 1)) {
     b.hd = 'kac';
     b.kT = this.t + rnd(1.6, 3.4) * (0.7 + b.sk * 0.6);
     b.ky = Math.random() < 0.5 ? -1 : 1;
@@ -732,7 +734,9 @@ SV.uc = function (b, D, gaz, dt) {
   const V = b.sp,
     P = b.P,
     sg = Math.pow(Math.max(0.1, 1 - 2.2558e-5 * b.p.y), 4.256),
-    nM = Math.min(P.n * 0.9, sg * (V / P.vs) ** 2 * 0.95);
+    kv = b.tm && this.klt && b === this.hdf, // peşindeki kilitli hedef daha geniş döner
+    nM = Math.min(P.n * (kv ? [0.34, 0.42, 0.62][SVZ.indexOf(this.z)] : b.tm ? [0.6, 0.72, 0.9][SVZ.indexOf(this.z)] : 0.9), sg * (V / P.vs) ** 2 * 0.95);
+  if (kv && this.z.y >= 1) gaz *= 0.6;
   this.yasa(b, D, V, 1.5 + b.sk * 0.9, b.ff || null);
   const wx = clamp(this.yE * 3.6, -b.pr, b.pr) * clamp(V / (P.vs * 1.8), 0.4, 1),
     n = clamp(this.yG, -2, nM);
@@ -783,7 +787,7 @@ SV.atis = function (b, dt) {
       vy = d.y * G.v + b.v.y,
       vz = d.z * G.v + b.v.z,
       l = (G.r * 1.7) / G.v;
-    this.M.push({ x: o.x, y: o.y, z: o.z, vx, vy, vz, l, d: G.d * n * (ben ? this.e.d : 1), o: b });
+    this.M.push({ x: o.x, y: o.y, z: o.z, vx, vy, vz, l, d: G.d * n * (ben ? this.e.d * 1.6 : 1), o: b });
     const K = b.u === 'ru' || b.u === 'jp' ? [0.35, 1, 0.35] : ben || !b.tm ? [1, 0.62, 0.2] : [1, 0.38, 0.18];
     if (ben || b.uzk < 3500) this.izli(o.x, o.y, o.z, vx, vy, vz, l, K[0], K[1], K[2], this.jt ? 17 : 12);
     // namlu alevi
@@ -826,7 +830,7 @@ SV.mermi = function (dt) {
         e2 = ex * ex + ey * ey + ez * ez || 1,
         u = clamp((rx * ex + ry * ey + rz * ez) / e2, 0, 1);
       v.set(ex * u - rx, ey * u - ry, ez * u - rz).applyQuaternion(q.copy(o.q).invert());
-      const g = m.o.ben ? 0.9 : o.ben ? 0.25 : 0.7, // oyuncuya hoşgörü
+      const g = m.o.ben ? 2 : o.ben ? 0.25 : 0.7, // oyuncuya hoşgörü
         ax = Math.abs(v.x) / (o.L * 0.5 + g),
         kn = Math.abs(v.z) < o.W * 0.5 + g && Math.abs(v.x + o.L * 0.06) < o.L * 0.17 + g && Math.abs(v.y) < 0.35 + g,
         go = ax < 1 && Math.abs(v.z) < 0.7 + g && v.y > -0.8 - g && v.y < 1 + g;
@@ -1243,7 +1247,15 @@ SV.kumanda = function (I, dt) {
   const ok = clamp((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0), -1, 1),
     oy = clamp((k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0), -1, 1);
   let el = (st.on && Math.abs(st.x) + Math.abs(st.y) > 0.1) || (gp && Math.abs(I.x) + Math.abs(I.y) > 0.1);
-  if (this.fareAcik() && FM.view < 2 && !el) {
+  const kl = this.klt && this.hdf && !el && !ok && !oy && !k.KeyA && !k.KeyD && (this.fareAcik() || (!k.KeyW && !k.KeyS));
+  if (kl) {
+    if (this.fareAcik()) {
+      const w = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0);
+      if (w) a.thr = clamp(a.thr + w * dt * 0.6, 0, 1);
+    }
+    this.kovala(I);
+    el = true;
+  } else if (this.fareAcik() && FM.view < 2 && !el) {
     // fareyle nişan: uçak işaretlediğin yere döner; W S gaz, A D yatış
     const w = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0);
     if (w) a.thr = clamp(a.thr + w * dt * 0.6, 0, 1);
@@ -1279,13 +1291,57 @@ SV.kumanda = function (I, dt) {
   const da = a.gear > 0.5 && a.agl < 200 ? 0 : this.dalis(a, a.spd, a.P.n * 0.85);
   if (da > 0.62) {
     if (a.v.y < -12) this.uyar('YUKARI ÇEK', 1);
-    if (this.z.y >= 1 && (da > 0.84 || (this.ck && da > 0.6))) {
+    if ((this.z.y >= 1 || kl) && (da > 0.84 || (this.ck && da > 0.6))) {
       this.ck = 1;
       (this.vC || (this.vC = V3())).set(a.F.x, 0.45, a.F.z).normalize();
       this.yonel(I, this.vC, 1);
     }
   } else this.ck = 0;
   return I;
+};
+// uçağa kilitlenme: uçak seçili hedefi kendi kovalar, pilot yalnız ateş eder. Yön tuşuna basınca kumanda pilota döner
+SV.kilitle = function () {
+  if (this.ol || this.bit) return;
+  if (this.klt) {
+    this.klt = 0;
+    this.ist = 0;
+    AU.click();
+    return;
+  }
+  if (!this.hdf) {
+    AU.deny();
+    return;
+  }
+  this.klt = 1;
+  this.ist = this.hdf;
+  AU.tone('square', 880, 1450, 0.05, 0.16);
+};
+SV.kovala = function (I) {
+  const a = FM.a,
+    g = this.hdf,
+    D = this.kD || (this.kD = V3()),
+    v = this.kV || (this.kV = V3());
+  v.copy(g.p).sub(a.p);
+  const d = Math.max(1, v.length()),
+    kap = (v.dot(a.v) - v.dot(g.v)) / d; // yaklaşma hızı
+  // çarpışmamak için kısa süre yukarı ayrıl
+  if (d < (this.jt ? 230 : 120) + Math.max(0, kap) * 0.9 && kap > 25 && v.dot(a.F) > 0) this.kcT = this.t + 0.9;
+  if (this.t < this.kcT) {
+    D.copy(a.F).addScaledVector(a.U, 0.45).normalize();
+    this.yonel(I, D, 1);
+    return;
+  }
+  if (this.nk) D.copy(this.nk.D);
+  else D.copy(v).divideScalar(d);
+  if (a.agl < 180 && D.y < 0.05) {
+    D.y = 0.05;
+    D.normalize();
+  }
+  const an = this.yonel(I, D, 1, this.nk ? g : null);
+  // dar dönmek için hızı köşe hızına indir
+  if (an > 0.35 && a.V > a.P.vs * (this.jt ? 3.4 : 2.6)) I.brake = 1;
+  // hedefi geçip gitmemek için yakında yavaşla
+  if (d < (this.jt ? 1300 : 600) && kap > (d - (this.jt ? 260 : 130)) * 0.12 + 8 && a.V > a.P.vs * 2) I.brake = 1;
 };
 // en uygun hedef, önleme noktası, kilit
 SV.hedefle = function (dt) {
@@ -1300,12 +1356,13 @@ SV.hedefle = function (dt) {
     v.copy(o.p).sub(a.p);
     const d = v.length(),
       an = Math.acos(clamp(v.dot(a.F) / d, -1, 1)),
-      q = an * 2600 + d * 0.5 - (o === this.hdf ? 350 : 0) - (o === this.ist ? 5000 : 0);
+      q = an * 2600 + d * 0.5 - (o === this.hdf ? 350 : 0) - (o === this.ist ? (this.klt ? 1e5 : 5000) : 0);
     if (q < e) {
       e = q;
       s = o;
     }
   }
+  if (this.klt && s) this.ist = s; // kilitli hedef düşünce kilit sıradakine geçer
   this.hdf = s;
   this.nk = null;
   this.nis = null;
@@ -1326,16 +1383,16 @@ SV.hedefle = function (dt) {
       const an = Math.acos(clamp(D.dot(a.F), -1, 1));
       this.nk = { D, an, d, ic: d < b.G.r };
       // mermiler, nişan yeterince yakınsa işarete doğru toplanır
-      const y = (document.body.classList.contains('touch') ? 0.05 : 0.028) * this.z.y;
+      const y = (document.body.classList.contains('touch') ? 0.05 : 0.055) * Math.max(0.8, this.z.y);
       if (an < y) (this.nis = this.nN || (this.nN = V3())).copy(a.F).lerp(D, 0.8).normalize();
     }
     // füze kilidi
     const f = b.G.f;
     if (f && b.fz > 0 && !this.fzB) {
       const an = Math.acos(clamp(v.dot(a.F) / d, -1, 1));
-      if (an < 0.24 && d < f[2] && d > 300) {
+      if (an < 0.34 && d < f[2] && d > 250) {
         if (!this.kil || this.kil.o !== s) this.kil = { o: s, t: 0 };
-        this.kil.t += dt;
+        this.kil.t += dt * 1.6;
         const k = this.kil.t > 0.9;
         this.kb = (this.kb || 0) - dt;
         if (this.kb <= 0) {

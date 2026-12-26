@@ -14,7 +14,7 @@ Tarayıcıda çalışan 3D uçak oyunu: 28 hava aracı (25 uçak, 3 helikopter),
 - **Savaş uçakları:** Spitfire, P-51, Bf 109, Yak-3 ve Zero'dan F-16, F-15, Su-27, Typhoon ve KAAN'a 18 uçak. Top, füze, ısı tuzağı ve parça parça hasar.
 - **Uçak geliştirme:** savaşta kazandığın araştırma puanıyla yeni uçak açar, uçak başına parça takarsın. Rütbe ve madalyalar da var.
 - **Cephe haritası:** 19 bölgeyi savaşarak alır ya da savunursun; 12 bölgeye ulaşan ülke sezonu kazanır.
-- **Kolay bilgisayar tuşları:** savaşta uçak fareyle gösterdiğin yere gider, sol tık ateş eder. Oyun kolu da çalışır. Gerekli tuşlar ekranda yazar, H hepsini gösterir.
+- **Kolay bilgisayar tuşları:** savaşta uçak fareyle gösterdiğin yere gider, sol tık ateş eder. G ile bir uçağa kilitlenirsin: uçağın onu kendi kovalar, sen ateş edersin. Oyun kolu da çalışır. Gerekli tuşlar ekranda yazar, H hepsini gösterir.
 - **Motor atölyesi:** uçağa istediğin kadar motor tak, istediğin yere koy. Ağırlık ve itki dengesi yeniden hesaplanır.
 - **Şehirler ve tüneller:** büyük, pencereli, çarpılabilen binalar; içinden uçulabilen dağ tünelleri.
 - **Gerçekçi uçaklar:** gövde, cam ve pencere yerleri gerçek uçak fotoğraflarıyla karşılaştırıldı; boya hafif parlak, gökyüzünü yansıtır.

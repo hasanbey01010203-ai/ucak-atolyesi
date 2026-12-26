@@ -1319,6 +1319,8 @@ yakınlaş|zoom
 Yakınlaş|Zoom
 yat|roll
 Yat|Roll
+kilitlen|lock on
+Kilitlen|Lock on
 hedef değiştir|next target
 Hedef değiştir|Next target
 hava freni|air brake
