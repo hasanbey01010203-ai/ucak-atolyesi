@@ -1807,6 +1807,12 @@ const LT = () => save.set.lab === 'tr',
 const EN_L = `Uçaklar apronda diziliyor…|Lining up the aircraft…
 Düşük grafikle başlat|Start with low graphics
 Tekrar dene|Try again
+Takılma, sonraki görev de açıldı.|Don't get stuck, the next mission is open too.
+GAZ VER|THROTTLE UP
+Sağdaki gaz kolunu yukarı it|Push the throttle lever on the right up
+Bu tuşu basılı tut|Hold this key
+Burnu kaldır, bu tuşu basılı tut|Raise the nose, hold this key
+Çubuğu yavaşça aşağı çek|Pull the stick down gently
 Bu oyun|This game
 tarafından yapıldı.|made it.
 Hasan Çiçek'i tebrik ediyor musun? Tebrik edenler 10.000 TL fazla parayla başlar.|Congratulate Hasan Çiçek? Those who do start with an extra 10,000 TL.
@@ -18215,7 +18221,24 @@ FM.input = function (dt) {
   const sn = this.ob.fi.sens / 100;
   I.x = clamp(I.x * sn, -1, 1);
   I.y = clamp(I.y * sn, -1, 1);
-  if (K('up')) a.thr = Math.min(1, a.thr + dt * 0.55);
+  // Pistte dururken W "ileri" demektir: yeni oyuncu gaz tuşunu aramasın (pro ayarında ve havada W burun indirir)
+  if (!a.gnd) this.kalkti = 1;
+  else if (a.spd < 3) this.kalkti = 0;
+  const wgaz = a.gnd && !a.P.heli && !this.kalkti && !save.fset.pro && (K('pdn') || k.ArrowUp) && !this.ap;
+  if (wgaz) I.y = 0;
+  if (this.st === 'uc' && a.gnd && !a.P.heli && !this.kalkti && !this.ap && this.mode !== 'okul') {
+    this.gzT = a.thr < 0.15 && a.spd < 3 ? (this.gzT || 0) + dt : 0;
+    if (this.gzT > 3) {
+      this.gzT = -7;
+      FHUD.hint('GAZ VER', document.body.classList.contains('touch') ? 'Sağdaki gaz kolunu yukarı it' : 'Bu tuşu basılı tut: ' + FHUD.key('pdn'), 5);
+    }
+    const v = a.P.vs;
+    if (a.spd > v * 0.95 && a.thr > 0.5) {
+      if (!this.kkT) FHUD.hint('KALK', document.body.classList.contains('touch') ? 'Çubuğu yavaşça aşağı çek' : 'Burnu kaldır, bu tuşu basılı tut: ' + FHUD.key('pup'), 5);
+      this.kkT = 1;
+    } else if (a.spd < 3) this.kkT = 0;
+  }
+  if (K('up') || wgaz) a.thr = Math.min(1, a.thr + dt * 0.55);
   if (K('dn')) a.thr = Math.max(0, a.thr - dt * 0.7);
   a.revT = a.gnd && a.rig.E.k !== 'e' && !(a.rig.E.k === 'b') && (K('rev') || this.trv || this.otR) && !a.P.heli ? 1 : 0;
   if (a.P.heli) {
@@ -32249,7 +32272,7 @@ Object.assign(GV, {
   S() {
     if (!save.gorev || typeof save.gorev !== 'object' || Array.isArray(save.gorev)) save.gorev = {};
     const s = save.gorev;
-    for (const k of ['y', 'n', 'r', 'b']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
+    for (const k of ['y', 'n', 'r', 'b', 'h']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
     s.g = Math.max(0, num(s.g, 0) | 0);
     const k = this.day();
     if (!s.d || typeof s.d !== 'object' || s.d.k !== k || !Array.isArray(s.d.y)) s.d = { k, y: [0, 0, 0], b: 0 };
@@ -32288,7 +32311,7 @@ Object.assign(GV, {
     if (all() || m.ozel) return true;
     if (this.chNeed(m.ch)) return false;
     const L = this.L(m.ch).filter((x) => !x.ozel);
-    return L.indexOf(m) <= L.filter((x) => this.mask(x.id) & 1).length + 1;
+    return L.indexOf(m) <= L.filter((x) => this.mask(x.id) & 1 || num(this.S().h[x.id], 0) >= 3).length + 1; // üç kez olmayan görev yolu tıkamaz
   },
   nextM() {
     const L = this.L().filter((m) => this.acik(m) && (!m.own || hasPlane(m.pl)));
@@ -32645,7 +32668,11 @@ Object.assign(GV, {
       if (R.gun) o.K.push(['Günlük görev', '+' + fmt(R.gun) + ' TL']);
       this.st = o.st;
       HK.run('gorevBitti', m, o.st);
-    } else o.K.push(['Süre', mmss(M.t)], ['Tamamlanan hedef', Math.min(M.i, M.G.length) + ' / ' + M.G.length]);
+    } else {
+      S.h[m.id] = Math.min(9, num(S.h[m.id], 0) + 1);
+      if (S.h[m.id] === 3) R.atla = 1;
+      o.K.push(['Süre', mmss(M.t)], ['Tamamlanan hedef', Math.min(M.i, M.G.length) + ' / ' + M.G.length]);
+    }
     $('#gv-hud').hidden = $('#gv-at').hidden = $('#gv-mk').hidden = true;
     if (M.bm3) M.bm3.visible = false;
   },
@@ -32954,7 +32981,7 @@ Object.assign(GV, {
       n = R.ok ? this.sonra(m) : null;
     this.endUI(true);
     $('#fe-t').textContent = R.ok ? (M.son || ['Görev tamam'])[0] : r.bad;
-    $('#fe-n').textContent = R.ok ? (M.son || ['', ''])[1] : gT(m.ip) || 'Bir daha dene.';
+    $('#fe-n').textContent = R.ok ? (M.son || ['', ''])[1] : (R.atla ? gT('Takılma, sonraki görev de açıldı.') + ' ' : '') + (gT(m.ip) || 'Bir daha dene.');
     F.innerHTML = '';
     F.append(el('span', 'lx-chip', R.ok ? (R.ilk ? 'Görev tamamlandı' : 'Yeniden tamamlandı') : 'Görev tamamlanamadı'));
     F.firstChild.classList.toggle('kt', !R.ok);

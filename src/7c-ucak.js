@@ -1514,7 +1514,24 @@ FM.input = function (dt) {
   const sn = this.ob.fi.sens / 100;
   I.x = clamp(I.x * sn, -1, 1);
   I.y = clamp(I.y * sn, -1, 1);
-  if (K('up')) a.thr = Math.min(1, a.thr + dt * 0.55);
+  // Pistte dururken W "ileri" demektir: yeni oyuncu gaz tuşunu aramasın (pro ayarında ve havada W burun indirir)
+  if (!a.gnd) this.kalkti = 1;
+  else if (a.spd < 3) this.kalkti = 0;
+  const wgaz = a.gnd && !a.P.heli && !this.kalkti && !save.fset.pro && (K('pdn') || k.ArrowUp) && !this.ap;
+  if (wgaz) I.y = 0;
+  if (this.st === 'uc' && a.gnd && !a.P.heli && !this.kalkti && !this.ap && this.mode !== 'okul') {
+    this.gzT = a.thr < 0.15 && a.spd < 3 ? (this.gzT || 0) + dt : 0;
+    if (this.gzT > 3) {
+      this.gzT = -7;
+      FHUD.hint('GAZ VER', document.body.classList.contains('touch') ? 'Sağdaki gaz kolunu yukarı it' : 'Bu tuşu basılı tut: ' + FHUD.key('pdn'), 5);
+    }
+    const v = a.P.vs;
+    if (a.spd > v * 0.95 && a.thr > 0.5) {
+      if (!this.kkT) FHUD.hint('KALK', document.body.classList.contains('touch') ? 'Çubuğu yavaşça aşağı çek' : 'Burnu kaldır, bu tuşu basılı tut: ' + FHUD.key('pup'), 5);
+      this.kkT = 1;
+    } else if (a.spd < 3) this.kkT = 0;
+  }
+  if (K('up') || wgaz) a.thr = Math.min(1, a.thr + dt * 0.55);
   if (K('dn')) a.thr = Math.max(0, a.thr - dt * 0.7);
   a.revT = a.gnd && a.rig.E.k !== 'e' && !(a.rig.E.k === 'b') && (K('rev') || this.trv || this.otR) && !a.P.heli ? 1 : 0;
   if (a.P.heli) {

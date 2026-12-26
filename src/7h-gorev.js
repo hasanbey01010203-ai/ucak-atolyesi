@@ -2888,7 +2888,7 @@ Object.assign(GV, {
   S() {
     if (!save.gorev || typeof save.gorev !== 'object' || Array.isArray(save.gorev)) save.gorev = {};
     const s = save.gorev;
-    for (const k of ['y', 'n', 'r', 'b']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
+    for (const k of ['y', 'n', 'r', 'b', 'h']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
     s.g = Math.max(0, num(s.g, 0) | 0);
     const k = this.day();
     if (!s.d || typeof s.d !== 'object' || s.d.k !== k || !Array.isArray(s.d.y)) s.d = { k, y: [0, 0, 0], b: 0 };
@@ -2927,7 +2927,7 @@ Object.assign(GV, {
     if (all() || m.ozel) return true;
     if (this.chNeed(m.ch)) return false;
     const L = this.L(m.ch).filter((x) => !x.ozel);
-    return L.indexOf(m) <= L.filter((x) => this.mask(x.id) & 1).length + 1;
+    return L.indexOf(m) <= L.filter((x) => this.mask(x.id) & 1 || num(this.S().h[x.id], 0) >= 3).length + 1; // üç kez olmayan görev yolu tıkamaz
   },
   nextM() {
     const L = this.L().filter((m) => this.acik(m) && (!m.own || hasPlane(m.pl)));
@@ -3284,7 +3284,11 @@ Object.assign(GV, {
       if (R.gun) o.K.push(['Günlük görev', '+' + fmt(R.gun) + ' TL']);
       this.st = o.st;
       HK.run('gorevBitti', m, o.st);
-    } else o.K.push(['Süre', mmss(M.t)], ['Tamamlanan hedef', Math.min(M.i, M.G.length) + ' / ' + M.G.length]);
+    } else {
+      S.h[m.id] = Math.min(9, num(S.h[m.id], 0) + 1);
+      if (S.h[m.id] === 3) R.atla = 1;
+      o.K.push(['Süre', mmss(M.t)], ['Tamamlanan hedef', Math.min(M.i, M.G.length) + ' / ' + M.G.length]);
+    }
     $('#gv-hud').hidden = $('#gv-at').hidden = $('#gv-mk').hidden = true;
     if (M.bm3) M.bm3.visible = false;
   },
@@ -3593,7 +3597,7 @@ Object.assign(GV, {
       n = R.ok ? this.sonra(m) : null;
     this.endUI(true);
     $('#fe-t').textContent = R.ok ? (M.son || ['Görev tamam'])[0] : r.bad;
-    $('#fe-n').textContent = R.ok ? (M.son || ['', ''])[1] : gT(m.ip) || 'Bir daha dene.';
+    $('#fe-n').textContent = R.ok ? (M.son || ['', ''])[1] : (R.atla ? gT('Takılma, sonraki görev de açıldı.') + ' ' : '') + (gT(m.ip) || 'Bir daha dene.');
     F.innerHTML = '';
     F.append(el('span', 'lx-chip', R.ok ? (R.ilk ? 'Görev tamamlandı' : 'Yeniden tamamlandı') : 'Görev tamamlanamadı'));
     F.firstChild.classList.toggle('kt', !R.ok);

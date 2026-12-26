@@ -2,6 +2,12 @@
 const EN_L = `Uçaklar apronda diziliyor…|Lining up the aircraft…
 Düşük grafikle başlat|Start with low graphics
 Tekrar dene|Try again
+Takılma, sonraki görev de açıldı.|Don't get stuck, the next mission is open too.
+GAZ VER|THROTTLE UP
+Sağdaki gaz kolunu yukarı it|Push the throttle lever on the right up
+Bu tuşu basılı tut|Hold this key
+Burnu kaldır, bu tuşu basılı tut|Raise the nose, hold this key
+Çubuğu yavaşça aşağı çek|Pull the stick down gently
 Bu oyun|This game
 tarafından yapıldı.|made it.
 Hasan Çiçek'i tebrik ediyor musun? Tebrik edenler 10.000 TL fazla parayla başlar.|Congratulate Hasan Çiçek? Those who do start with an extra 10,000 TL.
