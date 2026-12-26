@@ -34,7 +34,7 @@ FM.build = function (id, lite, fit) {
     (t || g).add(m);
     return m;
   };
-  if (lite && GX.D2.m['lt_' + id]) {
+  if (lite && lite !== 2 && GX.D2.m['lt_' + id]) {
     // aprondaki sıra: sadeleştirilmiş tek parça model
     add('lt_' + id);
     if (!ana) MO.kapat(O);

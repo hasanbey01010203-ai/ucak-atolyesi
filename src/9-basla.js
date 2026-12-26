@@ -60,6 +60,7 @@ async function boot3D() {
   if (l) save = normalizeSave(l);
   // girişte seçilen cihaz: bilgisayarda en gerçekçi, telefonda dengeli görüntü
   const kc = window.KRYZE_C;
+  if (kc && kc.ad) save.nick = cleanNick(kc.ad);
   if (kc && kc.yeni) {
     save.set.gp = kc.cihaz === 'mobil' ? 'orta' : ['yuksek', 'ultra', 'sinema'][kc.guc];
     save.set.gfx = GPR[save.set.gp].q;
