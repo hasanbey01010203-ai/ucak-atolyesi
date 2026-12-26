@@ -665,6 +665,7 @@ function defaultSave() {
     eng: {},
     mods: {},
     fits: {},
+    tlz: {}, // TL puanla alınanlar
     dep: {},
     keys: {},
     fset: { inv: false, pro: false, sade: true, oto: true, arc: false, rk: -1, ry: 'oto', tb: 'oto', gfx: true, wx: 'sakin', tod: 'gun', mouse: false, al: true, dep: '', arr: '' },
@@ -713,7 +714,7 @@ function normalizeSave(r) {
   s.money = Math.max(old ? START : 0, num(r.money, START));
   s.hc = old ? 0 : clamp(num(r.hc, 0) | 0, 0, 2);
   if (typeof r.nick === 'string' && r.nick.trim()) s.nick = cleanNick(r.nick).replace(/^Sürücü/, 'Pilot');
-  for (const k of ['seen', 'planes'].concat(old ? [] : ['eng', 'mods', 'fits', 'dep', 'keys', 'gorev', 'tel', 'sir', 'sv'])) s[k] = Object.assign(s[k], obj(r[k]));
+  for (const k of ['seen', 'planes'].concat(old ? [] : ['eng', 'mods', 'fits', 'tlz', 'dep', 'keys', 'gorev', 'tel', 'sir', 'sv'])) s[k] = Object.assign(s[k], obj(r[k]));
   s.planes.c172 = true;
   if (Array.isArray(r.codes)) s.codes = r.codes.filter((x) => typeof x === 'string').slice(0, 40);
   for (const k in s.fstat) {
@@ -764,6 +765,7 @@ const ekTemiz = (L) =>
     ? L.filter((e) => Array.isArray(e) && e.length === 7 && ENG.some((q) => q.id === e[0]) && e.slice(1).every((v) => typeof v === 'number' && Math.abs(v) < 60)).slice(0, EKN)
     : [];
 // uçağın ayarları: motor, güç, yük, renk, desen, yazı, ek motorlar
+const tavan = () => (save.admin ? 300 : save.tlz.guc ? 130 : 100); // en çok motor gücü
 function fitOf(id) {
   const P = planeById(id),
     f = obj(save.fits[id]),
@@ -774,15 +776,15 @@ function fitOf(id) {
     ana: f.ana !== false || !ek.length, // fabrika yerindeki motor; başka motor yoksa sökülemez
     den: f.den !== false, // otomatik denge
     eng: ENG.some((e) => e.id === f.eng) ? f.eng : P.e,
-    pw: clamp(num(f.pw, 100), 10, save.admin ? 300 : 100),
+    pw: clamp(num(f.pw, save.tlz.guc ? 130 : 100), 10, tavan()),
     fuel: clamp(num(f.fuel, P.f0), 5, 100),
     dep: clamp(num(f.dep, 0) | 0, 0, save.admin ? DEPO.length : clamp(num(save.dep[id], 0) | 0, 0, DEPO.length)),
     load: clamp(num(f.load, P.p0), 0, 100),
     sens: clamp(num(f.sens, 100), 50, 150),
     col: obj(f.col),
     pat: num(f.pat, 0) | 0,
-    fin: num(f.fin, 0) | 0,
-    smk: f.smk || '',
+    fin: f.fin === 4 && !save.tlz.altin ? 0 : num(f.fin, 0) | 0,
+    smk: f.smk === 'kusak' && !save.tlz.duman ? '' : f.smk || '',
     tx: Object.assign({ body: P.tx || '', tail: '', nose: '', reg: '', font: 0, size: 1, c: '', flag: true }, tx),
   };
 }

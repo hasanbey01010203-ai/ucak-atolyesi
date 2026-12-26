@@ -358,13 +358,14 @@ FM.skin = function (m, id, K) {
   return m;
 };
 // boyanan malzemeler. Bitiş: 0 parlak, 1 mat, 2 metalik, 3 krom
-const FINS = ['Parlak', 'Mat', 'Metalik', 'Krom'];
+const FINS = ['Parlak', 'Mat', 'Metalik', 'Krom', 'Altın'];
 FM.finish_ = function (m, fin, mil) {
   const q = [
     [0, GX.q !== 'low' ? (mil ? 0.34 : 0.24) : mil ? 0.27 : 0.19, mil ? 0.7 : 1], // verniklenmiş, hafif parlak
     [0, 0.82, 0],
     [0.78, 0.25, 0.9],
     [1, 0.09, 0.4],
+    [0.6, 0.2, 0.9], // altın: yalnız TL puanla
   ][fin];
   m.metalness = q[0];
   m.roughness = q[1];
@@ -443,6 +444,13 @@ FM.tone = function (id, fi, t) {
     u.kQ.value = fi.pat;
   }
   for (const k of ['paint', 'pt', 'pn', 'pw', 'pod']) FM.finish_(t[k], fi.fin || (c.paint ? 0 : V.f || 0), mil && !fi.fin);
+  if (fi.fin === 4) for (const k of ['paint', 'pt', 'pn', 'pw', 'pod']) {
+    t[k].color.set(k === 'pw' ? '#f7b32b' : '#ffc53d');
+    if (t[k].userData.uA) {
+      t[k].userData.uA.value.set('#ffe9a8');
+      t[k].userData.uB.value.set('#9a6a14');
+    }
+  }
   if (c.cam) t.cglass.color.set(c.cam);
 };
 // yüzeye ışınla oturan yazı ve bayrak

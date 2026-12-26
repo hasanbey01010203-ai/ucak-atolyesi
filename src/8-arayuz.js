@@ -730,7 +730,7 @@ const UI = {
         'Motor gücü',
         fitOf(id).pw,
         10,
-        save.admin ? 300 : 100,
+        tavan(),
         5,
         (v) => '%' + v + ' · ' + (E.k === 'j' ? fmt(((E.ab || E.kN) * 101.97 * v) / 100) + ' kg itki' : fmt((E.kW * 1.3596 * v) / 100) + ' bg'),
         (v) => {
@@ -843,7 +843,7 @@ const UI = {
     L.append(
       el('p', 'lab', 'Boya bitişi'),
       this.seg(
-        FINS.map((n, i) => [i, n]),
+        FINS.map((n, i) => [i, n]).filter(([i]) => i < 4 || save.tlz.altin),
         f.fin,
         (v) => {
           setFit(id, 'fin', v);
@@ -864,7 +864,7 @@ const UI = {
           ['yesil', 'Yeşil'],
           ['mor', 'Mor'],
           ['siyah', 'Siyah'],
-        ],
+        ].concat(save.tlz.duman ? [['kusak', 'Gökkuşağı']] : []),
         f.smk,
         (v) => {
           setFit(id, 'smk', v);

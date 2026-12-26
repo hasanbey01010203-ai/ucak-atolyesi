@@ -529,6 +529,7 @@ const SMK = {
   yesil: ['#28a84a'],
   mor: ['#8a3fd0'],
   siyah: ['#1c1d20'],
+  kusak: ['#ff3b3b', '#ff9a2a', '#ffe23a', '#3fd45a', '#36c8ff', '#4a6bff', '#b44aff'],
 };
 FM.fxReset = function () {
   if (this.rb)

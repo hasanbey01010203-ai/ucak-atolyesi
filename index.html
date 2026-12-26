@@ -1215,6 +1215,7 @@ function defaultSave() {
     eng: {},
     mods: {},
     fits: {},
+    tlz: {}, // TL puanla alınanlar
     dep: {},
     keys: {},
     fset: { inv: false, pro: false, sade: true, oto: true, arc: false, rk: -1, ry: 'oto', tb: 'oto', gfx: true, wx: 'sakin', tod: 'gun', mouse: false, al: true, dep: '', arr: '' },
@@ -1263,7 +1264,7 @@ function normalizeSave(r) {
   s.money = Math.max(old ? START : 0, num(r.money, START));
   s.hc = old ? 0 : clamp(num(r.hc, 0) | 0, 0, 2);
   if (typeof r.nick === 'string' && r.nick.trim()) s.nick = cleanNick(r.nick).replace(/^Sürücü/, 'Pilot');
-  for (const k of ['seen', 'planes'].concat(old ? [] : ['eng', 'mods', 'fits', 'dep', 'keys', 'gorev', 'tel', 'sir', 'sv'])) s[k] = Object.assign(s[k], obj(r[k]));
+  for (const k of ['seen', 'planes'].concat(old ? [] : ['eng', 'mods', 'fits', 'tlz', 'dep', 'keys', 'gorev', 'tel', 'sir', 'sv'])) s[k] = Object.assign(s[k], obj(r[k]));
   s.planes.c172 = true;
   if (Array.isArray(r.codes)) s.codes = r.codes.filter((x) => typeof x === 'string').slice(0, 40);
   for (const k in s.fstat) {
@@ -1314,6 +1315,7 @@ const ekTemiz = (L) =>
     ? L.filter((e) => Array.isArray(e) && e.length === 7 && ENG.some((q) => q.id === e[0]) && e.slice(1).every((v) => typeof v === 'number' && Math.abs(v) < 60)).slice(0, EKN)
     : [];
 // uçağın ayarları: motor, güç, yük, renk, desen, yazı, ek motorlar
+const tavan = () => (save.admin ? 300 : save.tlz.guc ? 130 : 100); // en çok motor gücü
 function fitOf(id) {
   const P = planeById(id),
     f = obj(save.fits[id]),
@@ -1324,15 +1326,15 @@ function fitOf(id) {
     ana: f.ana !== false || !ek.length, // fabrika yerindeki motor; başka motor yoksa sökülemez
     den: f.den !== false, // otomatik denge
     eng: ENG.some((e) => e.id === f.eng) ? f.eng : P.e,
-    pw: clamp(num(f.pw, 100), 10, save.admin ? 300 : 100),
+    pw: clamp(num(f.pw, save.tlz.guc ? 130 : 100), 10, tavan()),
     fuel: clamp(num(f.fuel, P.f0), 5, 100),
     dep: clamp(num(f.dep, 0) | 0, 0, save.admin ? DEPO.length : clamp(num(save.dep[id], 0) | 0, 0, DEPO.length)),
     load: clamp(num(f.load, P.p0), 0, 100),
     sens: clamp(num(f.sens, 100), 50, 150),
     col: obj(f.col),
     pat: num(f.pat, 0) | 0,
-    fin: num(f.fin, 0) | 0,
-    smk: f.smk || '',
+    fin: f.fin === 4 && !save.tlz.altin ? 0 : num(f.fin, 0) | 0,
+    smk: f.smk === 'kusak' && !save.tlz.duman ? '' : f.smk || '',
     tx: Object.assign({ body: P.tx || '', tail: '', nose: '', reg: '', font: 0, size: 1, c: '', flag: true }, tx),
   };
 }
@@ -22226,13 +22228,14 @@ FM.skin = function (m, id, K) {
   return m;
 };
 // boyanan malzemeler. Bitiş: 0 parlak, 1 mat, 2 metalik, 3 krom
-const FINS = ['Parlak', 'Mat', 'Metalik', 'Krom'];
+const FINS = ['Parlak', 'Mat', 'Metalik', 'Krom', 'Altın'];
 FM.finish_ = function (m, fin, mil) {
   const q = [
     [0, GX.q !== 'low' ? (mil ? 0.34 : 0.24) : mil ? 0.27 : 0.19, mil ? 0.7 : 1], // verniklenmiş, hafif parlak
     [0, 0.82, 0],
     [0.78, 0.25, 0.9],
     [1, 0.09, 0.4],
+    [0.6, 0.2, 0.9], // altın: yalnız TL puanla
   ][fin];
   m.metalness = q[0];
   m.roughness = q[1];
@@ -22311,6 +22314,13 @@ FM.tone = function (id, fi, t) {
     u.kQ.value = fi.pat;
   }
   for (const k of ['paint', 'pt', 'pn', 'pw', 'pod']) FM.finish_(t[k], fi.fin || (c.paint ? 0 : V.f || 0), mil && !fi.fin);
+  if (fi.fin === 4) for (const k of ['paint', 'pt', 'pn', 'pw', 'pod']) {
+    t[k].color.set(k === 'pw' ? '#f7b32b' : '#ffc53d');
+    if (t[k].userData.uA) {
+      t[k].userData.uA.value.set('#ffe9a8');
+      t[k].userData.uB.value.set('#9a6a14');
+    }
+  }
   if (c.cam) t.cglass.color.set(c.cam);
 };
 // yüzeye ışınla oturan yazı ve bayrak
@@ -26921,6 +26931,7 @@ const SMK = {
   yesil: ['#28a84a'],
   mor: ['#8a3fd0'],
   siyah: ['#1c1d20'],
+  kusak: ['#ff3b3b', '#ff9a2a', '#ffe23a', '#3fd45a', '#36c8ff', '#4a6bff', '#b44aff'],
 };
 FM.fxReset = function () {
   if (this.rb)
@@ -40905,6 +40916,30 @@ const ONL = {
     }
   },
 };
+// oyun içi TL puan mağazası (/site/oyun-magaza.js)
+window.KRYZE_DUKKAN = {
+  kayit: () => save,
+  acik: () => !!GX.ok && !SV.on && ['s-home', 's-hangar', 's-fpause'].includes(UI.cur),
+  yer: () => 'right:calc(14px + env(safe-area-inset-right));top:' + (innerHeight < 560 || innerWidth < 760 ? 62 : 90) + 'px',
+  once: () => {
+    for (const k in IN.k) IN.k[k] = 0;
+    if (UI.cur === 'fhud') UI.fpause(true);
+  },
+  bitti(id) {
+    if (id === 'duman') setFit(save.plane, 'smk', 'kusak');
+    if (id === 'altin') setFit(save.plane, 'fin', 4);
+    if (id === 'guc') for (const k in save.fits) if (num(obj(save.fits[k]).pw, 100) >= 100) delete save.fits[k].pw;
+    Store.changed();
+    const O = FM.ob,
+      pl = UI.cur === 'fhud' || UI.cur === 's-fpause' ? save.plane : UI.pv || save.plane;
+    if (O && O.tint) {
+      O.fi = fitOf(pl);
+      FM.tone(pl, O.fi, O.tint);
+      UI.dirty = 1;
+    }
+    if (UI.cur === 's-hangar') UI.han();
+  },
+};
 HK.on('frame', (dt) => {
   if (!ONL.s) ONL.kur();
   if (!ONL.s) return;
@@ -41938,7 +41973,7 @@ const UI = {
         'Motor gücü',
         fitOf(id).pw,
         10,
-        save.admin ? 300 : 100,
+        tavan(),
         5,
         (v) => '%' + v + ' · ' + (E.k === 'j' ? fmt(((E.ab || E.kN) * 101.97 * v) / 100) + ' kg itki' : fmt((E.kW * 1.3596 * v) / 100) + ' bg'),
         (v) => {
@@ -42051,7 +42086,7 @@ const UI = {
     L.append(
       el('p', 'lab', 'Boya bitişi'),
       this.seg(
-        FINS.map((n, i) => [i, n]),
+        FINS.map((n, i) => [i, n]).filter(([i]) => i < 4 || save.tlz.altin),
         f.fin,
         (v) => {
           setFit(id, 'fin', v);
@@ -42072,7 +42107,7 @@ const UI = {
           ['yesil', 'Yeşil'],
           ['mor', 'Mor'],
           ['siyah', 'Siyah'],
-        ],
+        ].concat(save.tlz.duman ? [['kusak', 'Gökkuşağı']] : []),
         f.smk,
         (v) => {
           setFit(id, 'smk', v);

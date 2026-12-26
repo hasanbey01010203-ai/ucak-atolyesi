@@ -125,6 +125,30 @@ const ONL = {
     }
   },
 };
+// oyun içi TL puan mağazası (/site/oyun-magaza.js)
+window.KRYZE_DUKKAN = {
+  kayit: () => save,
+  acik: () => !!GX.ok && !SV.on && ['s-home', 's-hangar', 's-fpause'].includes(UI.cur),
+  yer: () => 'right:calc(14px + env(safe-area-inset-right));top:' + (innerHeight < 560 || innerWidth < 760 ? 62 : 90) + 'px',
+  once: () => {
+    for (const k in IN.k) IN.k[k] = 0;
+    if (UI.cur === 'fhud') UI.fpause(true);
+  },
+  bitti(id) {
+    if (id === 'duman') setFit(save.plane, 'smk', 'kusak');
+    if (id === 'altin') setFit(save.plane, 'fin', 4);
+    if (id === 'guc') for (const k in save.fits) if (num(obj(save.fits[k]).pw, 100) >= 100) delete save.fits[k].pw;
+    Store.changed();
+    const O = FM.ob,
+      pl = UI.cur === 'fhud' || UI.cur === 's-fpause' ? save.plane : UI.pv || save.plane;
+    if (O && O.tint) {
+      O.fi = fitOf(pl);
+      FM.tone(pl, O.fi, O.tint);
+      UI.dirty = 1;
+    }
+    if (UI.cur === 's-hangar') UI.han();
+  },
+};
 HK.on('frame', (dt) => {
   if (!ONL.s) ONL.kur();
   if (!ONL.s) return;
