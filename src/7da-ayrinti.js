@@ -34,7 +34,7 @@ AY.lule = function (a, dt) {
 // ---------- veri
 AY.getir = function (id) {
   if (this.D[id]) return this.D[id].p;
-  if (SVU.includes(id)) return Promise.resolve(null); // perçin verisi yok
+  if (!GX.D2.spec[id]?.ay) return Promise.resolve(null); // perçin verisi yok
   const K = (this.D[id] = { d: null, u: null, p: null });
   K.p = fetch('./models/ayrinti-' + id + '.json')
     .then((r) => {

@@ -405,6 +405,7 @@ FM.build = function (id, lite, fit) {
   g.traverse((m) => {
     if (m.isMesh && m.material.transparent) m.castShadow = false;
   });
+  O.fidelityReady = AIR.attach(O);
   return O;
 };
 // kabin malzemesi: tavan ışıkları açıkmış gibi aydınlık
@@ -426,6 +427,7 @@ FM.cab = function (n) {
 FM.drop = function () {
   const O = this.ob;
   if (!O) return;
+  AIR.drop(O);
   GX.scene.remove(O.g);
   MO.free(O.g);
   SN.free(O.g);
