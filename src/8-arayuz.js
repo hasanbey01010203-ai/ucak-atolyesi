@@ -1697,6 +1697,9 @@ const UI = {
           ['hz', 'Motor sıcağı'],
           ['sh', 'Güneş hüzmeleri'],
           ['cn', 'Film rengi'],
+          ['ssr', 'Islak yüzey yansımaları'],
+          ['mist', 'Hacimsel sis'],
+          ['blur', 'Hareket bulanıklığı'],
         ])
           fld(C, n, s.fx, k, [
             [1, 'Açık'],

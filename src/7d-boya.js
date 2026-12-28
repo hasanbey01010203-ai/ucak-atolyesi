@@ -311,6 +311,7 @@ FM.skin = function (m, id, K) {
       uF: m.userData.uF,
       kQ: m.userData.kQ,
       kD: { value: dt },
+      ...(GX.hi ? {skinTex:{value:FM.panelMap()}} : {}),
       kA: uA,
       kB: uB,
       kN: FM.nU,
@@ -326,6 +327,7 @@ FM.skin = function (m, id, K) {
       .replace(
         '#include <common>',
         `#include <common>
+      ${GX.hi ? 'uniform sampler2D skinTex; vec2 grainRG;' : ''}
       varying float cavity; varying vec3 oP,oN,oX; vec2 yk=vec2(0.0); uniform sampler2D kD; uniform vec3 kA,kB,kW; uniform float kN; uniform int kQ; float kR=0.0,kG=0.0,kE=0.0;
       float st(float d){ float f=max(fwidth(d),1e-5); return smoothstep(-f*0.7,f*0.7,d); }
       float ln_(float v,float p,float w){ float f=max(fwidth(v),1e-5); float d=abs(fract(v/p+0.5)-0.5)*p; return (1.0-smoothstep(w,w+f*1.4,d))*clamp(w*2.2/f,0.0,1.0); }
@@ -355,6 +357,8 @@ FM.skin = function (m, id, K) {
         diffuseColor.rgb*=1.+.046*plate*(1.-smoothstep(.15,.38,fw))-.55*rivet;
         kR+=.052*plate*(1.-smoothstep(.12,.36,fw))-.12*rivet;
       }` : ''}
+      ${GX.hi ? `vec3 coating=texture2D(skinTex,vec2(P.x+.25*P.z,q_)*.52).rgb;
+      grainRG=coating.rg*2.-1.; kR+=(coating.b-.5)*.32;` : ''}
       ${kc}
       ${win ? `if(abs(oN.z)>0.3){ float wd=9.0,wi=0.0,wy=0.0; ${win} float w0=1.0-st(wd), fr=(1.0-st(wd-0.035))-w0; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.42,0.44,0.46),fr*0.75); float h=fract(sin(wi*12.99+sign(P.z)*3.1)*43758.5), bl=step(0.70,h)*step(1.0-2.0*fract(h*7.3),wy); vec3 gl=mix(vec3(0.012,0.016,0.021),vec3(0.40,0.41,0.41),bl*0.8); diffuseColor.rgb=mix(diffuseColor.rgb,gl,w0); kG=w0; kE=w0*(0.35+0.65*fract(h*3.7))*(1.0-bl*0.75); }` : ''}`,
       )
@@ -362,6 +366,15 @@ FM.skin = function (m, id, K) {
         '#include <aomap_fragment>',
         '#include <aomap_fragment>\n reflectedLight.indirectDiffuse*=1.-.77*seamAO; reflectedLight.indirectSpecular*=1.-.64*seamAO;',
       )
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        ${GX.hi ? `vec3 axis=oX-normal*dot(normal,oX);
+        axis/=max(length(axis),0.15);
+        normal=normalize(normal+(axis*grainRG.x+cross(normal,axis)*grainRG.y)*.145*(1.-kG));` : ''}`)
+      .replace('#include <opaque_fragment>', `${GX.hi ? `
+        float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+        outgoingLight+=vec3(.64,.84,1.)*edge*(.024+.08*min(1.,length(outgoingLight)))*(1.-.8*seamAO);
+        ` : ''}
+        #include <opaque_fragment>`)
       .replace(
         '#include <roughnessmap_fragment>',
         '#include <roughnessmap_fragment>\n roughnessFactor=clamp(mix(roughnessFactor+kR,0.07,kG),0.04,1.0);',

@@ -325,6 +325,7 @@ GX.init = function () {
   s.castShadow = true;
   s.shadow.bias = -0.0004;
   s.shadow.normalBias = 0.04;
+  s.shadow.radius = this.hi ? 2.1 : 1.3;
   const k = s.shadow.camera;
   k.left = k.bottom = -26;
   k.right = k.top = 26;

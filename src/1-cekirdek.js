@@ -681,7 +681,7 @@ function defaultSet() {
   return {
     gp: touch ? 'orta' : 'yuksek',
     gfx: touch ? 'medium' : 'high',
-    fx: { ao: 0, bl: 0, hz: 0, sh: 0, cn: 0 },
+    fx: { ao: 0, bl: 0, hz: 0, sh: 0, cn: 0, ssr: 0, mist: 0, blur: 0 },
     cz: '2k',
     dyn: true,
     fps: false,
@@ -742,7 +742,7 @@ function normalizeSave(r) {
   if (!['ultra', 'high', 'medium', 'low'].includes(t.gfx)) t.gfx = 'medium';
   // eski kayıtta yalnız dört ayar vardı; adı yeni listeye çevrilir
   if (typeof q.gp !== 'string' || !GPR[t.gp]) t.gp = { low: 'dusuk', medium: 'orta', high: 'yuksek', ultra: 'ultra' }[t.gfx];
-  for (const k of ['ao', 'bl', 'hz', 'sh', 'cn']) t.fx[k] = num(obj(q.fx)[k], 0) ? 1 : 0;
+  for (const k of ['ao', 'bl', 'hz', 'sh', 'cn', 'ssr', 'mist', 'blur']) t.fx[k] = num(obj(q.fx)[k], 0) ? 1 : 0;
   return s;
 }
 function cleanNick(s) {

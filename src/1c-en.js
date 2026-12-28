@@ -302,8 +302,8 @@ En hızlısı: eski telefon ve bilgisayarlar için.|Fastest: for old phones and 
 Gölge yok, sade doğa.|No shadows, simple nature.
 Gölgeli, dengeli.|Shadows, balanced.
 Ortam gölgesi ve ışık parlaması açık.|Ambient occlusion and bloom on.
-Uzak görüş, keskin gölge, motor sıcağı.|Long view, sharp shadows, engine heat.
-Hepsi açık: güneş hüzmeleri ve film rengi. Güçlü ekran kartı ister.|Everything on: sun shafts and film colour. Needs a strong graphics card.
+Islak pist yansımaları, hacimsel sis ve motor sıcağı.|Wet runway reflections, volumetric fog and engine heat.
+Tüm efektler, hareket bulanıklığı ve film rengi. Güçlü ekran kartı ister.|All effects including motion blur and film colour. Needs a strong graphics card.
 Her şeyi kendin seç.|Choose everything yourself.
 Doğa ve doku|Nature and textures
 Ortam gölgesi|Ambient occlusion
@@ -311,6 +311,9 @@ Işık parlaması|Bloom
 Motor sıcağı|Engine heat
 Güneş hüzmeleri|Sun shafts
 Film rengi|Film colour
+Islak yüzey yansımaları|Wet surface reflections
+Hacimsel sis|Volumetric fog
+Hareket bulanıklığı|Motion blur
 Grafik kalitesi hangardan değiştirilir.|Change graphics quality from the hangar.
 Çözünürlük|Resolution
 Ekran|Screen

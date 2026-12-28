@@ -10,8 +10,8 @@ const GPR = {
   dusuk: { ad: 'Düşük', q: 'low', s2: 'Gölge yok, sade doğa.' },
   orta: { ad: 'Orta', q: 'medium', s2: 'Gölgeli, dengeli.' },
   yuksek: { ad: 'Yüksek', q: 'high', ao: 1, bl: 1, s2: 'Ortam gölgesi ve ışık parlaması açık.' },
-  ultra: { ad: 'Ultra', q: 'ultra', ao: 1, bl: 1, hz: 1, s2: 'Uzak görüş, keskin gölge, motor sıcağı.' },
-  sinema: { ad: 'Sinematik', q: 'ultra', ao: 1, bl: 1.35, hz: 1, sh: 1, cn: 1, s2: 'Hepsi açık: güneş hüzmeleri ve film rengi. Güçlü ekran kartı ister.' },
+  ultra: { ssr:1, mist:1, ad: 'Ultra', q: 'ultra', ao: 1, bl: 1, hz: 1, s2: 'Islak pist yansımaları, hacimsel sis ve motor sıcağı.' },
+  sinema: { ssr:1, mist:1, blur:1, ad: 'Sinematik', q: 'ultra', ao: 1, bl: 1.35, hz: 1, sh: 1, cn: 1, s2: 'Tüm efektler, hareket bulanıklığı ve film rengi. Güçlü ekran kartı ister.' },
   ozel: { ad: 'Özel', s2: 'Her şeyi kendin seç.' },
 };
 // seçili etkiler: özel ayarda oyuncununki
@@ -22,7 +22,7 @@ IS.fx = function () {
 };
 IS.acik = function () {
   const f = this.fx();
-  return !GX.legacy && GX.renderer && GX.renderer.capabilities.isWebGL2 !== false && !this.bozuk && !!(f.ao || f.bl || f.hz || f.sh || f.cn);
+  return !GX.legacy && GX.renderer && GX.renderer.capabilities.isWebGL2 !== false && !this.bozuk && !!(f.ao || f.bl || f.hz || f.sh || f.cn || f.ssr || f.mist || f.blur);
 };
 IS.sil = function () {
   for (const r of this.z) r.dispose();
@@ -118,6 +118,7 @@ IS.malz = function () {
     `${DR} uniform sampler2D tx,ao,bl,gn; uniform vec2 px; uniform vec4 K; uniform vec3 gr; uniform vec4 is[8]; uniform float ni,t,yg,en,hv;
     float hs(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
     float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
+    ${ATM_SHADER}
     // camdaki damlalar: her hücrede büyüyüp akan bir mercek
     vec2 damla(vec2 p,float n,float hz,out float g){ p*=n; float s=hs(vec2(floor(p.x),n)); p.y+=t*hz*(0.4+s)+s*7.0; vec2 i=floor(p),f=fract(p)-0.5; float r=hs(i+n),y=fract(t*(0.11+r*0.13)+r*9.0); vec2 c=vec2((hs(i+3.1)-0.5)*0.6,(hs(i+7.7)-0.5)*0.6); vec2 q=f-c; q.y*=0.8; float b=0.06+0.17*r; float l=length(q); g=(1.0-smoothstep(b*0.6,b,l))*step(r,yg)*smoothstep(1.0,0.75,y)*smoothstep(0.0,0.08,y); return -q*g*3.2/n; }
     void main(){ vec2 p=u; float d=texture2D(dt,u).r;
@@ -125,6 +126,7 @@ IS.malz = function () {
       float cam=0.0;
       if(yg>0.0&&ic>0.5&&d>0.08){ float g1,g2,g3; vec2 e=vec2(u.x*en,u.y); vec2 o=damla(e,9.0,hv,g1)+damla(e+3.7,17.0,hv*0.6,g2)+damla(e+8.1,31.0,hv*0.25,g3); if(texture2D(dt,p+o).r>0.08) p+=o; cam=max(g1,max(g2,g3)); }
       vec3 c=texture2D(tx,p).rgb;
+      c=atmosphere(c,p,d);
       if(cam>0.0) c=c*(1.0-0.12*cam)+0.05*cam;
       if(K.x>0.0){ float a=texture2D(ao,p).r; c*=mix(1.0,a,K.x*(1.0-0.5*smoothstep(0.45,0.95,dot(c,vec3(0.3,0.59,0.11))))); }
       if(K.y>0.0){ vec3 b=sqrt(max(texture2D(bl,p).rgb,vec3(0.0)))*K.y; c=1.0-(1.0-c)*(1.0-min(b*b*(1.6-b*0.6),vec3(0.9))); }
@@ -143,6 +145,8 @@ IS.malz = function () {
       K: { value: new T.Vector4() },
       gr: { value: new T.Color(1, 0.9, 0.75) },
       is: { value: Array.from({ length: 8 }, () => new T.Vector4()) },
+      worldCam: {value:new T.Matrix4()}, oldClip:{value:new T.Matrix4()},
+      fogTint:{value:new T.Color()}, sunDir:{value:new T.Vector3()}, weather:{value:new T.Vector3()},
       ni: { value: 0 },
       t: { value: 0 },
       yg: { value: 0 },
@@ -215,7 +219,7 @@ IS.son = function () {
       P = this.mP.uniforms;
     P.tx.value = rt.texture;
     P.px.value.set(1 / W, 1 / H);
-    P.es.value = GX.night ? 0.55 : 0.86;
+    P.es.value = GX.night ? 0.59 : 0.89;
     nz.call(this, this.mP, B[0][0]);
     for (let i = 1; i < B.length; i++) {
       this.mD.uniforms.tx.value = B[i - 1][0].texture;
@@ -260,7 +264,8 @@ IS.son = function () {
   U.px.value.set(1 / W, 1 / H);
   U.t.value = GX.time % 600;
   U.en.value = C.aspect;
-  U.K.value.set(f.ao ? 0.85 : 0, f.bl ? (GX.night ? 0.95 : 0.5) * f.bl : 0, gz > 0.01 ? gz * 0.55 : 0, f.cn ? 1 : 0);
+  this.atmosphere(U,C,f);
+  U.K.value.set(f.ao ? 0.92 : 0, f.bl ? (GX.night ? 0.95 : 0.5) * f.bl : 0, gz > 0.01 ? gz * 0.55 : 0, f.cn ? 1 : 0);
   // damla: yağmurda ve kokpitteyken
   const y = FM.on && ic && FM.view === 0 && FW.yag ? FW.yag : 0;
   U.yg.value = y;

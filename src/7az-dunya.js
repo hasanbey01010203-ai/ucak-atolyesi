@@ -352,7 +352,7 @@ FW.life = function () {
   }
   // yağmur: kameranın çevresinde dönen kutu
   {
-    const n = lo ? 500 : 1600,
+    const n = lo ? 500 : GX.hi ? 2600 : 1600,
       P = new Float32Array(n * 6),
       e = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
@@ -371,7 +371,7 @@ FW.life = function () {
         depthWrite: false,
         uniforms: { t: { value: new T.Vector3() }, v: { value: new T.Vector3() }, c: { value: new T.Color('#cfdbe4') }, a: { value: 0 } },
         vertexShader:
-          'attribute float e; uniform vec3 t,v; varying float k; void main(){ vec3 B=vec3(60.0,40.0,60.0); vec3 p=(fract(position+t/B)-0.5)*B; float d=length(p); k=(1.0-smoothstep(14.0,30.0,d))*smoothstep(1.5,4.0,d)*(1.0-e*0.7); p+=v*e; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.0); }',
+          'attribute float e; uniform vec3 t,v; varying float k; void main(){ vec3 B=vec3(60.0,40.0,60.0); vec3 p=(fract(position+t/B)-0.5)*B; float d=length(p); k=(1.0-smoothstep(14.0,30.0,d))*smoothstep(1.5,4.0,d)*(1.0-e*0.85)*(0.45+0.55*position.y); p+=v*e*(0.45+0.75*position.x); gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.0); }',
         fragmentShader: 'uniform vec3 c; uniform float a; varying float k; void main(){ gl_FragColor=vec4(c,a*k); }',
       }),
     );
@@ -526,7 +526,7 @@ FW.lifeStep = function (p, wind) {
     u.t.value.copy(F.rt);
     u.v.value.copy(P).multiplyScalar(ka ? 0.02 : 0.035).clampLength(ka ? 0.07 : 0.3, ka ? 1.4 : 3.2);
     u.c.value.set(ka ? '#ffffff' : '#cfdbe4');
-    u.a.value = (night ? 0.25 : 0.5) * (ka ? 1.7 : ys);
+    u.a.value = (night ? 0.25 : 0.5) * (ka ? 1.7 : this.yag);
   }
   if (st) {
     this.lt = (this.lt == null ? 6 : this.lt) - dt;
