@@ -2,7 +2,7 @@
 <html lang="tr" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<script src="/cihaz.js"></script><script src="/online.js"></script>
+<script src="/cihaz.js?v=festival1"></script><script src="/online.js"></script>
 <title>Çiçek Simulator</title>
 <meta name="claude:search" content="Üç boyutlu uçuş oyunu. Oyuncu yirmi beş uçak ve üç helikopterden birini alır, gerçek motorlardan istediğini takar, boyar, üstüne yazı yazar ve motorları çalıştırıp uçar. Ağırlık, itki, kalkış mesafesi ve G kuvveti gerçek sayılardan hesaplanır. Savaş modunda altı ülkeden birine katılır, on sekiz savaş uçağıyla hava savaşına girer, araştırma puanıyla uçak açar ve geliştirir, cephe haritasında bölge alır, rütbe ve madalya kazanır. Havayolu kariyeri, 50 görev, hava durumu, iniş puanı ve tekrar izleme var; menüler Türkçe ve İngilizce. Flight simulator, air combat, dogfight, fighter jets, country war, helicopter, airline career, engine swap, aircraft paint. Yapan: Hasan Çiçek.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -45320,12 +45320,23 @@ async function boot3D() {
   // girişte seçilen cihaz: bilgisayarda en gerçekçi, telefonda dengeli görüntü
   const kc = window.KRYZE_C;
   if (kc && kc.ad) save.nick = cleanNick(kc.ad);
-  if (kc && kc.yeni) {
-    save.set.gp = kc.cihaz === 'mobil' ? 'orta' : ['yuksek', 'ultra', 'sinema'][kc.guc];
+  // Açılış profilini yalnız cihaz ya da tercih değişince uygula.
+  // Hangarda yapılan özel seçimleri her açılışta sıfırlama.
+  let pref = 'auto';
+  try { const value = localStorage.getItem('kryze-perf'); if (['0','1','2'].includes(value)) pref = value; } catch {}
+  const profile = kc && kc.cihaz + ':' + pref;
+  let previous = null;
+  try { previous = localStorage.getItem('kryze-ucak-profil'); } catch {}
+  if (kc && (!l || kc.yeni || (previous && previous !== profile) || (!previous && pref !== 'auto'))) {
+    const mobile = kc.cihaz === 'mobil';
+    const grade = Math.max(0, Math.min(2, Number(kc.guc) || 0));
+    save.set.gp = (mobile ? ['dusuk', 'orta', 'yuksek'] : ['orta', 'yuksek', 'sinema'])[grade];
     save.set.gfx = GPR[save.set.gp].q;
+    save.set.cz = (mobile ? ['ekran', 'hd', 'fhd'] : ['hd', 'fhd', '2k'])[grade];
     Store.changed();
   }
   else Store.fresh = true;
+  if (kc) try { localStorage.setItem('kryze-ucak-profil',profile); } catch {}
   $('#fps').hidden = !save.set.fps;
   DIL.sec(save.set.dil);
   try {
